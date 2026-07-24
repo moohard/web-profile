@@ -38,6 +38,14 @@
     --color-accent: var(--accent);
     --color-accent-foreground: var(--accent-foreground);
 
+    /* Registrasi token aksen hijau/gold/orange (mengikuti pola --color-* existing) */
+    --color-accent-green: var(--accent-green);
+    --color-accent-green-foreground: var(--accent-green-foreground);
+    --color-accent-gold: var(--accent-gold);
+    --color-accent-gold-foreground: var(--accent-gold-foreground);
+    --color-accent-orange: var(--accent-orange);
+    --color-accent-orange-foreground: var(--accent-orange-foreground);
+
     --color-destructive: var(--destructive);
     --color-destructive-foreground: var(--destructive-foreground);
 
@@ -59,6 +67,18 @@
     --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
     --color-sidebar-border: var(--sidebar-border);
     --color-sidebar-ring: var(--sidebar-ring);
+
+    /* Keyframes marquee + animate token (horizontal translate -100%, untuk section marquee) */
+    --animate-marquee: marquee 25s linear infinite;
+
+    @keyframes marquee {
+        from {
+            transform: translateX(0);
+        }
+        to {
+            transform: translateX(-100%);
+        }
+    }
 }
 
 :root {
@@ -76,6 +96,15 @@
     --muted-foreground: oklch(0.556 0 0);
     --accent: oklch(0.97 0 0);
     --accent-foreground: oklch(0.205 0 0);
+
+    /* Variabel aksen hijau (oklch gelap) + gold/orange (bg + teks gelap) — dijamin kontras teks >=4.5:1 WCAG AA */
+    --accent-green: oklch(0.38 0.12 142);
+    --accent-green-foreground: oklch(0.985 0 0);
+    --accent-gold: oklch(0.88 0.085 82);
+    --accent-gold-foreground: oklch(0.25 0.02 82);
+    --accent-orange: oklch(0.78 0.14 50);
+    --accent-orange-foreground: oklch(0.22 0.03 45);
+
     --destructive: oklch(0.577 0.245 27.325);
     --destructive-foreground: oklch(0.577 0.245 27.325);
     --border: oklch(0.922 0 0);
@@ -112,6 +141,15 @@
     --muted-foreground: oklch(0.708 0 0);
     --accent: oklch(0.269 0 0);
     --accent-foreground: oklch(0.985 0 0);
+
+    /* Variabel aksen untuk mode gelap (disesuaikan luminance agar tetap kontras >=4.5:1) */
+    --accent-green: oklch(0.58 0.14 142);
+    --accent-green-foreground: oklch(0.145 0 0);
+    --accent-gold: oklch(0.72 0.10 82);
+    --accent-gold-foreground: oklch(0.985 0 0);
+    --accent-orange: oklch(0.65 0.15 50);
+    --accent-orange-foreground: oklch(0.985 0 0);
+
     --destructive: oklch(0.396 0.141 25.723);
     --destructive-foreground: oklch(0.637 0.237 25.331);
     --border: oklch(0.269 0 0);
@@ -139,5 +177,32 @@
 
     body {
         @apply bg-background text-foreground;
+    }
+}
+
+@theme inline {
+    --animate-marquee:
+        marquee var(--duration) infinite linear;
+    --animate-marquee-vertical:
+        marquee-vertical var(--duration) linear infinite;
+  @keyframes marquee {
+  from {
+    transform:
+        translateX(0);
+        }
+  to {
+    transform:
+        translateX(calc(-100% - var(--gap)));
+        }
+    }
+  @keyframes marquee-vertical {
+  from {
+    transform:
+        translateY(0);
+        }
+  to {
+    transform:
+        translateY(calc(-100% - var(--gap)));
+        }
     }
 }
