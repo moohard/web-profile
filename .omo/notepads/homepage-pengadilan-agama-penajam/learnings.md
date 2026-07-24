@@ -27,4 +27,8 @@
 - package.json now has "motion": "^12.42.2"
 - Evidence: .omo/evidence/homepage-pengadilan-agama-penajam/task-02-magicui.txt
 - Next: will use import from "@/components/ui/marquee" etc. (actual path)
+## Task 06 — Content types
 
+- `ContentTypeSeeder` sebelumnya menghapus semua content type dan memakai `create()`. Seeder kini memakai `updateOrCreate()` berdasarkan `slug`, serta translation berdasarkan `language_id`, agar aman dijalankan berulang.
+- `panggilan-sidang` memiliki terjemahan `Panggilan Sidang` (ID) dan `Court Summons` (EN); `pengumuman` tetap memakai pola translation yang sama.
+- Verifikasi dilakukan melalui `RefreshDatabase`: `tests/Feature/SeedersTest.php` lulus 5 test dan 35 assertion pada 2026-07-24.

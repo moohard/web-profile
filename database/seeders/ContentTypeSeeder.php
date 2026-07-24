@@ -13,7 +13,6 @@ class ContentTypeSeeder extends Seeder
 {
     public function run(): void
     {
-        ContentType::query()->delete();
         $ws = WritingStyle::first();
         $wsId = $ws?->id;
 
@@ -21,19 +20,28 @@ class ContentTypeSeeder extends Seeder
             ['slug' => 'artikel', 'id' => 'Artikel', 'en' => 'Articles'],
             ['slug' => 'berita', 'id' => 'Berita', 'en' => 'News'],
             ['slug' => 'pengumuman', 'id' => 'Pengumuman', 'en' => 'Announcements'],
+            ['slug' => 'panggilan-sidang', 'id' => 'Panggilan Sidang', 'en' => 'Court Summons'],
         ];
         $langId = Language::where('code', 'id')->value('id');
         $langEn = Language::where('code', 'en')->value('id');
 
         foreach ($types as $i => $type) {
-            $contentType = ContentType::create([
-                'slug' => $type['slug'],
-                'writing_style_id' => $wsId,
-                'is_active' => true,
-                'sort_order' => $i + 1,
-            ]);
-            $contentType->translations()->create(['language_id' => $langId, 'name' => $type['id']]);
-            $contentType->translations()->create(['language_id' => $langEn, 'name' => $type['en']]);
+            $contentType = ContentType::query()->updateOrCreate(
+                ['slug' => $type['slug']],
+                [
+                    'writing_style_id' => $wsId,
+                    'is_active' => true,
+                    'sort_order' => $i + 1,
+                ],
+            );
+            $contentType->translations()->updateOrCreate(
+                ['language_id' => $langId],
+                ['name' => $type['id']],
+            );
+            $contentType->translations()->updateOrCreate(
+                ['language_id' => $langEn],
+                ['name' => $type['en']],
+            );
         }
     }
 }

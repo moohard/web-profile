@@ -1,0 +1,20 @@
+Task 06 — Seed content types pengumuman + panggilan-sidang
+
+Implementasi
+- database/seeders/ContentTypeSeeder.php menggunakan updateOrCreate() dengan kunci slug.
+- Translation menggunakan updateOrCreate() dengan kunci language_id pada relasi content type.
+- Slug aktif yang dijamin: pengumuman dan panggilan-sidang.
+
+TDD
+- RED: php artisan test --compact --filter='ContentTypeSeeder menyediakan pengumuman' tests/Feature/SeedersTest.php
+  Hasil sebelum implementasi: FAIL — panggilan-sidang menghasilkan null pada assertion.
+- GREEN: perintah yang sama lulus 1 test, 10 assertions.
+- Regresi: php artisan test --compact tests/Feature/SeedersTest.php
+  Hasil: PASS — 5 tests, 35 assertions.
+- Format: vendor/bin/pint --test tests/Feature/SeedersTest.php database/seeders/ContentTypeSeeder.php
+  Hasil: PASS.
+
+Verifikasi database kerja
+- php artisan db:seed --no-interaction dibatalkan oleh proteksi environment production.
+- php artisan db:seed --class=ContentTypeSeeder --force --no-interaction tidak dapat berjalan karena konfigurasi worktree menunjuk ke database/database.sqlite yang tidak ada.
+- Test berbasis RefreshDatabase menjalankan migrasi SQLite in-memory dan membuktikan seeder dapat dijalankan dua kali tanpa duplikasi.
