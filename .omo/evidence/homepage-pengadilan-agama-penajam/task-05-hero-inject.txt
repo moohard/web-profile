@@ -1,0 +1,30 @@
+Task 05 — HomeController inject region.hero dari SiteSettings
+Tanggal: 2026-07-24
+Worktree: /Volumes/Dev/Projects/web-profile-papenajam-profile
+Branch: papenajam-profile
+
+TDD RED:
+APP_KEY='base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=' php artisan test --compact tests/Feature/Public/HomepageHeroRegionTest.php
+
+Hasil RED:
+- 3 test dijalankan; 2 lulus, 1 gagal sesuai harapan.
+- Kegagalan: Property [region.hero.enabled] does not exist.
+
+Implementasi:
+- HomeController@index memanggil PublicLayoutProps::region() ke variabel lokal.
+- region.hero diinjeksi dari SiteSettings dengan enabled, mediaType, image, heading,
+  subheading, ctaText, ctaLink.
+- region.sidebar.enabled ditetapkan false.
+- PublicLayoutProps::region() dan PageController tidak diubah.
+
+Verifikasi GREEN:
+APP_KEY='base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=' php artisan test --compact tests/Feature/Public/HomepageHeroRegionTest.php tests/Feature/PublicLayoutRegionTest.php
+
+Hasil GREEN:
+- PASS: 9 passed, 2 skipped, 167 assertions.
+- HomepageHeroRegionTest memverifikasi SiteSettings, override hero page-level, dan tidak bocornya hero ke arsip /pengumuman.
+- PublicLayoutRegionTest tetap lulus sebagai regression guard.
+
+Formatter:
+APP_KEY='base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=' vendor/bin/pint --dirty --format agent
+- PASS

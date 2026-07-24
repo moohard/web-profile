@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Public;
 use App\Http\Controllers\Controller;
 use App\Models\Language;
 use App\Models\PostTranslation;
+use App\Settings\SiteSettings;
 use App\Support\LocaleUrl;
 use App\Support\PublicLayoutProps;
 use App\Support\PublicLocaleLinks;
@@ -63,11 +64,23 @@ class HomeController extends Controller
         ])->values()->all();
 
         $localeLinks = PublicLocaleLinks::home();
+        $site = app(SiteSettings::class);
+        $region = PublicLayoutProps::region();
+        $region['hero'] = [
+            'enabled' => (bool) $site->hero_enabled,
+            'mediaType' => $site->hero_media_type,
+            'image' => $site->hero_media_path,
+            'heading' => $site->hero_heading,
+            'subheading' => $site->hero_subheading,
+            'ctaText' => $site->hero_cta_text,
+            'ctaLink' => $site->hero_cta_link,
+        ];
+        $region['sidebar'] = ['enabled' => false];
 
         return Inertia::render('public/home', array_merge(
             PublicLayoutProps::base($localeLinks),
             [
-                'region' => PublicLayoutProps::region(),
+                'region' => $region,
                 'latestPosts' => $latestPosts,
                 'seo' => SeoProps::for(
                     title: 'Beranda',
