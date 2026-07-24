@@ -145,7 +145,7 @@
     /* Variabel aksen untuk mode gelap (disesuaikan luminance agar tetap kontras >=4.5:1) */
     --accent-green: oklch(0.58 0.14 142);
     --accent-green-foreground: oklch(0.145 0 0);
-    --accent-gold: oklch(0.72 0.10 82);
+    --accent-gold: oklch(0.72 0.1 82);
     --accent-gold-foreground: oklch(0.985 0 0);
     --accent-orange: oklch(0.65 0.15 50);
     --accent-orange-foreground: oklch(0.985 0 0);
@@ -181,28 +181,22 @@
 }
 
 @theme inline {
-    --animate-marquee:
-        marquee var(--duration) infinite linear;
-    --animate-marquee-vertical:
-        marquee-vertical var(--duration) linear infinite;
-  @keyframes marquee {
-  from {
-    transform:
-        translateX(0);
+    --animate-marquee: marquee var(--duration) infinite linear;
+    --animate-marquee-vertical: marquee-vertical var(--duration) linear infinite;
+    @keyframes marquee {
+        from {
+            transform: translateX(0);
         }
-  to {
-    transform:
-        translateX(calc(-100% - var(--gap)));
+        to {
+            transform: translateX(calc(-100% - var(--gap)));
         }
     }
-  @keyframes marquee-vertical {
-  from {
-    transform:
-        translateY(0);
+    @keyframes marquee-vertical {
+        from {
+            transform: translateY(0);
         }
-  to {
-    transform:
-        translateY(calc(-100% - var(--gap)));
+        to {
+            transform: translateY(calc(-100% - var(--gap)));
         }
     }
 }

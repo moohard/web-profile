@@ -56,11 +56,13 @@ function MenuNodes({
 export type PublicRegion = {
     hero?: {
         enabled: boolean;
+        mediaType?: 'image' | 'video';
         image?: string;
         heading?: string;
         subheading?: string;
         ctaText?: string;
         ctaLink?: string;
+        socialLinks?: Record<string, string>;
     };
     sidebar?: { enabled: boolean; widgets: WidgetItem[] };
     widgets: {
@@ -153,7 +155,14 @@ export default function PublicLayout(props: PublicLayoutProps) {
                 </nav>
             </header>
 
-            {region?.hero?.enabled && <Hero {...region.hero} />}
+            {region?.hero?.enabled && (
+                <Hero
+                    {...region.hero}
+                    socialLinks={
+                        region.hero.socialLinks ?? props.footer?.social_links
+                    }
+                />
+            )}
 
             <div
                 className={`mx-auto max-w-6xl gap-6 p-4 ${region?.sidebar?.enabled ? 'md:grid md:grid-cols-[1fr_300px]' : ''}`}

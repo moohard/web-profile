@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { dashboard } from '@/routes/admin';
+import awards from '@/routes/admin/awards';
 import categories from '@/routes/admin/categories';
 import contactMessages from '@/routes/admin/contact-messages';
 import contentTypes from '@/routes/admin/content-types';
@@ -39,7 +40,6 @@ import templates from '@/routes/admin/templates';
 import testimonials from '@/routes/admin/testimonials';
 import users from '@/routes/admin/users';
 import widgets from '@/routes/admin/widgets';
-import awards from '@/routes/admin/awards';
 import writingStyles from '@/routes/admin/writing-styles';
 
 export type NavGroup =
