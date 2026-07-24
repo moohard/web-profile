@@ -316,7 +316,8 @@ export default function SiteSettingsIndex({
                                         onChange={(event) =>
                                             form.setData(
                                                 'hero_media_type',
-                                                event.target.value as SiteSettings['hero_media_type'],
+                                                event.target
+                                                    .value as SiteSettings['hero_media_type'],
                                             )
                                         }
                                     >
@@ -444,7 +445,9 @@ export default function SiteSettingsIndex({
                                     onChange={(event) =>
                                         form.setData(
                                             'stats_perkara_masuk',
-                                            nonNegativeInteger(event.target.value),
+                                            nonNegativeInteger(
+                                                event.target.value,
+                                            ),
                                         )
                                     }
                                 />
@@ -462,7 +465,9 @@ export default function SiteSettingsIndex({
                                     onChange={(event) =>
                                         form.setData(
                                             'stats_perkara_putus',
-                                            nonNegativeInteger(event.target.value),
+                                            nonNegativeInteger(
+                                                event.target.value,
+                                            ),
                                         )
                                     }
                                 />
@@ -480,7 +485,9 @@ export default function SiteSettingsIndex({
                                     onChange={(event) =>
                                         form.setData(
                                             'stats_sidang_hari_ini',
-                                            nonNegativeInteger(event.target.value),
+                                            nonNegativeInteger(
+                                                event.target.value,
+                                            ),
                                         )
                                     }
                                 />
@@ -498,7 +505,9 @@ export default function SiteSettingsIndex({
                                     onChange={(event) =>
                                         form.setData(
                                             'stats_kunjungan',
-                                            nonNegativeInteger(event.target.value),
+                                            nonNegativeInteger(
+                                                event.target.value,
+                                            ),
                                         )
                                     }
                                 />
