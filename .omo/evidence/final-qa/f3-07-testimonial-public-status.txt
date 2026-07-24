@@ -1,0 +1,6 @@
+pending_testimonial_visible_candidates
+--------------------------------------
+0                                     
+id  author_name             status  
+--  ----------------------  --------
+1   QA Pending Testimonial  Approved

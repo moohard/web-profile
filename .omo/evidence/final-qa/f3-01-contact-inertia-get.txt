@@ -1,0 +1,12 @@
+HTTP/1.1 409 Conflict
+Host: 127.0.0.1:8013
+Connection: close
+X-Powered-By: PHP/8.4.18
+X-Inertia-Location: http://127.0.0.1:8013/kontak
+Cache-Control: no-cache, private
+Date: Fri, 24 Jul 2026 01:53:57 GMT
+X-Inertia-Version: 8e62cb730be0cced782260814e0a9a1b
+Content-Type: text/html; charset=utf-8
+Set-Cookie: XSRF-TOKEN=eyJpdiI6IjlKU0pSN0ZNMVlQWFV5WHBBbmcrMkE9PSIsInZhbHVlIjoiUmJEWDBKMjNSSkVqSzd3cy94WHY0cEZVamo0T1lDTkFnU3p6c0J0T04yMlZIUkZ0SWM0aS8xUUZaaStwdXBYWXEzb0xEc3F3THg0elhaNG03VmIvR3Z0S284OEVNdHlvRTN1SjFWRDFoaExvN0dseW9NVXFId0IrQXhvQS9qOEwiLCJtYWMiOiJmZjg1YTJjMzMxYjdjNDk4YWVkZjJiZjliMmE5ZjVmMDAzM2EyMzE1YzBjNmZjZDIyMjhkNzZlNTJlMzBiMTVjIiwidGFnIjoiIn0%3D; expires=Fri, 24 Jul 2026 03:53:57 GMT; Max-Age=7200; path=/; samesite=lax
+Set-Cookie: laravel-session=eyJpdiI6ImNWeGtVbDVsTUo3cndsMFgvSG83Q3c9PSIsInZhbHVlIjoicDZJUHdKL1lxMzUyS3oweEViMEU5Q2VwTkNtblRhb1hpQTFpYTZyYU9Wdm1CRTgvZ3VWakNwci8zVGhERTY3U0gyR2xGUWNBWnE0MllHZlZUclZJbUw0YUcydjV5SWJBN0hKaEc3SzU5aU01di9HQmdWRCs2S0VKMXg0THMxTGIiLCJtYWMiOiJlNzYwYjEyZmMwNjlkNmFmZmE5NTI0MmZlODdiZWE2NTQxOGU3MjIxMzZmZjNkMGZlYWNiN2YyMDVlN2NhMWEyIiwidGFnIjoiIn0%3D; expires=Fri, 24 Jul 2026 03:53:57 GMT; Max-Age=7200; path=/; httponly; samesite=lax
+

@@ -1,0 +1,6 @@
+id  name           email               
+--  -------------  --------------------
+1   Administrator  admin@papenajam.test
+admin_role_assignments
+----------------------
+1                     

@@ -1,0 +1,2 @@
+CREATE TABLE IF NOT EXISTS "setting_translations" ("id" integer primary key autoincrement not null, "key" varchar not null, "language_id" integer not null, "value" text, "created_at" datetime, "updated_at" datetime, foreign key("language_id") references "languages"("id") on delete cascade);
+CREATE UNIQUE INDEX "setting_translations_key_language_id_unique" on "setting_translations" ("key", "language_id");

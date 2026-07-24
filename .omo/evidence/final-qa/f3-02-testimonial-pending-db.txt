@@ -1,0 +1,3 @@
+id  author_name             status   content                              
+--  ----------------------  -------  -------------------------------------
+1   QA Pending Testimonial  Pending  Testimoni QA harus menunggu moderasi.

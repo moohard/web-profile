@@ -1,0 +1,26 @@
+HTTP/1.1 302 Found
+Host: 127.0.0.1:8013
+Connection: close
+X-Powered-By: PHP/8.4.18
+Cache-Control: no-cache, private
+Date: Fri, 24 Jul 2026 02:01:43 GMT
+Location: http://127.0.0.1:8013/
+Content-Type: text/html; charset=utf-8
+Vary: X-Inertia
+X-RateLimit-Limit: 3
+X-RateLimit-Remaining: 2
+Set-Cookie: XSRF-TOKEN=eyJpdiI6IlYwc2xDNmhoMlNCcjdKaGY0aTBzTUE9PSIsInZhbHVlIjoicmc5dnY5VGVJUXNtUk1oWkRibTlGM21LVFArVXJLbjlsZlRaOGhJbmZiaGU2bDA3SzFkTFFlMjlpZ2NBditoQzhUMG9OYjdFK1NybTAxWVUraXN4WTByUkt4VGp3UGlIVEVkZXIycmI5Z08zNWxGRW4vVzQ3UldUQmY5Y3FqN1ciLCJtYWMiOiI5MzU0NTFlMzJiZmY1ZDM3NmVhZGQ3N2YwZTY2Mjg5Mjc5MGZmN2I3N2IwNjdlNGZmMGRhYThjMDJhNDYyMjYxIiwidGFnIjoiIn0%3D; expires=Fri, 24 Jul 2026 04:01:43 GMT; Max-Age=7200; path=/; samesite=lax
+Set-Cookie: laravel-session=eyJpdiI6InIzQ1JuMUZmblE4NU9UY0QrQXh1UUE9PSIsInZhbHVlIjoiWU9nSFlmT1pTS3o3N0dlNVF5dVI1QzlsS2wzTGhBeGRoVCtCQVVlTXNBUVhLcEJIYmNwdTRRYUpvdTZtdTZCUitvOXl3REF2KzdHYjRrR3F1SkNXdWRBS0xyZnRVWUNtbC9YU2tWL2MwS2R2bG5rTGsxbldBMk1pM3BORllGU2wiLCJtYWMiOiJiNGFjMGYzZTBiNTVlMDBmMDg4NzI3MjUzY2IzNjljYzQwYWUxYjMzODMxY2RkM2YwNzA2OWU1NmU4MGI1NzZlIiwidGFnIjoiIn0%3D; expires=Fri, 24 Jul 2026 04:01:43 GMT; Max-Age=7200; path=/; httponly; samesite=lax
+
+<!DOCTYPE html>
+<html>
+    <head>
+        <meta charset="UTF-8" />
+        <meta http-equiv="refresh" content="0;url='http://127.0.0.1:8013/'" />
+
+        <title>Redirecting to http://127.0.0.1:8013/</title>
+    </head>
+    <body>
+        Redirecting to <a href="http://127.0.0.1:8013/">http://127.0.0.1:8013/</a>.
+    </body>
+</html>

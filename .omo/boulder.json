@@ -1,0 +1,348 @@
+{
+  "schema_version": 2,
+  "active_work_id": "homepage-pengadilan-agama-penajam-26789fc8",
+  "works": {
+    "prd-v11-gap-closure-b0775e4f": {
+      "work_id": "prd-v11-gap-closure-b0775e4f",
+      "active_plan": "/Volumes/Dev/Projects/web-profile/.omo/plans/prd-v11-gap-closure.md",
+      "plan_name": "prd-v11-gap-closure",
+      "status": "completed",
+      "started_at": "2026-07-24T00:17:18.346Z",
+      "updated_at": "2026-07-24T04:15:31.362Z",
+      "session_ids": [
+        "opencode:ses_06e8430efffe0G9teBRpp0g74g"
+      ],
+      "session_origins": {
+        "opencode:ses_06e8430efffe0G9teBRpp0g74g": "direct"
+      },
+      "agent": "atlas",
+      "task_sessions": {
+        "todo:1": {
+          "task_key": "todo:1",
+          "task_label": "1",
+          "task_title": "**Commit** perubahan cleanup starter kit yang sudah diverifikasi (masih uncommitted di working tree) dengan pesan:",
+          "session_id": "opencode:ses_06dac56a5ffeEabEqulAGlT6Ip",
+          "agent": "Sisyphus-Junior",
+          "category": "quick",
+          "started_at": "2026-07-24T00:31:44.934Z",
+          "ended_at": "2026-07-24T04:15:31.362Z",
+          "elapsed_ms": 13426428,
+          "status": "completed",
+          "updated_at": "2026-07-24T04:15:31.362Z"
+        },
+        "todo:7": {
+          "task_key": "todo:7",
+          "task_label": "7",
+          "task_title": "Users CRUD admin (dengan UserPolicy self-delete & last-admin guard)",
+          "session_id": "opencode:ses_06e6e29beffe7S2K6SFUY0B9qK",
+          "agent": "Sisyphus-Junior",
+          "category": "unspecified-high",
+          "updated_at": "2026-07-24T00:53:02.874Z",
+          "started_at": "2026-07-24T00:53:02.874Z",
+          "status": "running"
+        },
+        "todo:13": {
+          "task_key": "todo:13",
+          "task_label": "13",
+          "task_title": "Contact form (publik submit + admin inbox + notifikasi + anti-spam)",
+          "session_id": "opencode:ses_06e5d8b8bffeB9ta2nAw3dXLaI",
+          "agent": "Sisyphus-Junior",
+          "category": "unspecified-high",
+          "updated_at": "2026-07-24T01:11:42.868Z",
+          "started_at": "2026-07-24T01:11:42.868Z",
+          "status": "running"
+        },
+        "todo:17": {
+          "task_key": "todo:17",
+          "task_label": "17",
+          "task_title": "Bersihkan placeholder + update AdminPlaceholderRoutesTest",
+          "session_id": "opencode:ses_06e4a3db0ffenVR5MqD3tOT7hK",
+          "agent": "Sisyphus-Junior",
+          "category": "unspecified-high",
+          "updated_at": "2026-07-24T01:25:56.453Z",
+          "started_at": "2026-07-24T01:25:56.453Z",
+          "status": "running"
+        },
+        "todo:18": {
+          "task_key": "todo:18",
+          "task_label": "18",
+          "task_title": "Dual-DB CI + quality closure + rekonsiliasi dokumentasi",
+          "session_id": "opencode:ses_06e43f0c9ffetnfQSos1GOp1n2",
+          "agent": "Sisyphus-Junior",
+          "category": "unspecified-high",
+          "updated_at": "2026-07-24T01:45:57.294Z",
+          "started_at": "2026-07-24T01:45:57.294Z",
+          "status": "running"
+        }
+      },
+      "ended_at": "2026-07-24T02:18:41.696Z",
+      "elapsed_ms": 7283350
+    },
+    "homepage-pengadilan-agama-penajam-c2053f0b": {
+      "work_id": "homepage-pengadilan-agama-penajam-c2053f0b",
+      "active_plan": "/Volumes/Dev/Projects/web-profile/.omo/plans/homepage-pengadilan-agama-penajam.md",
+      "plan_name": "homepage-pengadilan-agama-penajam",
+      "status": "active",
+      "started_at": "2026-07-24T06:20:11.766Z",
+      "updated_at": "2026-07-24T09:56:57.008Z",
+      "session_ids": [
+        "opencode:ses_06d37f6f2ffeCX4JqF7l3wn0Vi"
+      ],
+      "session_origins": {
+        "opencode:ses_06d37f6f2ffeCX4JqF7l3wn0Vi": "direct"
+      },
+      "agent": "atlas",
+      "worktree_path": "/Volumes/Dev/Projects/web-profile-papenajam-profile",
+      "task_sessions": {
+        "todo:1": {
+          "task_key": "todo:1",
+          "task_label": "1",
+          "task_title": "`awards-showcase.tsx` — grid kartu awards (image_path?, title, description?, year?, link?). Props: `awards: Award[]`.",
+          "session_id": "opencode:ses_06c78cd22ffeVEUmRScR3JUqGZ",
+          "agent": "Sisyphus-Junior",
+          "category": "visual-engineering",
+          "started_at": "2026-07-24T06:30:21.720Z",
+          "ended_at": "2026-07-24T09:49:13.433Z",
+          "elapsed_ms": 11931713,
+          "status": "completed",
+          "updated_at": "2026-07-24T09:49:13.433Z"
+        },
+        "todo:4": {
+          "task_key": "todo:4",
+          "task_label": "4",
+          "task_title": "Admin Settings UI + SiteSettingsRequest rules untuk hero & stats (TDD)",
+          "session_id": "opencode:ses_06d222611ffeh0SN0W2pD3eXSt",
+          "agent": "Sisyphus-Junior",
+          "category": "unspecified-high",
+          "updated_at": "2026-07-24T09:46:33.257Z",
+          "started_at": "2026-07-24T07:00:03.794Z",
+          "status": "completed",
+          "ended_at": "2026-07-24T09:46:33.257Z",
+          "elapsed_ms": 9989463
+        },
+        "todo:9": {
+          "task_key": "todo:9",
+          "task_label": "9",
+          "task_title": "HomeController: assemble section props (TDD)",
+          "session_id": "opencode:ses_06c7a1c9effe0XLRBLtBfcjDnD",
+          "agent": "Sisyphus-Junior",
+          "category": "unspecified-high",
+          "updated_at": "2026-07-24T09:56:57.008Z",
+          "started_at": "2026-07-24T09:56:06.385Z",
+          "status": "completed",
+          "ended_at": "2026-07-24T09:56:57.008Z",
+          "elapsed_ms": 50623
+        }
+      }
+    },
+    "homepage-pengadilan-agama-penajam-7b424414": {
+      "work_id": "homepage-pengadilan-agama-penajam-7b424414",
+      "active_plan": "/Volumes/Dev/Projects/web-profile/.omo/plans/homepage-pengadilan-agama-penajam.md",
+      "plan_name": "homepage-pengadilan-agama-penajam",
+      "status": "active",
+      "started_at": "2026-07-24T09:59:51.615Z",
+      "updated_at": "2026-07-24T09:59:51.615Z",
+      "session_ids": [
+        "opencode:ses_06c6ed8a6ffeGwKlGNRp4OQPks"
+      ],
+      "session_origins": {
+        "opencode:ses_06c6ed8a6ffeGwKlGNRp4OQPks": "direct"
+      },
+      "agent": "atlas",
+      "task_sessions": {}
+    },
+    "homepage-pengadilan-agama-penajam-26789fc8": {
+      "work_id": "homepage-pengadilan-agama-penajam-26789fc8",
+      "active_plan": "/Volumes/Dev/Projects/web-profile/.omo/plans/homepage-pengadilan-agama-penajam.md",
+      "plan_name": "homepage-pengadilan-agama-penajam",
+      "status": "completed",
+      "started_at": "2026-07-24T09:59:52.452Z",
+      "updated_at": "2026-07-24T13:25:02.980Z",
+      "session_ids": [
+        "opencode:ses_06c6ed8a6ffeGwKlGNRp4OQPks"
+      ],
+      "session_origins": {
+        "opencode:ses_06c6ed8a6ffeGwKlGNRp4OQPks": "direct"
+      },
+      "agent": "atlas",
+      "worktree_path": "/Volumes/Dev/Projects/web-profile-papenajam-profile",
+      "task_sessions": {
+        "todo:10": {
+          "task_key": "todo:10",
+          "task_label": "10",
+          "task_title": "Extend public Hero + PublicRegion types (single owner of hero.tsx)",
+          "session_id": "opencode:ses_06c68712bffejtXuaDdCzcjDRC",
+          "agent": "Sisyphus-Junior",
+          "category": "visual-engineering",
+          "started_at": "2026-07-24T10:21:33.774Z",
+          "status": "completed",
+          "updated_at": "2026-07-24T10:39:18.420Z",
+          "ended_at": "2026-07-24T10:39:18.420Z",
+          "elapsed_ms": 1064646
+        },
+        "todo:13": {
+          "task_key": "todo:13",
+          "task_label": "13",
+          "task_title": "NewsSection tabs + StatsCounter + Tabs primitive",
+          "session_id": "opencode:ses_06c4993d5ffeEdzEEknpy1HOLN",
+          "agent": "Sisyphus-Junior",
+          "category": "visual-engineering",
+          "started_at": "2026-07-24T10:52:38.421Z",
+          "status": "completed",
+          "updated_at": "2026-07-24T11:01:51.545Z",
+          "ended_at": "2026-07-24T11:01:51.545Z",
+          "elapsed_ms": 553124
+        },
+        "todo:1": {
+          "task_key": "todo:1",
+          "task_label": "1",
+          "task_title": "`resources/js/components/ui/tabs.tsx`",
+          "session_id": "opencode:ses_06c3adf49ffeIYauevolaA9cvx",
+          "agent": "Sisyphus-Junior",
+          "category": "visual-engineering",
+          "updated_at": "2026-07-24T11:01:00.040Z",
+          "started_at": "2026-07-24T11:01:00.038Z",
+          "status": "completed",
+          "ended_at": "2026-07-24T11:01:00.040Z",
+          "elapsed_ms": 2
+        },
+        "todo:14": {
+          "task_key": "todo:14",
+          "task_label": "14",
+          "task_title": "Integrate public/home.tsx (no double hero)",
+          "session_id": "opencode:ses_06c2e9ca5ffejN6rke7za0FG9p",
+          "agent": "Sisyphus-Junior",
+          "category": "visual-engineering",
+          "started_at": "2026-07-24T11:08:28.882Z",
+          "status": "completed",
+          "updated_at": "2026-07-24T11:12:46.073Z",
+          "ended_at": "2026-07-24T11:12:46.073Z",
+          "elapsed_ms": 257191
+        },
+        "todo:15": {
+          "task_key": "todo:15",
+          "task_label": "15",
+          "task_title": "Browser QA agent + a11y behavior evidence",
+          "session_id": "opencode:ses_06c09836fffeJ0HKZqnocd4QyA",
+          "agent": "Sisyphus-Junior",
+          "category": "quick",
+          "started_at": "2026-07-24T11:25:59.215Z",
+          "status": "completed",
+          "updated_at": "2026-07-24T11:55:29.490Z",
+          "ended_at": "2026-07-24T11:55:29.490Z",
+          "elapsed_ms": 1770275
+        },
+        "final-wave:f1": {
+          "task_key": "final-wave:f1",
+          "task_label": "F1",
+          "task_title": "Plan compliance audit",
+          "session_id": "opencode:ses_06bf1b350ffesYRRNoWlbbZGLs",
+          "agent": "Sisyphus-Junior",
+          "category": "quick",
+          "started_at": "2026-07-24T12:02:37.242Z",
+          "status": "completed",
+          "updated_at": "2026-07-24T13:16:13.249Z",
+          "ended_at": "2026-07-24T13:16:13.249Z",
+          "elapsed_ms": 4416007
+        }
+      },
+      "ended_at": "2026-07-24T13:25:02.980Z",
+      "elapsed_ms": 12310528
+    }
+  },
+  "active_plan": "/Volumes/Dev/Projects/web-profile/.omo/plans/homepage-pengadilan-agama-penajam.md",
+  "started_at": "2026-07-24T09:59:52.452Z",
+  "status": "completed",
+  "updated_at": "2026-07-24T13:25:02.980Z",
+  "session_ids": [
+    "opencode:ses_06c6ed8a6ffeGwKlGNRp4OQPks"
+  ],
+  "session_origins": {
+    "opencode:ses_06c6ed8a6ffeGwKlGNRp4OQPks": "direct"
+  },
+  "plan_name": "homepage-pengadilan-agama-penajam",
+  "task_sessions": {
+    "todo:10": {
+      "task_key": "todo:10",
+      "task_label": "10",
+      "task_title": "Extend public Hero + PublicRegion types (single owner of hero.tsx)",
+      "session_id": "opencode:ses_06c68712bffejtXuaDdCzcjDRC",
+      "agent": "Sisyphus-Junior",
+      "category": "visual-engineering",
+      "started_at": "2026-07-24T10:21:33.774Z",
+      "status": "completed",
+      "updated_at": "2026-07-24T10:39:18.420Z",
+      "ended_at": "2026-07-24T10:39:18.420Z",
+      "elapsed_ms": 1064646
+    },
+    "todo:13": {
+      "task_key": "todo:13",
+      "task_label": "13",
+      "task_title": "NewsSection tabs + StatsCounter + Tabs primitive",
+      "session_id": "opencode:ses_06c4993d5ffeEdzEEknpy1HOLN",
+      "agent": "Sisyphus-Junior",
+      "category": "visual-engineering",
+      "started_at": "2026-07-24T10:52:38.421Z",
+      "status": "completed",
+      "updated_at": "2026-07-24T11:01:51.545Z",
+      "ended_at": "2026-07-24T11:01:51.545Z",
+      "elapsed_ms": 553124
+    },
+    "todo:1": {
+      "task_key": "todo:1",
+      "task_label": "1",
+      "task_title": "`resources/js/components/ui/tabs.tsx`",
+      "session_id": "opencode:ses_06c3adf49ffeIYauevolaA9cvx",
+      "agent": "Sisyphus-Junior",
+      "category": "visual-engineering",
+      "updated_at": "2026-07-24T11:01:00.040Z",
+      "started_at": "2026-07-24T11:01:00.038Z",
+      "status": "completed",
+      "ended_at": "2026-07-24T11:01:00.040Z",
+      "elapsed_ms": 2
+    },
+    "todo:14": {
+      "task_key": "todo:14",
+      "task_label": "14",
+      "task_title": "Integrate public/home.tsx (no double hero)",
+      "session_id": "opencode:ses_06c2e9ca5ffejN6rke7za0FG9p",
+      "agent": "Sisyphus-Junior",
+      "category": "visual-engineering",
+      "started_at": "2026-07-24T11:08:28.882Z",
+      "status": "completed",
+      "updated_at": "2026-07-24T11:12:46.073Z",
+      "ended_at": "2026-07-24T11:12:46.073Z",
+      "elapsed_ms": 257191
+    },
+    "todo:15": {
+      "task_key": "todo:15",
+      "task_label": "15",
+      "task_title": "Browser QA agent + a11y behavior evidence",
+      "session_id": "opencode:ses_06c09836fffeJ0HKZqnocd4QyA",
+      "agent": "Sisyphus-Junior",
+      "category": "quick",
+      "started_at": "2026-07-24T11:25:59.215Z",
+      "status": "completed",
+      "updated_at": "2026-07-24T11:55:29.490Z",
+      "ended_at": "2026-07-24T11:55:29.490Z",
+      "elapsed_ms": 1770275
+    },
+    "final-wave:f1": {
+      "task_key": "final-wave:f1",
+      "task_label": "F1",
+      "task_title": "Plan compliance audit",
+      "session_id": "opencode:ses_06bf1b350ffesYRRNoWlbbZGLs",
+      "agent": "Sisyphus-Junior",
+      "category": "quick",
+      "started_at": "2026-07-24T12:02:37.242Z",
+      "status": "completed",
+      "updated_at": "2026-07-24T13:16:13.249Z",
+      "ended_at": "2026-07-24T13:16:13.249Z",
+      "elapsed_ms": 4416007
+    }
+  },
+  "agent": "atlas",
+  "worktree_path": "/Volumes/Dev/Projects/web-profile-papenajam-profile",
+  "ended_at": "2026-07-24T13:25:02.980Z",
+  "elapsed_ms": 12310528
+}

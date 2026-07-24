@@ -1,0 +1,26 @@
+=== HOMEPAGE BROWSER QA & A11Y VERIFICATION REPORT ===
+Timestamp: 2026-07-24T11:19:12.984Z
+Target URL: http://127.0.0.1:8088/
+
+1. SCREENSHOTS:
+   - Desktop (1280x800): OK -> desktop.png
+   - Mobile (375x812): OK -> mobile.png
+2. TABS INTERACTION:
+   - Pengumuman tab data-state: active
+   - Active panel visible: true
+   - Panel content preview: "Belum ada data untuk tab ini...."
+3. MARQUEE HOVER PAUSE:
+   - Initial animationPlayState: running
+   - Hovered animationPlayState: paused
+   - Pause on hover effective: true
+4. INTEGRITY ZONE DIALOG (KEYBOARD & ESCAPE):
+   - Dialog opened via Enter key: true
+   - Dialog closed via Escape key: true
+5. PREFERS-REDUCED-MOTION:
+   - Marquee element has motion-reduce class: true
+   - Marquee style under reduced motion: animationName=none, playState=running
+6. ACCESSIBILITY CHECKS:
+   - Skip link present (a[href="#main-content"]): true ("Lewati ke konten utama")
+   - Total h1 tags count: 1
+   - H1 text(s): ["Selamat Datang di Pengadilan Agama Penajam"]
+   - Single H1 requirement met: true

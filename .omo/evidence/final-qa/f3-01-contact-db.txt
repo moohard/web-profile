@@ -1,0 +1,3 @@
+id  name                    email                    subject           message                                    status
+--  ----------------------  -----------------------  ----------------  -----------------------------------------  ------
+1   QA Contact Integration  qa.contact@example.test  F3 Contact Inbox  Pesan QA integrasi kontak ke inbox admin.  New   

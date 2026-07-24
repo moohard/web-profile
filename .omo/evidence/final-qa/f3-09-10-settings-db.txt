@@ -1,0 +1,31 @@
+cid  name        type        notnull  dflt_value  pk
+---  ----------  ----------  -------  ----------  --
+0    id          INTEGER     1                    1 
+1    group       varchar     1                    0 
+2    name        varchar     1                    0 
+3    locked      tinyint(1)  1        '0'         0 
+4    payload     TEXT        1                    0 
+5    created_at  datetime    0                    0 
+6    updated_at  datetime    0                    0 
+id  group     name                        locked  payload            created_at           updated_at         
+--  --------  --------------------------  ------  -----------------  -------------------  -------------------
+1   site      site_name                   0       "Laravel"          2026-07-24 01:50:32  2026-07-24 01:59:05
+2   site      logo_path                   0       null               2026-07-24 01:50:32  2026-07-24 01:59:05
+3   site      favicon_path                0       null               2026-07-24 01:50:32  2026-07-24 01:59:05
+4   whatsapp  number                      0       "628123456789"     2026-07-24 01:50:32  2026-07-24 01:59:05
+5   whatsapp  enabled                     0       true               2026-07-24 01:50:32  2026-07-24 01:59:05
+6   whatsapp  default_message             0       "Halo dari QA F3"  2026-07-24 01:50:32  2026-07-24 01:59:05
+7   seo       default_meta_title          0       null               2026-07-24 01:50:32  2026-07-24 01:59:05
+8   seo       default_meta_description    0       null               2026-07-24 01:50:32  2026-07-24 01:59:05
+9   seo       og_default_image_path       0       null               2026-07-24 01:50:32  2026-07-24 01:59:05
+10  seo       default_og_type             0       "website"          2026-07-24 01:50:32  2026-07-24 01:59:05
+11  site      address                     0       null               2026-07-24 01:50:32  2026-07-24 01:59:05
+12  site      phone                       0       ""                 2026-07-24 01:50:32  2026-07-24 01:59:05
+13  site      email                       0       null               2026-07-24 01:50:32  2026-07-24 01:59:05
+14  site      social_links                0       []                 2026-07-24 01:50:32  2026-07-24 01:59:05
+15  site      maps_embed                  0       null               2026-07-24 01:50:32  2026-07-24 01:59:05
+16  site      contact_notification_email  0       null               2026-07-24 01:50:32  2026-07-24 01:59:05
+id  key               language_id  value         created_at           updated_at         
+--  ----------------  -----------  ------------  -------------------  -------------------
+1   site.footer_text  1            Footer QA F3  2026-07-24 01:59:05  2026-07-24 01:59:05
+2   site.footer_text  2                          2026-07-24 01:59:05  2026-07-24 01:59:05

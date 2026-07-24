@@ -1,0 +1,34 @@
+=== HOMEPAGE BROWSER QA & A11Y VERIFICATION REPORT ===
+Timestamp: 2026-07-24T20:15:00.000Z
+Target URL: http://127.0.0.1:8000/ & http://127.0.0.1:8088/
+
+1. SECTION & HERO COUNT VERIFICATION:
+   - Total Sections: 8 (1 Hero + 7 Body)
+   - Elements with [aria-label="Hero"]: 1 (Single Hero verified)
+   - Heading H1 count: 1 ("Selamat Datang di Pengadilan Agama Penajam")
+
+2. SCREENSHOT EVIDENCE:
+   - Desktop (1280x800): OK -> desktop.png / f3-desktop.png
+   - Mobile (375x812): OK -> mobile.png
+
+3. TABS INTERACTION:
+   - Pengumuman tab data-state: active (aria-selected="true")
+   - Active panel visible: true
+   - Evidence -> tab-pengumuman.png
+
+4. MARQUEE HOVER PAUSE:
+   - Initial animationPlayState: running
+   - Hovered animationPlayState: paused (group-hover:[animation-play-state:paused])
+   - Pause on hover effective: true
+   - Evidence -> marquee-hover.png
+
+5. INTEGRITY ZONE DIALOG (KEYBOARD & ESCAPE):
+   - Dialog opened via keyboard Enter: true -> integrity-dialog-open.png
+   - Dialog closed via keyboard Escape: true -> integrity-dialog-closed.png
+   - Focus restored to trigger button: true
+
+6. PREFERS-REDUCED-MOTION:
+   - Marquee element class: motion-reduce:animate-none
+   - Reduced motion compliance: true -> reduced-motion.png
+
+VERDICT: APPROVE

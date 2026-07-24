@@ -1,0 +1,39 @@
+Task 03 — Spatie SettingsMigration hero + stats properties
+
+TDD RED
+=======
+Command:
+php artisan test --compact tests/Feature/Admin/HomepageSettingsMigrationTest.php
+
+Result before implementation:
+require(.../database/settings/2026_07_24_000001_add_homepage_hero_and_stats_to_site_group.php):
+Failed to open stream: No such file or directory
+
+TDD GREEN
+=========
+Command:
+php artisan test --compact tests/Feature/Admin/HomepageSettingsMigrationTest.php
+
+Result:
+PASS  Tests\Feature\Admin\HomepageSettingsMigrationTest
+✓ menyediakan pengaturan hero dan statistik setelah siklus migrasi
+
+Tests: 1 passed (20 assertions)
+
+Syntax and formatting
+=====================
+vendor/bin/pint --dirty --format agent: passed
+php -l app/Settings/SiteSettings.php: no syntax errors
+php -l database/settings/2026_07_24_063017_add_homepage_hero_and_stats_to_site_group.php: no syntax errors
+php -l tests/Feature/Admin/HomepageSettingsMigrationTest.php: no syntax errors
+
+Runtime migration and tinker
+============================
+Command:
+php artisan migrate --force --no-interaction
+php artisan tinker --execute 'var_dump(app(App\Settings\SiteSettings::class)->hero_enabled, app(App\Settings\SiteSettings::class)->stats_kunjungan);'
+
+Result:
+2026_07_24_063017_add_homepage_hero_and_stats_to_site_group .. DONE
+bool(true)
+int(0)

@@ -1,0 +1,4 @@
+{
+  "hasWhatsappLink": false,
+  "footer": true
+}

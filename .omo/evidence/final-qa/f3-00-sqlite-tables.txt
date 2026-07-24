@@ -1,0 +1,26 @@
+agent_conversation_messages   pages                       
+agent_conversations           passkeys                    
+ai_configs                    password_reset_tokens       
+cache                         permissions                 
+cache_locks                   post_tags                   
+categories                    post_translations           
+category_translations         posts                       
+contact_messages              rating_criteria             
+content_type_translations     rating_criteria_translations
+content_types                 rating_scores               
+failed_jobs                   ratings                     
+galleries                     role_has_permissions        
+gallery_image_translations    roles                       
+gallery_images                sessions                    
+gallery_translations          setting_translations        
+job_batches                   settings                    
+jobs                          tag_translations            
+languages                     tags                        
+media                         testimonials                
+menu_item_translations        users                       
+menu_items                    widget_placement_targets    
+menus                         widget_placements           
+migrations                    widget_translations         
+model_has_permissions         widgets                     
+model_has_roles               writing_styles              
+page_translations           

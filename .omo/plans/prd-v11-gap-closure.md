@@ -196,7 +196,7 @@ Cabang paralel lain: Task 1/3/5 → Task 15; Task 6 → Task 16; Task 2 → Task
 
 ## TODOs
 
-- [ ] 1. Buat factory yang hilang untuk model gap
+- [x] 1. Buat factory yang hilang untuk model gap
 
   **What to do**:
   - Buat `GalleryFactory`, `GalleryTranslationFactory`, `GalleryImageFactory`, `GalleryImageTranslationFactory`, `RatingFactory`, `RatingScoreFactory`, `WidgetPlacementFactory`, `WidgetPlacementTargetFactory`.
@@ -252,7 +252,7 @@ Cabang paralel lain: Task 1/3/5 → Task 15; Task 6 → Task 16; Task 2 → Task
   **Commit**: YES — `test(factory): add missing factories for gallery, rating, widget placement`
   - Pre-commit: `vendor/bin/pint --dirty && php artisan test --filter=FactorySmokeTest`
 
-- [ ] 2. Buat UserPolicy dengan guard self-delete dan last-admin
+- [x] 2. Buat UserPolicy dengan guard self-delete dan last-admin
 
   **What to do**:
   - Buat `app/Policies/UserPolicy.php` dengan method: `viewAny`, `view`, `create`, `update`, `delete`.
@@ -310,7 +310,7 @@ Cabang paralel lain: Task 1/3/5 → Task 15; Task 6 → Task 16; Task 2 → Task
   **Commit**: YES — `feat(policy): add user policy with self-delete and last-admin guard`
   - Pre-commit: `vendor/bin/pint --dirty && php artisan test --filter=UserPolicyTest`
 
-- [ ] 3. Buat Policy untuk Menu, Widget, Gallery, ContactMessage, Rating
+- [x] 3. Buat Policy untuk Menu, Widget, Gallery, ContactMessage, Rating
 
   **What to do**:
   - Buat `MenuPolicy`, `WidgetPolicy`, `GalleryPolicy`, `ContactMessagePolicy`, `RatingCriterionPolicy` (TestimonialPolicy sudah ada — jangan buat ulang).
@@ -366,7 +366,7 @@ Cabang paralel lain: Task 1/3/5 → Task 15; Task 6 → Task 16; Task 2 → Task
   **Commit**: YES — `feat(policy): add policies for menu, widget, gallery, contact, rating`
   - Pre-commit: `vendor/bin/pint --dirty && php artisan test --filter=Policy`
 
-- [ ] 4. Perluas SiteSettings hybrid untuk kontak, sosial, Maps, footer i18n
+- [x] 4. Perluas SiteSettings hybrid untuk kontak, sosial, Maps, footer i18n
 
   **What to do**:
   - Perluas `app/Settings/SiteSettings.php` dengan properti kontak (`address`, `phone`, `email`), sosial (`social_links` array), Google Maps (`maps_embed`), sesuai PRD §7 site_settings.
@@ -423,7 +423,7 @@ Cabang paralel lain: Task 1/3/5 → Task 15; Task 6 → Task 16; Task 2 → Task
   **Commit**: YES — `feat(settings): expand site settings for contact, social, maps, footer i18n`
   - Pre-commit: `vendor/bin/pint --dirty && php artisan test --filter=SettingsHybridTest`
 
-- [ ] 5. Definisikan named rate limiter untuk endpoint interaksi publik
+- [x] 5. Definisikan named rate limiter untuk endpoint interaksi publik
 
   **What to do**:
   - Daftarkan named RateLimiter baru di `app/Providers/` (cek `AppServiceProvider` atau `RouteServiceProvider` existing) untuk: `contact-submit`, `rating-submit`, `testimonial-submit`.
@@ -469,7 +469,7 @@ Cabang paralel lain: Task 1/3/5 → Task 15; Task 6 → Task 16; Task 2 → Task
   **Commit**: YES — `feat(security): add named rate limiters for public interaction endpoints`
   - Pre-commit: `vendor/bin/pint --dirty && php artisan test --filter=RateLimit`
 
-- [ ] 6. Share WhatsappSettings ke PublicLayoutProps (backend props saja)
+- [x] 6. Share WhatsappSettings ke PublicLayoutProps (backend props saja)
 
   **What to do**:
   - Share `WhatsappSettings` (`number`, `enabled`, `default_message`) ke frontend publik via `PublicLayoutProps::base()` sebagai prop `whatsapp`.
@@ -524,7 +524,7 @@ Cabang paralel lain: Task 1/3/5 → Task 15; Task 6 → Task 16; Task 2 → Task
   **Commit**: YES — `feat(public): share whatsapp settings to public layout props`
   - Pre-commit: `vendor/bin/pint --dirty && php artisan test --filter=PublicLayout && npm run build`
 
-- [ ] 7. Users CRUD admin (dengan UserPolicy self-delete & last-admin guard)
+- [x] 7. Users CRUD admin (dengan UserPolicy self-delete & last-admin guard)
 
   **What to do**:
   - **CATATAN**: `UserPolicy` sudah dibuat penuh di Task 2 (dengan logika self-delete + last-admin). Task ini HANYA memakainya via `authorize()` — jangan buat ulang policy.
@@ -595,7 +595,7 @@ Cabang paralel lain: Task 1/3/5 → Task 15; Task 6 → Task 16; Task 2 → Task
   **Commit**: YES — `feat(admin): users CRUD with role assignment and last-admin guard`
   - Pre-commit: `vendor/bin/pint --dirty && php artisan test --filter=UserCrudTest && npm run build`
 
-- [ ] 8. Site Settings UI admin (umum, SEO, kontak, sosial, footer, WhatsApp)
+- [x] 8. Site Settings UI admin (umum, SEO, kontak, sosial, footer, WhatsApp)
 
   **What to do**:
   - Buat `SettingsController` (show + update) untuk grup settings non-AI/non-language, di `app/Http/Controllers/Admin/`.
@@ -661,7 +661,7 @@ Cabang paralel lain: Task 1/3/5 → Task 15; Task 6 → Task 16; Task 2 → Task
   **Commit**: YES — `feat(admin): site settings management UI`
   - Pre-commit: `vendor/bin/pint --dirty && php artisan test --filter=SiteSettingsUpdateTest && npm run build`
 
-- [ ] 9. Gallery CRUD admin (galeri + gambar + caption i18n)
+- [x] 9. Gallery CRUD admin (galeri + gambar + caption i18n)
 
   **What to do**:
   - Buat `GalleryController` (index/create/store/edit/update/destroy) + `GalleryRequest`.
@@ -719,7 +719,7 @@ Cabang paralel lain: Task 1/3/5 → Task 15; Task 6 → Task 16; Task 2 → Task
   **Commit**: YES — `feat(admin): gallery CRUD with images and i18n captions`
   - Pre-commit: `vendor/bin/pint --dirty && php artisan test --filter=GalleryCrudTest && npm run build`
 
-- [ ] 10. Menu builder admin (menu + item hierarkis + reorder)
+- [x] 10. Menu builder admin (menu + item hierarkis + reorder)
 
   **What to do**:
   - Buat `MenuController` + `MenuItemController` (atau nested), `MenuRequest`/`MenuItemRequest`. **`MenuPolicy` dikonsumsi dari Task 3 via `authorize()` — jangan buat ulang.**
@@ -783,7 +783,7 @@ Cabang paralel lain: Task 1/3/5 → Task 15; Task 6 → Task 16; Task 2 → Task
   **Commit**: YES — `feat(admin): menu builder with hierarchical items`
   - Pre-commit: `vendor/bin/pint --dirty && php artisan test --filter=MenuCrudTest && npm run build`
 
-- [ ] 11. Widget CRUD + placement admin (Joomla-style)
+- [x] 11. Widget CRUD + placement admin (Joomla-style)
 
   **What to do**:
   - Buat `WidgetController` + `WidgetRequest`. **`WidgetPolicy` dikonsumsi dari Task 3 via `authorize()` — jangan buat ulang.**
@@ -846,7 +846,7 @@ Cabang paralel lain: Task 1/3/5 → Task 15; Task 6 → Task 16; Task 2 → Task
   **Commit**: YES — `feat(admin): widget CRUD with joomla-style placements`
   - Pre-commit: `vendor/bin/pint --dirty && php artisan test --filter=WidgetCrudTest && npm run build`
 
-- [ ] 12. Template registry admin (read-only listing)
+- [x] 12. Template registry admin (read-only listing)
 
   **What to do**:
   - Verifikasi/lengkapi template registry existing (dari remediation-06) — expose daftar template arsip/single/page read-only di admin.
@@ -901,7 +901,7 @@ Cabang paralel lain: Task 1/3/5 → Task 15; Task 6 → Task 16; Task 2 → Task
   **Commit**: YES — `feat(admin): read-only template registry listing`
   - Pre-commit: `vendor/bin/pint --dirty && php artisan test --filter=Template && npm run build`
 
-- [ ] 13. Contact form (publik submit + admin inbox + notifikasi + anti-spam)
+- [x] 13. Contact form (publik submit + admin inbox + notifikasi + anti-spam)
 
   **What to do**:
   - Public: `ContactController@store` (route POST eksplisit sebelum catch-all di `routes/web.php`), `ContactRequest` (validasi ketat + honeypot), throttle via named limiter `contact-submit` (Task 5).
@@ -977,7 +977,7 @@ Cabang paralel lain: Task 1/3/5 → Task 15; Task 6 → Task 16; Task 2 → Task
   **Commit**: YES — `feat(contact): public form, admin inbox, queued notification, anti-spam`
   - Pre-commit: `vendor/bin/pint --dirty && php artisan test --filter=Contact && npm run build`
 
-- [ ] 14. Testimonial (publik submit → Pending + admin moderasi + tampil publik)
+- [x] 14. Testimonial (publik submit → Pending + admin moderasi + tampil publik)
 
   **What to do**:
   - Public: `TestimonialController@store` (route POST eksplisit) → status `Pending`, throttle via named limiter `testimonial-submit` (Task 5).
@@ -1048,7 +1048,7 @@ Cabang paralel lain: Task 1/3/5 → Task 15; Task 6 → Task 16; Task 2 → Task
   **Commit**: YES — `feat(testimonial): public submit, admin moderation, public display`
   - Pre-commit: `vendor/bin/pint --dirty && php artisan test --filter=Testimonial && npm run build`
 
-- [ ] 15. Rating (penilaian bintang per kriteria + agregasi + kriteria admin)
+- [x] 15. Rating (penilaian bintang per kriteria + agregasi + kriteria admin)
 
   **What to do**:
   - Public: `RatingController@store` (route POST eksplisit `/rating` sebelum catch-all) → simpan `Rating` + `RatingScore` per kriteria, dedup via `visitor_hash` (server-side, unique lifetime), throttle via named limiter `rating-submit` (Task 5).
@@ -1113,7 +1113,7 @@ Cabang paralel lain: Task 1/3/5 → Task 15; Task 6 → Task 16; Task 2 → Task
   **Commit**: YES — `feat(rating): star rating per criterion, aggregation, criteria admin`
   - Pre-commit: `vendor/bin/pint --dirty && php artisan test --filter=Rating && npm run build`
 
-- [ ] 16. Floating WhatsApp button (komponen publik global)
+- [x] 16. Floating WhatsApp button (komponen publik global)
 
   **What to do**:
   - Komponen `resources/js/components/public/whatsapp-float.tsx` — baca shared props `whatsapp` (Task 6), tampil jika `enabled`.
@@ -1178,7 +1178,7 @@ Cabang paralel lain: Task 1/3/5 → Task 15; Task 6 → Task 16; Task 2 → Task
   **Commit**: YES — `feat(public): floating whatsapp button from settings`
   - Pre-commit: `vendor/bin/pint --dirty && php artisan test --filter=PublicLayoutRegion && npm run build`
 
-- [ ] 17. Bersihkan placeholder + update AdminPlaceholderRoutesTest
+- [x] 17. Bersihkan placeholder + update AdminPlaceholderRoutesTest
 
   **What to do**:
   - Hapus SEMUA route closure placeholder tersisa di `routes/admin.php` (menus, widgets, galleries, contact-messages, testimonials, ratings, rating-criteria, users, settings) — sudah diganti controller di Task 7-15.
@@ -1225,7 +1225,7 @@ Cabang paralel lain: Task 1/3/5 → Task 15; Task 6 → Task 16; Task 2 → Task
   **Commit**: YES — `refactor(admin): remove all placeholder routes and coming-soon page`
   - Pre-commit: `php artisan test`
 
-- [ ] 18. Dual-DB CI + quality closure + rekonsiliasi dokumentasi
+- [x] 18. Dual-DB CI + quality closure + rekonsiliasi dokumentasi
 
   **What to do**:
   - Pastikan `composer ci:check` (Pint + PHPStan + test) hijau; tambah job PostgreSQL di CI bila belum (SQLite feature suite + PostgreSQL integration suite keduanya hijau).
@@ -1294,7 +1294,7 @@ Cabang paralel lain: Task 1/3/5 → Task 15; Task 6 → Task 16; Task 2 → Task
 > 4 review agent jalan PARALEL. SEMUA harus APPROVE. Presentasikan hasil ke user dan dapatkan "okay" eksplisit sebelum menyelesaikan.
 > Jangan tandai F1-F4 checked sebelum user okay.
 
-- [ ] F1. **Plan Compliance Audit** — `oracle`
+- [x] F1. **Plan Compliance Audit** — `oracle`
   Baca plan end-to-end. Tiap "Must Have": verifikasi implementasi ada (baca file, curl endpoint, jalankan command). Tiap "Must NOT Have": cari pola terlarang di codebase — reject dengan file:line bila ada. Cek evidence files di `.omo/evidence/`. Bandingkan deliverables vs plan.
   Output: `Must Have [N/N] | Must NOT Have [N/N] | Tasks [N/N] | VERDICT: APPROVE/REJECT`
 
@@ -1304,7 +1304,7 @@ Cabang paralel lain: Task 1/3/5 → Task 15; Task 6 → Task 16; Task 2 → Task
   - [ ] 18/18 task implementasi punya evidence file di `.omo/evidence/`
   - [ ] VERDICT tertulis `APPROVE` (bukan REJECT/partial)
 
-- [ ] F2. **Code Quality Review** — `unspecified-high`
+- [x] F2. **Code Quality Review** — `unspecified-high`
   Jalankan `vendor/bin/pint --test`, PHPStan, `tsc --noEmit`, ESLint, `php artisan test`. Review file berubah: `as any`/`@ts-ignore`, empty catch, `console.log`, kode terkomentar, import tak terpakai. Cek AI slop: komentar berlebihan, over-abstraction, nama generik.
   Output: `Build [PASS/FAIL] | Lint [PASS/FAIL] | Tests [N pass/N fail] | Files [N clean/N issues] | VERDICT`
 
@@ -1315,7 +1315,7 @@ Cabang paralel lain: Task 1/3/5 → Task 15; Task 6 → Task 16; Task 2 → Task
   - [ ] `php artisan test` → 0 failure
   - [ ] 0 temuan `as any`/`@ts-ignore`/empty catch/`console.log` di file berubah
 
-- [ ] F3. **Real Manual QA** — `unspecified-high` (+ `playwright` skill)
+- [x] F3. **Real Manual QA** — `unspecified-high` (+ `playwright` skill)
   Mulai dari state bersih. Eksekusi SETIAP QA scenario dari SETIAP task — ikuti langkah persis, tangkap evidence. Tes integrasi lintas-task (fitur bekerja bersama). Tes edge case: empty state, input invalid, aksi cepat. Simpan ke `.omo/evidence/final-qa/`.
   Output: `Scenarios [N/N pass] | Integration [N/N] | Edge Cases [N tested] | VERDICT`
 
@@ -1325,7 +1325,7 @@ Cabang paralel lain: Task 1/3/5 → Task 15; Task 6 → Task 16; Task 2 → Task
   - [ ] Evidence tersimpan di `.omo/evidence/final-qa/` untuk tiap scenario
   - [ ] 0 scenario gagal/blocked
 
-- [ ] F4. **Scope Fidelity Check** — `deep`
+- [x] F4. **Scope Fidelity Check** — `deep`
   Tiap task: baca "What to do", baca diff aktual (git log/diff). Verifikasi 1:1 — semua di spec dibangun, tidak ada di luar spec. Cek kepatuhan "Must NOT do". Deteksi kontaminasi lintas-task. Flag perubahan tak terhitung.
   Output: `Tasks [N/N compliant] | Contamination [CLEAN/N issues] | Unaccounted [CLEAN/N files] | VERDICT`
 

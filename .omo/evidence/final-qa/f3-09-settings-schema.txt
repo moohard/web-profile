@@ -1,0 +1,2 @@
+CREATE TABLE IF NOT EXISTS "settings" ("id" integer primary key autoincrement not null, "group" varchar not null, "name" varchar not null, "locked" tinyint(1) not null default '0', "payload" text not null, "created_at" datetime, "updated_at" datetime);
+CREATE UNIQUE INDEX "settings_group_name_unique" on "settings" ("group", "name");
