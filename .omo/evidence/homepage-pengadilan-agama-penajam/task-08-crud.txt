@@ -1,0 +1,20 @@
+Task 08 — Admin CRUD awards, innovations, integrity-zones
+Tanggal: 2026-07-24
+
+RED
+- php artisan test --compact tests/Feature/Admin/AwardCrudTest.php tests/Feature/Admin/InnovationCrudTest.php tests/Feature/Admin/IntegrityZoneCrudTest.php
+- Hasil awal: 9 gagal dengan HTTP 404 karena resource route belum tersedia.
+
+GREEN
+- APP_KEY sementara digunakan hanya untuk proses test karena worktree tidak memiliki .env.
+- php artisan test --compact tests/Feature/Admin/AwardCrudTest.php tests/Feature/Admin/InnovationCrudTest.php tests/Feature/Admin/IntegrityZoneCrudTest.php
+- Hasil: PASS, 9 test / 63 assertion.
+
+Routes
+- php artisan route:list --path=admin/awards
+- Hasil: 6 route resource tanpa show: index, store, create, update, destroy, edit.
+
+Frontend dan format
+- php artisan wayfinder:generate --with-form --no-interaction: actions dan routes berhasil dibuat.
+- npm run types:check: exit 0.
+- vendor/bin/pint --dirty --format agent: passed.
