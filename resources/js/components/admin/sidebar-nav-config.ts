@@ -8,21 +8,27 @@ import {
     Languages,
     LayoutDashboard,
     LayoutTemplate,
+    Lightbulb,
     Mail,
     Menu as MenuIcon,
     PenTool,
     Quote,
     Settings as SettingsIcon,
     Star,
+    Shield,
     Tag,
+    Trophy,
     Users,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { dashboard } from '@/routes/admin';
+import awards from '@/routes/admin/awards';
 import categories from '@/routes/admin/categories';
 import contactMessages from '@/routes/admin/contact-messages';
 import contentTypes from '@/routes/admin/content-types';
 import galleries from '@/routes/admin/galleries';
+import innovations from '@/routes/admin/innovations';
+import integrityZones from '@/routes/admin/integrity-zones';
 import media from '@/routes/admin/media';
 import menus from '@/routes/admin/menus';
 import pages from '@/routes/admin/pages';
@@ -119,6 +125,27 @@ export const NAV_ITEMS: NavItem[] = [
         label: 'Widget',
         href: widgets.index.url(),
         icon: LayoutTemplate,
+        group: 'appearance',
+        permission: 'admin.access-appearance',
+    },
+    {
+        label: 'Penghargaan',
+        href: awards.index.url(),
+        icon: Trophy,
+        group: 'appearance',
+        permission: 'admin.access-appearance',
+    },
+    {
+        label: 'Inovasi',
+        href: innovations.index.url(),
+        icon: Lightbulb,
+        group: 'appearance',
+        permission: 'admin.access-appearance',
+    },
+    {
+        label: 'Zona Integritas',
+        href: integrityZones.index.url(),
+        icon: Shield,
         group: 'appearance',
         permission: 'admin.access-appearance',
     },

@@ -1,0 +1,26 @@
+Task 07 — Schema, model, factory, dan seeder konten beranda
+
+Verifikasi migrasi dan seed (worktree lokal, APP_ENV=local):
+APP_ENV=local php artisan migrate:fresh --seed --force --no-interaction
+
+Hasil:
+- Migration awards, innovations, dan integrity_zones selesai dijalankan.
+- Database\Seeders\HomepageContentSeeder selesai dijalankan.
+
+Verifikasi jumlah data:
+APP_ENV=local php artisan tinker --execute 'dump(["awards" => App\Models\Award::count(), "integrity_zones" => App\Models\IntegrityZone::count(), "innovations" => App\Models\Innovation::count()]);'
+
+Hasil:
+- awards: 4
+- integrity_zones: 6
+- innovations: 6
+
+Verifikasi test:
+php artisan test --compact tests/Feature/HomepageContentSchemaTest.php
+
+Hasil: PASS — 2 tests, 6 assertions.
+
+Verifikasi format:
+vendor/bin/pint --dirty --format agent
+
+Hasil: PASS.

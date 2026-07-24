@@ -36,6 +36,17 @@ class SettingsController extends Controller
                 'social_links' => $site->social_links,
                 'maps_embed' => $site->maps_embed,
                 'contact_notification_email' => $site->contact_notification_email,
+                'hero_enabled' => $site->hero_enabled,
+                'hero_media_type' => $site->hero_media_type,
+                'hero_media_path' => $site->hero_media_path,
+                'hero_heading' => $site->hero_heading,
+                'hero_subheading' => $site->hero_subheading,
+                'hero_cta_text' => $site->hero_cta_text,
+                'hero_cta_link' => $site->hero_cta_link,
+                'stats_perkara_masuk' => $site->stats_perkara_masuk,
+                'stats_perkara_putus' => $site->stats_perkara_putus,
+                'stats_sidang_hari_ini' => $site->stats_sidang_hari_ini,
+                'stats_kunjungan' => $site->stats_kunjungan,
             ],
             'seo' => [
                 'default_meta_title' => $seo->default_meta_title,
@@ -75,6 +86,17 @@ class SettingsController extends Controller
         $site->social_links = $data['social_links'] ?? [];
         $site->maps_embed = $data['maps_embed'] ?? null;
         $site->contact_notification_email = $data['contact_notification_email'] ?? null;
+        $site->hero_enabled = (bool) $data['hero_enabled'];
+        $site->hero_media_type = $data['hero_media_type'] ?? 'image';
+        $site->hero_media_path = $data['hero_media_path'] ?? null;
+        $site->hero_heading = $data['hero_heading'] ?? null;
+        $site->hero_subheading = $data['hero_subheading'] ?? null;
+        $site->hero_cta_text = $data['hero_cta_text'] ?? null;
+        $site->hero_cta_link = $data['hero_cta_link'] ?? null;
+        $site->stats_perkara_masuk = $data['stats_perkara_masuk'];
+        $site->stats_perkara_putus = $data['stats_perkara_putus'];
+        $site->stats_sidang_hari_ini = $data['stats_sidang_hari_ini'];
+        $site->stats_kunjungan = $data['stats_kunjungan'];
         $site->save();
 
         $seo->default_meta_title = $data['default_meta_title'] ?? null;

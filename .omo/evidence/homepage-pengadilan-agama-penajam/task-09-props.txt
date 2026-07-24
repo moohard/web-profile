@@ -1,0 +1,32 @@
+Task 09 — HomeController section props (TDD)
+Date: 2026-07-24
+
+RED
+Command:
+php artisan test --compact tests/Feature/Public/HomepageHeroRegionTest.php
+
+Result:
+FAIL — 2 failures yang diharapkan:
+- Property [stats] does not exist.
+- Property [announcements] does not exist.
+
+GREEN / final verification
+Command:
+php artisan test --compact tests/Feature/Public/HomepageHeroRegionTest.php tests/Feature/HomepageContentSchemaTest.php
+
+Result:
+PASS — Tests: 7 passed (168 assertions)
+
+Formatter
+Command:
+vendor/bin/pint --dirty --format agent
+
+Result:
+PASS
+
+Contract covered:
+- stats dari SiteSettings dengan key camelCase
+- awards, innovations, integrityZones diurutkan sort_order lalu id
+- latestPosts tetap ada
+- announcements dan panggilanSidang maksimal lima post terbit
+- ContentType pengumuman/panggilan-sidang hilang menghasilkan []

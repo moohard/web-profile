@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Admin;
 
+use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 
 class SiteSettingsRequest extends FormRequest
@@ -37,6 +38,56 @@ class SiteSettingsRequest extends FormRequest
             'whatsapp_number' => ['nullable', 'string', 'max:32'],
             'whatsapp_enabled' => ['required', 'boolean'],
             'whatsapp_default_message' => ['nullable', 'string', 'max:1000'],
+            'hero_enabled' => ['required', 'boolean'],
+            'hero_media_type' => ['required_if:hero_enabled,true', 'in:image,video'],
+            'hero_media_path' => [
+                'nullable',
+                'string',
+                'max:2048',
+                function (string $attribute, mixed $value, Closure $fail): void {
+                    if ($value === null || ! is_string($value)) {
+                        return;
+                    }
+
+                    $path = strtolower($value);
+
+                    if (! str_starts_with($value, '/') || str_starts_with($value, '//') || str_contains($value, '..') || str_contains($path, 'javascript:') || str_contains($path, 'data:')) {
+                        $fail('Path media hero harus berupa path relatif yang aman.');
+                    }
+                },
+            ],
+            'hero_heading' => ['nullable', 'string', 'max:160'],
+            'hero_subheading' => ['nullable', 'string', 'max:500'],
+            'hero_cta_text' => ['nullable', 'string', 'max:80', 'required_with:hero_cta_link'],
+            'hero_cta_link' => [
+                'nullable',
+                'string',
+                'max:2048',
+                'required_with:hero_cta_text',
+                function (string $attribute, mixed $value, Closure $fail): void {
+                    if ($value === null || ! is_string($value)) {
+                        return;
+                    }
+
+                    $link = strtolower($value);
+
+                    if (str_starts_with($link, 'javascript:') || str_starts_with($link, 'data:')) {
+                        $fail('Tautan CTA hero tidak menggunakan skema yang diizinkan.');
+
+                        return;
+                    }
+
+                    if ((str_starts_with($value, '/') && ! str_starts_with($value, '//')) || (str_starts_with($link, 'https://') && filter_var($value, FILTER_VALIDATE_URL) !== false)) {
+                        return;
+                    }
+
+                    $fail('Tautan CTA hero harus berupa path relatif atau URL HTTPS yang valid.');
+                },
+            ],
+            'stats_perkara_masuk' => ['required', 'integer', 'min:0'],
+            'stats_perkara_putus' => ['required', 'integer', 'min:0'],
+            'stats_sidang_hari_ini' => ['required', 'integer', 'min:0'],
+            'stats_kunjungan' => ['required', 'integer', 'min:0'],
         ];
     }
 }

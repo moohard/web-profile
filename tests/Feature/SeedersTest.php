@@ -6,6 +6,9 @@ use App\Models\Language;
 use App\Models\Post;
 use App\Models\RatingCriterion;
 use App\Models\User;
+use Database\Seeders\ContentTypeSeeder;
+use Database\Seeders\LanguageSeeder;
+use Database\Seeders\WritingStyleSeeder;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 
@@ -15,13 +18,35 @@ it('seed menghasilkan data lengkap', function () {
     Language::flushCache();
     expect(Language::count())->toBe(2)
         ->and(Language::where('code', 'id')->value('is_default'))->toBeTrue()
-        ->and(ContentType::count())->toBe(3)
+        ->and(ContentType::count())->toBe(4)
         ->and(ContentType::where('slug', 'berita')->exists())->toBeTrue()
         ->and(RatingCriterion::count())->toBe(5)
         ->and(Role::where('name', UserRole::Admin->value)->exists())->toBeTrue()
         ->and(Role::where('name', UserRole::Editor->value)->exists())->toBeTrue()
         ->and(Role::where('name', UserRole::Author->value)->exists())->toBeTrue()
         ->and(User::where('email', env('ADMIN_EMAIL', 'admin@papenajam.test'))->exists())->toBeTrue();
+});
+
+it('ContentTypeSeeder menyediakan pengumuman dan panggilan sidang yang aktif secara idempoten', function () {
+    $this->seed([
+        LanguageSeeder::class,
+        WritingStyleSeeder::class,
+        ContentTypeSeeder::class,
+    ]);
+    $this->seed(ContentTypeSeeder::class);
+
+    foreach ([
+        'pengumuman' => ['id' => 'Pengumuman', 'en' => 'Announcements'],
+        'panggilan-sidang' => ['id' => 'Panggilan Sidang', 'en' => 'Court Summons'],
+    ] as $slug => $translations) {
+        $contentType = ContentType::query()->where('slug', $slug)->first();
+
+        expect($contentType)->not->toBeNull()
+            ->and($contentType->is_active)->toBeTrue()
+            ->and(ContentType::query()->where('slug', $slug)->count())->toBe(1)
+            ->and($contentType->translate('id')?->name)->toBe($translations['id'])
+            ->and($contentType->translate('en')?->name)->toBe($translations['en']);
+    }
 });
 
 it('Admin user memiliki role Admin', function () {

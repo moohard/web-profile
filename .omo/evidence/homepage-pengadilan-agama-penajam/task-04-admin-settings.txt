@@ -1,0 +1,17 @@
+Task 04 — Admin Settings UI + SiteSettingsRequest hero dan statistik
+Tanggal: 2026-07-24
+
+Implementasi:
+- SiteSettingsRequest memvalidasi hero dan empat statistik, termasuk penolakan javascript:/data:, path traversal, CTA protocol-relative, dan CTA tidak berpasangan.
+- SettingsController meneruskan dan menyimpan seluruh properti hero/statistik melalui SiteSettings.
+- Halaman admin settings menampilkan card "Hero beranda" (MediaPicker dinormalisasi menjadi pathname) dan "Statistik beranda".
+- Wayfinder diregenerasi dengan: php artisan wayfinder:generate --with-form --no-interaction
+
+Verifikasi:
+- RED (dengan APP_KEY proses sementara): 9 kegagalan yang diharapkan karena hero/statistik belum divalidasi/disimpan.
+- GREEN: APP_KEY='base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=' php artisan test --compact tests/Feature/Admin/SiteSettingsUpdateTest.php
+  PASS  Tests: 12 passed, Assertions: 74
+- npm run types:check
+  PASS (tsc --noEmit, exit 0)
+- vendor/bin/pint --dirty --format agent
+  PASS (exit 0)

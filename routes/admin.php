@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 use App\Http\Controllers\Admin\AiConfigController;
 use App\Http\Controllers\Admin\AiController;
+use App\Http\Controllers\Admin\AwardController;
 use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\ContactMessageController;
 use App\Http\Controllers\Admin\ContentTypeController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\GalleryController;
+use App\Http\Controllers\Admin\InnovationController;
+use App\Http\Controllers\Admin\IntegrityZoneController;
 use App\Http\Controllers\Admin\LanguageController;
 use App\Http\Controllers\Admin\MediaController;
 use App\Http\Controllers\Admin\MenuController;
@@ -72,6 +75,11 @@ Route::prefix('menus')->name('menus.')->middleware('permission:admin.access-appe
 Route::resource('widgets', WidgetController::class)
     ->only(['index', 'store', 'update', 'destroy'])
     ->middleware('permission:admin.access-appearance');
+Route::middleware('permission:admin.access-appearance')->group(function (): void {
+    Route::resource('awards', AwardController::class)->except(['show']);
+    Route::resource('innovations', InnovationController::class)->except(['show']);
+    Route::resource('integrity-zones', IntegrityZoneController::class)->except(['show']);
+});
 Route::prefix('testimonials')->name('testimonials.')->group(function (): void {
     Route::get('/', [TestimonialController::class, 'index'])->name('index');
     Route::patch('/{testimonial}/approve', [TestimonialController::class, 'approve'])->name('approve');

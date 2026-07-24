@@ -1,0 +1,72 @@
+TASK 01: Theme aksen hijau/gold/orange + keyframes marquee
+Date: 2026-07-24
+Worktree: /Volumes/Dev/Projects/web-profile-papenajam-profile (branch: papenajam-profile)
+File modified: resources/css/app.css (saja)
+
+=== PERINTAH YANG DIJALANKAN ===
+# (setelah presentasi facts untuk gate)
+git branch --show-current
+git status --porcelain
+grep -E 'accent-green|animate-marquee' resources/css/app.css
+npm run build
+
+=== OUTPUT BUILD (npm run build) ===
+> build
+> vite build
+
+vite v8.1.5 building client environment for production...
+[plugin @laravel/vite-plugin-wayfinder] Types generated for actions, routes, form variants
+[plugin laravel:fonts] Optimized font fallbacks require the optional "fontaine" package. Install it, or set "optimizedFallbacks: false" on your fonts to disable the feature.
+transforming...✓ 2446 modules transformed.
+rendering chunks...
+computing gzip size...
+... (assets listed, app css built 100.34 kB)
+✓ built in 3.69s
+
+BUILD_EXIT_CODE: 0
+
+=== DAFTAR VARIABEL CSS YANG DITAMBAHKAN ===
+Di :root (light):
+  --accent-green: oklch(0.38 0.12 142);
+  --accent-green-foreground: oklch(0.985 0 0);
+  --accent-gold: oklch(0.88 0.085 82);
+  --accent-gold-foreground: oklch(0.25 0.02 82);
+  --accent-orange: oklch(0.78 0.14 50);
+  --accent-orange-foreground: oklch(0.22 0.03 45);
+
+Di .dark:
+  --accent-green: oklch(0.58 0.14 142);
+  --accent-green-foreground: oklch(0.145 0 0);
+  --accent-gold: oklch(0.72 0.10 82);
+  --accent-gold-foreground: oklch(0.985 0 0);
+  --accent-orange: oklch(0.65 0.15 50);
+  --accent-orange-foreground: oklch(0.985 0 0);
+
+Di @theme:
+  --color-accent-green: var(--accent-green);
+  --color-accent-green-foreground: var(--accent-green-foreground);
+  --color-accent-gold: var(--accent-gold);
+  --color-accent-gold-foreground: var(--accent-gold-foreground);
+  --color-accent-orange: var(--accent-orange);
+  --color-accent-orange-foreground: var(--accent-orange-foreground);
+  --animate-marquee: marquee 25s linear infinite;
+
+  @keyframes marquee {
+      from { transform: translateX(0); }
+      to { transform: translateX(-100%); }
+  }
+
+Catatan:
+- Ikuti pola existing (oklch, --color-*, var(--*) mapping).
+- Green menggunakan oklch gelap (L rendah) agar foreground putih kontras tinggi.
+- Gold/orange sebagai background terang + foreground gelap.
+- Marquee horizontal standar (juga ada versi inline dari magicui component yang co-exist).
+- Tidak ada perubahan pada primary, sidebar, muted, atau palet netral lain.
+- Komentar dalam Bahasa Indonesia sesuai aturan proyek.
+
+=== VERIFIKASI ===
+- grep -E "accent-green|animate-marquee" resources/css/app.css  => matched (9 occurrences)
+- npm run build => exit 0
+- Hanya resources/css/app.css + .omo/* yang disentuh untuk task ini.
+
+Evidence for checkbox 1 of .omo/plans/homepage-pengadilan-agama-penajam.md
