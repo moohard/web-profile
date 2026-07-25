@@ -28,6 +28,8 @@ export type PublicRegion = {
         ctaText?: string;
         ctaLink?: string;
         socialLinks?: Record<string, string>;
+        address?: string | null;
+        weekdayHours?: string | null;
     };
     sidebar?: { enabled: boolean; widgets: WidgetItem[] };
     widgets: {

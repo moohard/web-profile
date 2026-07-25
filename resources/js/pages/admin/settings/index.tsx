@@ -49,6 +49,8 @@ type SiteSettings = {
     survey_period: string | null;
     survey_url: string | null;
     direktori_putusan_url: string | null;
+    ecourt_url: string | null;
+    marquee_items: string[];
 };
 
 type SeoSettings = {
@@ -128,6 +130,7 @@ export default function SiteSettingsIndex({
         ...site,
         ...seo,
         social_links: { ...site.social_links },
+        marquee_items: site.marquee_items ?? [],
         service_hours:
             site.service_hours?.length > 0
                 ? site.service_hours.map((row) => ({
@@ -571,6 +574,43 @@ export default function SiteSettingsIndex({
                                         )
                                     }
                                     placeholder="Selamat datang… Hindari praktik percaloan…"
+                                />
+                            </Field>
+                            <Field
+                                label="URL e-Court"
+                                id="ecourt_url"
+                                error={form.errors.ecourt_url}
+                            >
+                                <Input
+                                    id="ecourt_url"
+                                    type="url"
+                                    value={form.data.ecourt_url ?? ''}
+                                    onChange={(event) =>
+                                        form.setData(
+                                            'ecourt_url',
+                                            event.target.value || null,
+                                        )
+                                    }
+                                    placeholder="https://ecourt.mahkamahagung.go.id"
+                                />
+                            </Field>
+                            <Field
+                                label="Pita layanan berjalan (satu layanan per baris)"
+                                id="marquee_items"
+                                error={form.errors.marquee_items}
+                            >
+                                <textarea
+                                    id="marquee_items"
+                                    rows={6}
+                                    className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                                    value={form.data.marquee_items.join('\n')}
+                                    onChange={(event) =>
+                                        form.setData(
+                                            'marquee_items',
+                                            event.target.value.split('\n'),
+                                        )
+                                    }
+                                    placeholder={'Pendaftaran Perkara Online (E-Court)\nPos Bantuan Hukum (Posbakum)'}
                                 />
                             </Field>
                             <Field

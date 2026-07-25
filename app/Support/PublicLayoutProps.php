@@ -8,6 +8,7 @@ use App\Enums\LinkType;
 use App\Enums\MenuLocation;
 use App\Enums\PlacementScope;
 use App\Models\ContentType;
+use App\Models\HomepageLink;
 use App\Models\Language;
 use App\Models\Menu;
 use App\Models\MenuItem;
@@ -72,8 +73,16 @@ class PublicLayoutProps
                 'siteName' => $site->site_name,
                 'logoPath' => $site->logo_path,
                 'announcementTicker' => $site->announcement_ticker,
-                'ecourtUrl' => (string) config('homepage.ecourt_url'),
-                'relatedLinks' => config('homepage.related_links', []),
+                'ecourtUrl' => $site->ecourt_url ?: (string) config('homepage.ecourt_url'),
+                'relatedLinks' => HomepageLink::query()
+                    ->activeGroup('related_link')
+                    ->get()
+                    ->map(fn (HomepageLink $link): array => [
+                        'label' => $link->title,
+                        'url' => $link->url ?? '#',
+                    ])
+                    ->values()
+                    ->all(),
                 'whatsapp' => [
                     'number' => $whatsapp->number,
                     'enabled' => $whatsapp->enabled,

@@ -1,7 +1,6 @@
-import type { LucideIcon } from 'lucide-react';
-import { ArrowUpRight, Sparkles } from 'lucide-react';
-import * as LucideIcons from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
 import { Reveal } from '@/components/public/reveal';
+import { getIconComponent } from '@/lib/lucide-icon';
 import { cn } from '@/lib/utils';
 
 export type InnovationItem = {
@@ -14,36 +13,6 @@ export type InnovationItem = {
 export interface InnovationsProps {
     innovations?: InnovationItem[];
     className?: string;
-}
-
-function getIconComponent(iconName: string): LucideIcon {
-    if (!iconName) {
-        return Sparkles;
-    }
-
-    const exact = (LucideIcons as Record<string, unknown>)[iconName];
-
-    if (
-        typeof exact === 'function' ||
-        (typeof exact === 'object' && exact !== null)
-    ) {
-        return exact as LucideIcon;
-    }
-
-    const pascal = iconName
-        .replace(/[-_]([a-z])/g, (_, char) => char.toUpperCase())
-        .replace(/^[a-z]/, (char) => char.toUpperCase());
-
-    const pascalMatch = (LucideIcons as Record<string, unknown>)[pascal];
-
-    if (
-        typeof pascalMatch === 'function' ||
-        (typeof pascalMatch === 'object' && pascalMatch !== null)
-    ) {
-        return pascalMatch as LucideIcon;
-    }
-
-    return Sparkles;
 }
 
 /**

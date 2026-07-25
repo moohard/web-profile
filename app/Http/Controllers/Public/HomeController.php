@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Public;
 use App\Http\Controllers\Controller;
 use App\Models\Award;
 use App\Models\ContentType;
+use App\Models\HomepageLink;
 use App\Models\Innovation;
 use App\Models\IntegrityZone;
 use App\Models\Language;
@@ -78,6 +79,7 @@ class HomeController extends Controller
             'subheading' => $site->hero_subheading,
             'ctaText' => $site->hero_cta_text,
             'ctaLink' => $site->hero_cta_link,
+            'address' => $site->address,
         ];
         $region['sidebar'] = ['enabled' => false];
 
@@ -130,6 +132,18 @@ class HomeController extends Controller
                     'closed' => true,
                 ],
             ];
+
+        $region['hero']['weekdayHours'] = collect($serviceHours)
+            ->first(fn (array $row): bool => $row['closed'] === false)['hours'] ?? null;
+
+        $decodedMarquee = json_decode($site->marquee_items_json, true);
+        $marqueeItems = is_array($decodedMarquee)
+            ? collect($decodedMarquee)
+                ->map(fn (mixed $row): string => trim((string) $row))
+                ->filter(fn (string $row): bool => $row !== '')
+                ->values()
+                ->all()
+            : [];
 
         return Inertia::render('public/home', array_merge(
             PublicLayoutProps::base($localeLinks),
@@ -186,8 +200,44 @@ class HomeController extends Controller
                 'announcements' => $announcements,
                 'panggilanSidang' => $panggilanSidang,
                 'agenda' => $agenda,
-                'documents' => config('homepage.documents', []),
-                'liveInfo' => config('homepage.live_info', []),
+                'documents' => HomepageLink::query()
+                    ->activeGroup('document')
+                    ->get()
+                    ->map(fn (HomepageLink $link) => [
+                        'title' => $link->title,
+                        'description' => $link->description,
+                        'url' => $link->url ?? '#',
+                    ])
+                    ->values()
+                    ->all(),
+                'liveInfo' => HomepageLink::query()
+                    ->activeGroup('live_info')
+                    ->get()
+                    ->map(fn (HomepageLink $link) => [
+                        'title' => $link->title,
+                        'description' => (string) $link->description,
+                        'url' => $link->url ?? '#',
+                        'badge' => $link->badge,
+                        'accent' => $link->accent ?? 'green',
+                    ])
+                    ->values()
+                    ->all(),
+                'quickAccess' => HomepageLink::query()
+                    ->activeGroup('quick_access')
+                    ->get()
+                    ->map(fn (HomepageLink $link) => [
+                        'label' => $link->title,
+                        'description' => (string) $link->description,
+                        'href' => $link->url ?? '#',
+                        'icon' => $link->icon ?? 'Sparkles',
+                        'external' => $link->is_external,
+                        'cta' => $link->cta_label ?? 'Buka layanan',
+                        'accent' => $link->accent ?? 'green',
+                        'tier' => $link->tier ?? 'secondary',
+                    ])
+                    ->values()
+                    ->all(),
+                'marqueeItems' => $marqueeItems,
                 'serviceHours' => $serviceHours,
                 'serviceHoursNote' => $site->service_hours_note,
                 'survey' => [

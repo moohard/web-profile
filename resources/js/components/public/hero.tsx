@@ -24,6 +24,9 @@ export type HeroProps = {
     ctaText?: string;
     ctaLink?: string;
     socialLinks?: Record<string, string>;
+    address?: string | null;
+    weekdayHours?: string | null;
+    scheduleUrl?: string | null;
     /** 'home' = hero penuh dengan panel informasi, 'page' = pita ringkas. */
     variant?: 'home' | 'page';
 };
@@ -58,19 +61,19 @@ function getSocialIcon(key: string) {
 }
 
 /** Status jam pelayanan sederhana berdasarkan waktu perangkat pengguna. */
-function serviceStatus() {
+function serviceStatus(weekdayHours?: string | null) {
     const now = new Date();
     const day = now.getDay();
     const minutes = now.getHours() * 60 + now.getMinutes();
     const isWeekday = day >= 1 && day <= 5;
     const open = isWeekday && minutes >= 480 && minutes <= 990;
 
+    const hours = weekdayHours?.trim() ? weekdayHours : '08.00 – 16.30';
+
     return {
         open,
         label: open ? 'Pelayanan sedang buka' : 'Pelayanan sedang tutup',
-        detail: isWeekday
-            ? '08.00 – 16.30 WITA'
-            : 'Buka kembali Senin, 08.00 WITA',
+        detail: isWeekday ? hours : `Buka kembali Senin, ${hours}`,
     };
 }
 
@@ -99,12 +102,15 @@ export function Hero({
     ctaText,
     ctaLink,
     socialLinks,
+    address,
+    weekdayHours,
+    scheduleUrl,
     variant = 'page',
 }: HeroProps) {
     const reduce = useReducedMotion();
     const hasImage = Boolean(image && image.trim() !== '');
     const isHome = variant === 'home';
-    const status = serviceStatus();
+    const status = serviceStatus(weekdayHours);
     const title = heading?.trim() ? heading : DEFAULT_HEADING;
     const subtitle = subheading?.trim() ? subheading : DEFAULT_SUBHEADING;
 
@@ -314,12 +320,16 @@ export function Hero({
                                 {
                                     label: 'Jadwal Sidang Hari Ini',
                                     caption: 'Data langsung dari SIPP',
-                                    href: SIPP_SCHEDULE_URL,
+                                    href: scheduleUrl?.trim()
+                                        ? scheduleUrl
+                                        : SIPP_SCHEDULE_URL,
                                     icon: CalendarClock,
                                 },
                                 {
                                     label: 'Alamat & Lokasi Kantor',
-                                    caption: 'Jl. Propinsi, Penajam',
+                                    caption: address?.trim()
+                                        ? address
+                                        : 'Jl. Propinsi, Penajam',
                                     href: '#kontak',
                                     icon: Building2,
                                 },

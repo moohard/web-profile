@@ -57,6 +57,8 @@ class SettingsController extends Controller
                 'survey_period' => $site->survey_period,
                 'survey_url' => $site->survey_url,
                 'direktori_putusan_url' => $site->direktori_putusan_url,
+                'ecourt_url' => $site->ecourt_url,
+                'marquee_items' => self::decodeStringList($site->marquee_items_json),
             ],
             'seo' => [
                 'default_meta_title' => $seo->default_meta_title,
@@ -117,6 +119,8 @@ class SettingsController extends Controller
         $site->survey_period = $data['survey_period'] ?? null;
         $site->survey_url = $data['survey_url'] ?? null;
         $site->direktori_putusan_url = $data['direktori_putusan_url'] ?? null;
+        $site->ecourt_url = $data['ecourt_url'] ?? null;
+        $site->marquee_items_json = self::encodeStringList($data['marquee_items'] ?? []);
         $site->save();
 
         $seo->default_meta_title = $data['default_meta_title'] ?? null;
@@ -141,6 +145,38 @@ class SettingsController extends Controller
         PublicLayoutProps::flushCache();
 
         return back()->with('success', 'Pengaturan situs disimpan.');
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function decodeStringList(string $json): array
+    {
+        $decoded = json_decode($json, true);
+
+        if (! is_array($decoded)) {
+            return [];
+        }
+
+        return collect($decoded)
+            ->map(fn (mixed $row): string => trim((string) $row))
+            ->filter(fn (string $row): bool => $row !== '')
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @param  list<string>  $rows
+     */
+    private static function encodeStringList(array $rows): string
+    {
+        $normalized = collect($rows)
+            ->map(fn (mixed $row): string => trim((string) $row))
+            ->filter(fn (string $row): bool => $row !== '')
+            ->values()
+            ->all();
+
+        return json_encode($normalized, JSON_UNESCAPED_UNICODE) ?: '[]';
     }
 
     /**

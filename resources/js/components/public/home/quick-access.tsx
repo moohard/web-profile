@@ -1,11 +1,11 @@
 import { ArrowUpRight, Check } from 'lucide-react';
 import { SectionHeading } from '@/components/public/home/section-heading';
 import { Reveal } from '@/components/public/reveal';
+import { getIconComponent } from '@/lib/lucide-icon';
 import { cn } from '@/lib/utils';
 import {
     getPrimaryQuickAccess,
     getSecondaryQuickAccess,
-    QUICK_ACCESS_ITEMS,
 } from './quick-access-items';
 import type { QuickAccessItem } from './quick-access-items';
 
@@ -34,7 +34,7 @@ function PrimaryCard({
     item: QuickAccessItem;
     featured?: boolean;
 }) {
-    const Icon = item.IconComponent;
+    const Icon = getIconComponent(item.icon);
 
     return (
         <a
@@ -120,7 +120,7 @@ function PrimaryCard({
 }
 
 function SecondaryLink({ item }: { item: QuickAccessItem }) {
-    const Icon = item.IconComponent;
+    const Icon = getIconComponent(item.icon);
 
     return (
         <a
@@ -146,7 +146,7 @@ function SecondaryLink({ item }: { item: QuickAccessItem }) {
  * Ditarik naik agar bertumpuk dengan hero (menghilangkan kesan blok bertumpuk kaku).
  */
 export function QuickAccess({
-    items = QUICK_ACCESS_ITEMS,
+    items = [],
     title = 'Mulai dari layanan yang paling sering dicari',
     subtitle = 'Empat kanal utama untuk pencari keadilan, ditambah tautan cepat ke layanan lainnya.',
     className,
@@ -154,6 +154,10 @@ export function QuickAccess({
     const primary = getPrimaryQuickAccess(items);
     const secondary = getSecondaryQuickAccess(items);
     const [first, ...rest] = primary;
+
+    if (items.length === 0) {
+        return null;
+    }
 
     return (
         <section

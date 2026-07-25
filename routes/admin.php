@@ -10,6 +10,7 @@ use App\Http\Controllers\Admin\ContactMessageController;
 use App\Http\Controllers\Admin\ContentTypeController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\GalleryController;
+use App\Http\Controllers\Admin\HomepageLinkController;
 use App\Http\Controllers\Admin\InnovationController;
 use App\Http\Controllers\Admin\IntegrityZoneController;
 use App\Http\Controllers\Admin\LanguageController;
@@ -79,6 +80,7 @@ Route::middleware('permission:admin.access-appearance')->group(function (): void
     Route::resource('awards', AwardController::class)->except(['show']);
     Route::resource('innovations', InnovationController::class)->except(['show']);
     Route::resource('integrity-zones', IntegrityZoneController::class)->except(['show']);
+    Route::resource('homepage-links', HomepageLinkController::class)->except(['show']);
 });
 Route::prefix('testimonials')->name('testimonials.')->group(function (): void {
     Route::get('/', [TestimonialController::class, 'index'])->name('index');
