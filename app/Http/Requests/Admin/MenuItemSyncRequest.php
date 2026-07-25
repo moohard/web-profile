@@ -33,6 +33,7 @@ class MenuItemSyncRequest extends FormRequest
             'items.*.translations' => ['required', 'array', 'min:1'],
             'items.*.translations.*.language_id' => ['required', 'integer', Rule::exists('languages', 'id')],
             'items.*.translations.*.label' => ['required', 'string', 'max:255'],
+            'items.*.translations.*.caption' => ['nullable', 'string', 'max:80'],
         ];
     }
 

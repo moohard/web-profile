@@ -101,6 +101,8 @@ class PublicNavigationSeeder extends Seeder
         );
 
         if ($menu->allItems()->exists()) {
+            $this->backfillCaptions($menu, $tree);
+
             return;
         }
 
@@ -111,6 +113,34 @@ class PublicNavigationSeeder extends Seeder
                 $this->createItem($menu, $parent->id, $child, $childIndex, $langId, $langEn);
             }
         }
+    }
+
+    /**
+     * Isi sub-label untuk menu yang sudah terlanjur dibuat tanpa caption.
+     *
+     * @param  list<array<string, mixed>>  $tree
+     */
+    private function backfillCaptions(Menu $menu, array $tree): void
+    {
+        $captions = collect($tree)
+            ->filter(fn (array $node): bool => isset($node['caption']))
+            ->mapWithKeys(fn (array $node): array => [$node['label'] => $node['caption']])
+            ->all();
+
+        if ($captions === []) {
+            return;
+        }
+
+        $menu->allItems()->with('translations')->get()
+            ->each(function (MenuItem $item) use ($captions): void {
+                $item->translations->each(function ($translation) use ($captions): void {
+                    $caption = $captions[$translation->label] ?? null;
+
+                    if ($caption !== null && blank($translation->caption)) {
+                        $translation->update(['caption' => $caption]);
+                    }
+                });
+            });
     }
 
     /**
@@ -137,12 +167,14 @@ class PublicNavigationSeeder extends Seeder
         $item->translations()->create([
             'language_id' => $langId,
             'label' => $node['label'],
+            'caption' => $node['caption'] ?? null,
         ]);
 
         if ($langEn !== null) {
             $item->translations()->create([
                 'language_id' => $langEn,
                 'label' => $node['label_en'] ?? $node['label'],
+                'caption' => $node['caption_en'] ?? null,
             ]);
         }
 
@@ -222,8 +254,8 @@ class PublicNavigationSeeder extends Seeder
     private function headerTree(): array
     {
         return [
-            ['label' => 'Beranda', 'label_en' => 'Home', 'url' => '/'],
-            ['label' => 'Profil', 'label_en' => 'Profile', 'url' => '/sejarah', 'children' => [
+            ['label' => 'Beranda', 'label_en' => 'Home', 'caption' => 'Halaman Utama', 'url' => '/'],
+            ['label' => 'Profil', 'label_en' => 'Profile', 'caption' => 'PA Penajam', 'url' => '/sejarah', 'children' => [
                 ['label' => 'Sejarah Pengadilan', 'label_en' => 'Court History', 'url' => '/sejarah'],
                 ['label' => 'Visi & Misi', 'label_en' => 'Vision & Mission', 'url' => '/visi-misi'],
                 ['label' => 'Struktur Organisasi', 'label_en' => 'Organisation Structure', 'url' => '/struktur-organisasi'],
@@ -231,7 +263,7 @@ class PublicNavigationSeeder extends Seeder
                 ['label' => 'Profil Hakim & Pegawai', 'label_en' => 'Judges & Staff', 'url' => '/profil-pegawai'],
                 ['label' => 'Wilayah Yurisdiksi', 'label_en' => 'Jurisdiction', 'url' => '/wilayah-yurisdiksi'],
             ]],
-            ['label' => 'Layanan Publik', 'label_en' => 'Public Services', 'url' => '/prosedur-berperkara', 'children' => [
+            ['label' => 'Layanan Publik', 'label_en' => 'Public Services', 'caption' => 'Prosedur & Bantuan Hukum', 'url' => '/prosedur-berperkara', 'children' => [
                 ['label' => 'Prosedur Berperkara', 'label_en' => 'Case Procedure', 'url' => '/prosedur-berperkara'],
                 ['label' => 'Biaya Perkara', 'label_en' => 'Case Fees', 'url' => '/biaya-perkara'],
                 ['label' => 'Pendaftaran e-Court', 'label_en' => 'e-Court Registration', 'url' => 'https://ecourt.mahkamahagung.go.id'],
@@ -240,14 +272,14 @@ class PublicNavigationSeeder extends Seeder
                 ['label' => 'Sidang Keliling', 'label_en' => 'Mobile Court', 'url' => '/sidang-keliling'],
                 ['label' => 'PTSP', 'label_en' => 'One-Stop Service', 'url' => '/ptsp'],
             ]],
-            ['label' => 'Informasi Perkara', 'label_en' => 'Case Information', 'url' => 'https://sipp.pa-penajam.go.id', 'children' => [
+            ['label' => 'Informasi Perkara', 'label_en' => 'Case Information', 'caption' => 'SIPP & Jadwal Sidang', 'url' => 'https://sipp.pa-penajam.go.id', 'children' => [
                 ['label' => 'Cek Perkara (SIPP)', 'label_en' => 'Case Tracking (SIPP)', 'url' => 'https://sipp.pa-penajam.go.id'],
                 ['label' => 'Jadwal Sidang', 'label_en' => 'Hearing Schedule', 'url' => 'https://sipp.pa-penajam.go.id/list_jadwal_sidang'],
                 ['label' => 'Direktori Putusan', 'label_en' => 'Decision Directory', 'url' => 'https://putusan3.mahkamahagung.go.id/pengadilan/profil/pengadilan/pa-penajam.html'],
                 ['label' => 'Validasi Akta Cerai', 'label_en' => 'Divorce Certificate Validation', 'url' => '/validasi-akta-cerai'],
                 ['label' => 'Panggilan Sidang', 'label_en' => 'Court Summons', 'type' => 'archive', 'ref' => 'panggilan-sidang'],
             ]],
-            ['label' => 'Transparansi', 'label_en' => 'Transparency', 'url' => '/zona-integritas', 'children' => [
+            ['label' => 'Transparansi', 'label_en' => 'Transparency', 'caption' => 'Keterbukaan Informasi', 'url' => '/zona-integritas', 'children' => [
                 ['label' => 'Zona Integritas', 'label_en' => 'Integrity Zone', 'url' => '/zona-integritas'],
                 ['label' => 'LHKPN & LHKASN', 'label_en' => 'Asset Reports', 'url' => '/lhkpn'],
                 ['label' => 'Standar Operasional Prosedur', 'label_en' => 'Standard Procedures', 'url' => '/standar-operasional-prosedur'],
@@ -255,13 +287,13 @@ class PublicNavigationSeeder extends Seeder
                 ['label' => 'Survei Kepuasan Masyarakat', 'label_en' => 'Public Satisfaction Survey', 'url' => '/survei-kepuasan-masyarakat'],
                 ['label' => 'Pengaduan (SIWAS)', 'label_en' => 'Complaints (SIWAS)', 'url' => 'https://siwas.mahkamahagung.go.id'],
             ]],
-            ['label' => 'Berita', 'label_en' => 'News', 'type' => 'archive', 'ref' => 'berita', 'children' => [
+            ['label' => 'Berita', 'label_en' => 'News', 'caption' => 'Kabar & Pengumuman', 'type' => 'archive', 'ref' => 'berita', 'children' => [
                 ['label' => 'Berita Terkini', 'label_en' => 'Latest News', 'type' => 'archive', 'ref' => 'berita'],
                 ['label' => 'Pengumuman', 'label_en' => 'Announcements', 'type' => 'archive', 'ref' => 'pengumuman'],
                 ['label' => 'Agenda', 'label_en' => 'Agenda', 'type' => 'archive', 'ref' => 'agenda'],
                 ['label' => 'Artikel', 'label_en' => 'Articles', 'type' => 'archive', 'ref' => 'artikel'],
             ]],
-            ['label' => 'Hubungi Kami', 'label_en' => 'Contact Us', 'url' => '/kontak'],
+            ['label' => 'Hubungi Kami', 'label_en' => 'Contact Us', 'caption' => 'Alamat & Kontak', 'url' => '/kontak'],
         ];
     }
 

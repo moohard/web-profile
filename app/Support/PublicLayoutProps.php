@@ -240,6 +240,7 @@ class PublicLayoutProps
 
         return [
             'label' => $translation instanceof MenuItemTranslation ? $translation->label : '',
+            'caption' => $translation instanceof MenuItemTranslation ? $translation->caption : null,
             'url' => $url,
             'children' => $children,
         ];

@@ -14,6 +14,7 @@ import type { PublicLayoutProps as PublicLayoutBaseProps } from '@/types';
 
 export type PublicMenuItem = {
     label: string;
+    caption?: string | null;
     url?: string;
     children?: PublicMenuItem[];
 };

@@ -119,6 +119,35 @@ function SearchForm({
     );
 }
 
+const navItemClass =
+    'group/nav relative flex h-full w-full flex-col justify-between text-white/85 transition-colors duration-300 hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-[var(--color-accent-gold)] focus-visible:outline-none focus-visible:ring-inset';
+
+const navLabelClass =
+    'flex flex-1 items-center justify-center gap-1.5 px-3.5 text-[0.82rem] font-semibold whitespace-nowrap xl:px-4 xl:text-sm';
+
+/** Pita sub-label emas di bawah setiap menu utama. */
+function NavCaption({
+    caption,
+    active,
+}: {
+    caption?: string | null;
+    active?: boolean;
+}) {
+    return (
+        <span
+            aria-hidden={!caption}
+            className={cn(
+                'block truncate px-3.5 py-[3px] text-center text-[0.62rem] font-semibold tracking-[0.04em] transition-colors duration-300 xl:px-4',
+                active
+                    ? 'bg-[color-mix(in_oklab,var(--accent-gold)_78%,var(--accent-orange))] text-[var(--color-accent-gold-foreground)]'
+                    : 'bg-[var(--color-accent-gold)] text-[var(--color-accent-gold-foreground)] group-hover/nav:bg-[color-mix(in_oklab,var(--accent-gold)_80%,var(--accent-orange))]',
+            )}
+        >
+            {caption || '\u00A0'}
+        </span>
+    );
+}
+
 function MegaPanel({
     item,
     currentPath,
@@ -250,7 +279,7 @@ function DesktopNav({
             onMouseLeave={scheduleClose}
             onMouseEnter={cancelClose}
         >
-            <ul className="mx-auto flex max-w-7xl items-center gap-0.5 px-5 sm:px-8 lg:px-10">
+            <ul className="mx-auto flex h-[3.75rem] max-w-7xl items-stretch px-5 sm:px-8 lg:px-10">
                 {items.map((item) => {
                     const hasChildren = (item.children ?? []).length > 0;
                     const active = isActive(item, currentPath);
@@ -259,6 +288,7 @@ function DesktopNav({
                     return (
                         <li
                             key={item.label}
+                            className="flex border-r border-white/10 first:border-l"
                             onMouseEnter={() => {
                                 cancelClose();
                                 setOpenLabel(hasChildren ? item.label : null);
@@ -274,19 +304,23 @@ function DesktopNav({
                                             expanded ? null : item.label,
                                         )
                                     }
-                                    className={cn(
-                                        'relative inline-flex h-12 items-center gap-1.5 px-3.5 text-[0.82rem] font-medium whitespace-nowrap text-white/80 transition-colors hover:bg-white/8 hover:text-white focus-visible:ring-2 focus-visible:ring-[var(--color-accent-gold)] focus-visible:outline-none focus-visible:ring-inset xl:px-4 xl:text-sm',
-                                        (active || expanded) &&
-                                            'bg-white/8 font-semibold text-white after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:bg-[var(--color-accent-gold)]',
-                                    )}
+                                    className={cn(navItemClass, {
+                                        'bg-white/10': active || expanded,
+                                    })}
                                 >
-                                    {item.label}
-                                    <ChevronDown
-                                        className={cn(
-                                            'size-3.5 opacity-60 transition-transform duration-300',
-                                            expanded && 'rotate-180',
-                                        )}
-                                        aria-hidden
+                                    <span className={navLabelClass}>
+                                        {item.label}
+                                        <ChevronDown
+                                            className={cn(
+                                                'size-3.5 opacity-60 transition-transform duration-300',
+                                                expanded && 'rotate-180',
+                                            )}
+                                            aria-hidden
+                                        />
+                                    </span>
+                                    <NavCaption
+                                        caption={item.caption}
+                                        active={active || expanded}
                                     />
                                 </button>
                             ) : (
@@ -294,13 +328,17 @@ function DesktopNav({
                                     href={item.url ?? '#'}
                                     aria-current={active ? 'page' : undefined}
                                     data-testid={`nav-${slug(item.label)}`}
-                                    className={cn(
-                                        'relative inline-flex h-12 items-center px-3.5 text-[0.82rem] font-medium whitespace-nowrap text-white/80 transition-colors hover:bg-white/8 hover:text-white focus-visible:ring-2 focus-visible:ring-[var(--color-accent-gold)] focus-visible:outline-none focus-visible:ring-inset xl:px-4 xl:text-sm',
-                                        active &&
-                                            'bg-white/8 font-semibold text-white after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:bg-[var(--color-accent-gold)]',
-                                    )}
+                                    className={cn(navItemClass, {
+                                        'bg-white/10': active,
+                                    })}
                                 >
-                                    {item.label}
+                                    <span className={navLabelClass}>
+                                        {item.label}
+                                    </span>
+                                    <NavCaption
+                                        caption={item.caption}
+                                        active={active}
+                                    />
                                 </a>
                             )}
                         </li>
@@ -354,12 +392,17 @@ function MobileNav({
                                 onClick={onNavigate}
                                 data-testid={`mobile-nav-${slug(item.label)}`}
                                 className={cn(
-                                    'flex min-h-12 items-center rounded-xl px-3 text-sm font-medium transition-colors hover:bg-[var(--brand-forest)]/8',
+                                    'flex min-h-12 flex-col justify-center rounded-xl px-3 text-sm font-medium transition-colors hover:bg-[var(--brand-forest)]/8',
                                     active &&
                                         'bg-[var(--brand-forest)]/10 font-semibold text-[var(--brand-forest)]',
                                 )}
                             >
                                 {item.label}
+                                {item.caption && (
+                                    <span className="text-[0.68rem] font-medium text-[color-mix(in_oklab,var(--accent-gold)_70%,var(--foreground))]">
+                                        {item.caption}
+                                    </span>
+                                )}
                             </a>
                         </li>
                     );
@@ -370,9 +413,16 @@ function MobileNav({
                         <Collapsible defaultOpen={active}>
                             <CollapsibleTrigger
                                 data-testid={`mobile-nav-${slug(item.label)}`}
-                                className="group flex min-h-12 w-full items-center justify-between rounded-xl px-3 text-sm font-semibold transition-colors hover:bg-[var(--brand-forest)]/8"
+                                className="group flex min-h-12 w-full items-center justify-between gap-2 rounded-xl px-3 text-sm font-semibold transition-colors hover:bg-[var(--brand-forest)]/8"
                             >
-                                {item.label}
+                                <span className="flex flex-col items-start">
+                                    {item.label}
+                                    {item.caption && (
+                                        <span className="text-[0.68rem] font-medium text-[color-mix(in_oklab,var(--accent-gold)_70%,var(--foreground))]">
+                                            {item.caption}
+                                        </span>
+                                    )}
+                                </span>
                                 <ChevronDown className="size-4 opacity-50 transition-transform duration-300 group-data-[state=open]:rotate-180" />
                             </CollapsibleTrigger>
                             <CollapsibleContent>
