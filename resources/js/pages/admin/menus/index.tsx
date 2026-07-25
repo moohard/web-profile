@@ -410,6 +410,18 @@ export default function MenusIndex({
         saveOrder(menu, items);
     }
 
+    function deleteItem(menu: Menu, item: MenuItem) {
+        if (
+            confirm(
+                `Hapus item "${labelFor(item, languages)}" beserta sub-itemnya?`,
+            )
+        ) {
+            router.delete(menusRoutes.items.destroy.url([menu.id, item.id]), {
+                preserveScroll: true,
+            });
+        }
+    }
+
     function deleteMenu(menu: Menu) {
         if (confirm(`Hapus menu "${menu.name}"?`)) {
             router.delete(menusRoutes.destroy.url(menu.id), {
@@ -569,6 +581,16 @@ export default function MenusIndex({
                                                 >
                                                     Tambah sub-item
                                                 </Button>
+                                                <Button
+                                                    size="sm"
+                                                    variant="destructive"
+                                                    data-testid={`menu-item-delete-${item.id}`}
+                                                    onClick={() =>
+                                                        deleteItem(menu, item)
+                                                    }
+                                                >
+                                                    Hapus
+                                                </Button>
                                             </div>
                                         </div>
                                         {item.children.length > 0 && (
@@ -636,6 +658,19 @@ export default function MenusIndex({
                                                                     }
                                                                 >
                                                                     Turun
+                                                                </Button>
+                                                                <Button
+                                                                    size="sm"
+                                                                    variant="destructive"
+                                                                    data-testid={`menu-item-delete-${child.id}`}
+                                                                    onClick={() =>
+                                                                        deleteItem(
+                                                                            menu,
+                                                                            child,
+                                                                        )
+                                                                    }
+                                                                >
+                                                                    Hapus
                                                                 </Button>
                                                             </div>
                                                         </li>

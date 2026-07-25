@@ -21,6 +21,13 @@ Laravel 13 + Inertia 3 + React 19 + TypeScript + Tailwind v4 + Vite, spatie (set
 5. Hijau/gold/orange hanya jadi aksen tipis; tidak ada blok warna dominan.
 6. Berita = 3 kartu setara, tanpa sorotan; agenda pakai tabel.
 
+## Yang sudah dikerjakan (2026-06-26, sesi 3c) — Sub-label emas pada menu
+- Kolom `caption` pada `menu_item_translations` (migrasi baru) → dikirim ke frontend lewat `PublicLayoutProps::mapMenuItem`.
+- Bilah navigasi: tiap menu utama kini punya **pita sub-label berlatar gold** di bawah label (hijau tetap untuk bar utama), berubah lebih pekat saat hover/aktif; di menu mobile sub-label tampil sebagai baris kecil.
+- Admin → Menu: input **Sub-label** inline pada tiap item (simpan saat blur) + field Sub-label pada dialog "Tambah item"; tambahan tombol **Hapus per item menu** (route `admin.menus.items.destroy`) dan item baru kini otomatis diletakkan di urutan terakhir (sort_order = max+10).
+- Sub-label default hasil seeder: Beranda→Halaman Utama, Profil→PA Penajam, Layanan Publik→Prosedur & Bantuan Hukum, Informasi Perkara→SIPP & Jadwal Sidang, Transparansi→Keterbukaan Informasi, Berita→Kabar & Pengumuman, Hubungi Kami→Alamat & Kontak.
+- Test iteration 5 (frontend, testing agent): **100% pass**; item uji yang tertinggal sudah dihapus dan tombol hapus item sudah diverifikasi manual.
+
 ## Yang sudah dikerjakan (2026-06-26, sesi 3b) — Navigasi + Header/Footer
 - **Akar masalah "tidak ada navigation menu"**: tabel `menus`/`menu_items` kosong (0 item) dan data kontak/sosial di Settings kosong.
 - `PublicNavigationSeeder` (idempoten, dipanggil dari `DatabaseSeeder`): menu Header 7 grup + submenu (Beranda, Profil, Layanan Publik, Informasi Perkara, Transparansi, Berita, Hubungi Kami), menu Footer, **18 halaman pendukung** (sejarah, visi-misi, prosedur-berperkara, biaya-perkara, prodeo, ptsp, zona-integritas, dst) berisi konten awal, serta pengisian alamat/telepon/email/sosial/peta & `site_name` bila masih kosong.
@@ -82,5 +89,7 @@ Laravel 13 + Inertia 3 + React 19 + TypeScript + Tailwind v4 + Vite, spatie (set
 - P1: Isi konten asli 18 halaman hasil seeder (saat ini berisi kerangka poin) via Admin → Halaman.
 - P1: Ganti data kontak & media sosial contoh dengan data resmi (Admin → Pengaturan).
 - P2: Halaman "Layanan Hukum" (tahapan pendaftaran perkara + estimasi biaya).
-- P2: Pecah `site-header.tsx` (±600 baris) menjadi beberapa modul komponen.
+- P2: Pecah `site-header.tsx` (±650 baris) menjadi beberapa modul komponen.
+- P2: Validasi inline saat menambah item menu hanya mengisi satu bahasa (dialog diam saja).
+- P3: `saveCaption` mengirim seluruh payload menu; bisa diganti endpoint PATCH khusus.
 - P2: Dokumen masih berupa URL; belum ada upload berkas langsung dari form (bisa pakai Media Library).

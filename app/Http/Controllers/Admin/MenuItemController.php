@@ -34,7 +34,9 @@ class MenuItemController extends Controller
             'link_type' => $data['link_type'],
             'link_ref' => $data['link_ref'],
             'url' => $data['url'],
-            'sort_order' => $data['sort_order'],
+            'sort_order' => (int) $menu->allItems()
+                ->where('parent_id', $parentId)
+                ->max('sort_order') + 10,
         ]);
 
         foreach ($data['translations'] as $translation) {
@@ -43,6 +45,18 @@ class MenuItemController extends Controller
 
         PublicLayoutProps::flushCache();
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Item menu berhasil dibuat.']);
+
+        return back();
+    }
+
+    public function destroy(Menu $menu, MenuItem $item): RedirectResponse
+    {
+        $this->authorize('update', $menu);
+        abort_unless($item->menu_id === $menu->id, 404);
+
+        $item->delete();
+        PublicLayoutProps::flushCache();
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Item menu berhasil dihapus.']);
 
         return back();
     }
