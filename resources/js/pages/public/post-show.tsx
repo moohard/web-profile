@@ -52,33 +52,30 @@ export default function PostShow(props: PostShowProps) {
 
     return (
         <PublicLayout {...layoutProps} {...seo} jsonLd={jsonLd}>
-            <article className="mx-auto max-w-4xl space-y-8 py-8">
-                <header className="space-y-5">
-                    <div className="flex flex-wrap items-center gap-3 text-sm">
-                        <span className="font-semibold tracking-[0.14em] text-primary uppercase">
-                            {contentType.name}
-                        </span>
+            <article
+                className="mx-auto max-w-3xl py-10 md:py-14"
+                data-testid="post-show"
+            >
+                <header>
+                    <p className="flex flex-wrap items-center gap-3 text-[0.7rem] font-bold tracking-[0.22em] text-[color-mix(in_oklab,var(--accent-gold)_78%,var(--foreground))] uppercase">
+                        <span
+                            aria-hidden
+                            className="rule-gold h-px w-8 shrink-0 rounded-full"
+                        />
+                        {contentType.name}
                         {post.category && (
-                            <>
-                                <span
-                                    className="text-muted-foreground"
-                                    aria-hidden="true"
-                                >
-                                    /
-                                </span>
-                                <span className="text-muted-foreground">
-                                    {post.category.name}
-                                </span>
-                            </>
+                            <span className="text-muted-foreground normal-case">
+                                · {post.category.name}
+                            </span>
                         )}
-                    </div>
-                    <h1 className="text-4xl leading-tight font-bold tracking-tight sm:text-5xl">
+                    </p>
+                    <h1 className="mt-5 font-display text-3xl leading-[1.08] font-semibold tracking-[-0.02em] text-balance sm:text-5xl">
                         {post.title}
                     </h1>
                     {formatDate(post.published_at) && (
                         <time
                             dateTime={post.published_at ?? ''}
-                            className="block text-sm text-muted-foreground"
+                            className="mt-5 block border-b border-[var(--hairline)] pb-6 text-sm text-muted-foreground"
                         >
                             Dipublikasikan {formatDate(post.published_at)}
                         </time>
@@ -86,11 +83,11 @@ export default function PostShow(props: PostShowProps) {
                 </header>
 
                 {post.featured && (
-                    <figure className="overflow-hidden rounded-2xl border bg-muted">
+                    <figure className="mt-8 overflow-hidden rounded-[1.25rem] border border-[var(--hairline)] bg-muted">
                         <img
                             src={post.featured.src}
                             srcSet={post.featured.srcset || undefined}
-                            sizes="(min-width: 1024px) 896px, 100vw"
+                            sizes="(min-width: 1024px) 768px, 100vw"
                             alt={post.featured.alt}
                             className="aspect-[16/9] w-full object-cover"
                         />
@@ -98,18 +95,20 @@ export default function PostShow(props: PostShowProps) {
                 )}
 
                 <div
-                    className="prose prose-neutral dark:prose-invert prose-headings:scroll-mt-24 prose-a:text-primary max-w-none"
+                    className="prose prose-neutral dark:prose-invert prose-headings:font-display prose-headings:font-semibold prose-headings:scroll-mt-28 prose-a:text-[var(--brand-forest)] prose-a:underline-offset-4 prose-blockquote:border-l-[var(--color-accent-gold)] prose-img:rounded-2xl mt-10 max-w-none"
                     dangerouslySetInnerHTML={{ __html: post.body ?? '' }}
                 />
 
                 {post.tags.length > 0 && (
-                    <footer className="border-t pt-6">
-                        <p className="mb-3 text-sm font-semibold">Tag</p>
-                        <ul className="flex flex-wrap gap-2">
+                    <footer className="mt-12 border-t border-[var(--hairline)] pt-7">
+                        <p className="text-[0.68rem] font-bold tracking-[0.2em] text-muted-foreground uppercase">
+                            Tag
+                        </p>
+                        <ul className="mt-4 flex flex-wrap gap-2">
                             {post.tags.map((tag) => (
                                 <li
                                     key={tag.id}
-                                    className="rounded-full border bg-muted/50 px-3 py-1 text-sm"
+                                    className="rounded-full border border-[var(--hairline)] bg-card px-4 py-1.5 text-sm text-muted-foreground"
                                 >
                                     {tag.name}
                                 </li>

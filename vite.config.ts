@@ -13,8 +13,11 @@ export default defineConfig({
             ssr: 'resources/js/ssr.tsx',
             refresh: true,
             fonts: [
-                bunny('Instrument Sans', {
-                    weights: [400, 500, 600],
+                bunny('Plus Jakarta Sans', {
+                    weights: [400, 500, 600, 700, 800],
+                }),
+                bunny('Newsreader', {
+                    weights: [400, 500, 600, 700],
                 }),
             ],
         }),

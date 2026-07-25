@@ -1,7 +1,7 @@
 import { Download, FileText } from 'lucide-react';
+import { Section } from '@/components/public/home/section';
 import { SectionHeading } from '@/components/public/home/section-heading';
-import { Badge } from '@/components/ui/badge';
-import { cn } from '@/lib/utils';
+import { Reveal } from '@/components/public/reveal';
 
 export type DocumentItem = {
     title: string;
@@ -15,7 +15,7 @@ export type DocumentDownloadsProps = {
 };
 
 /**
- * Daftar unduhan format dokumen (Phase B, ala Semarang).
+ * Unduhan format gugatan/permohonan dalam daftar dua kolom bergaris rambut.
  */
 export function DocumentDownloads({
     documents = [],
@@ -26,63 +26,72 @@ export function DocumentDownloads({
     }
 
     return (
-        <section
-            className={cn('bg-muted/40 py-12 md:py-16', className)}
-            aria-labelledby="documents-heading"
+        <Section
+            tone="paper"
+            space="md"
+            labelledBy="documents-heading"
+            className={className}
+            motif
         >
-            <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-                <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
+            <div className="grid gap-10 lg:grid-cols-[0.85fr_1.15fr] lg:gap-16">
+                <div className="lg:sticky lg:top-28 lg:self-start">
                     <SectionHeading
                         id="documents-heading"
-                        title="Layanan Dokumen"
-                        subtitle="Download format gugatan & permohonan untuk kelengkapan administrasi perkara."
-                        className="mb-0 md:mb-0"
+                        title="Unduh format berkas permohonan"
+                        subtitle="Siapkan berkas sebelum datang ke pengadilan. Semua format tersedia gratis."
                         eyebrow="Administrasi"
+                        className="mb-6"
                     />
-                    <Badge variant="secondary" className="w-fit">
-                        {documents.length} Format
-                    </Badge>
+                    <p className="inline-flex items-center gap-2 rounded-full border border-[var(--hairline)] bg-card px-4 py-2 text-xs font-semibold text-muted-foreground">
+                        <FileText className="size-3.5" aria-hidden />
+                        {documents.length} format tersedia
+                    </p>
                 </div>
 
-                <ul className="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                    {documents.map((doc) => (
+                <ul className="divide-y divide-[var(--hairline)] border-y border-[var(--hairline)]">
+                    {documents.map((doc, index) => (
                         <li key={doc.title}>
-                            <a
-                                href={doc.url}
-                                target={
-                                    doc.url.startsWith('http')
-                                        ? '_blank'
-                                        : undefined
-                                }
-                                rel={
-                                    doc.url.startsWith('http')
-                                        ? 'noopener noreferrer'
-                                        : undefined
-                                }
-                                className="group flex min-h-14 items-start gap-3 rounded-xl border bg-card p-4 transition-all duration-200 hover:border-primary/40 hover:shadow-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                            >
-                                <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                                    <FileText className="size-5" aria-hidden />
-                                </span>
-                                <span className="min-w-0 flex-1">
-                                    <span className="block text-sm font-semibold text-foreground group-hover:text-primary">
-                                        {doc.title}
+                            <Reveal delay={Math.min(0.05 * index, 0.3)}>
+                                <a
+                                    href={doc.url}
+                                    target={
+                                        doc.url.startsWith('http')
+                                            ? '_blank'
+                                            : undefined
+                                    }
+                                    rel={
+                                        doc.url.startsWith('http')
+                                            ? 'noopener noreferrer'
+                                            : undefined
+                                    }
+                                    data-testid={`document-${index}`}
+                                    className="group flex items-center gap-5 py-5 transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                >
+                                    <span className="font-display text-sm font-semibold text-[color-mix(in_oklab,var(--accent-gold)_75%,var(--foreground))] tabular-nums">
+                                        {String(index + 1).padStart(2, '0')}
                                     </span>
-                                    {doc.description && (
-                                        <span className="mt-0.5 block text-xs text-muted-foreground">
-                                            {doc.description}
+                                    <span className="min-w-0 flex-1">
+                                        <span className="block font-display text-lg font-semibold text-foreground transition-transform duration-300 group-hover:translate-x-1 group-hover:text-[var(--brand-forest)]">
+                                            {doc.title}
                                         </span>
-                                    )}
-                                </span>
-                                <Download
-                                    className="mt-1 size-4 shrink-0 text-muted-foreground transition-colors group-hover:text-primary"
-                                    aria-hidden
-                                />
-                            </a>
+                                        {doc.description && (
+                                            <span className="mt-1 block text-xs text-muted-foreground">
+                                                {doc.description}
+                                            </span>
+                                        )}
+                                    </span>
+                                    <span className="flex size-10 shrink-0 items-center justify-center rounded-full border border-[var(--hairline)] text-muted-foreground transition-all duration-300 group-hover:border-transparent group-hover:bg-[var(--brand-forest)] group-hover:text-white">
+                                        <Download
+                                            className="size-4"
+                                            aria-hidden
+                                        />
+                                    </span>
+                                </a>
+                            </Reveal>
                         </li>
                     ))}
                 </ul>
             </div>
-        </section>
+        </Section>
     );
 }

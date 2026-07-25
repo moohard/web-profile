@@ -8,7 +8,7 @@ import {
     DialogTitle,
     DialogTrigger,
 } from '@/components/ui/dialog';
-import { picker as mediaPicker } from '@/routes/admin/media';
+import { index as mediaIndex, picker as mediaPicker } from '@/routes/admin/media';
 
 type MediaItem = {
     id: number;
@@ -68,7 +68,12 @@ export function MediaPicker({
             }}
         >
             <DialogTrigger asChild>
-                <Button type="button" variant="outline" size="sm">
+                <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    data-testid="media-picker-trigger"
+                >
                     Pilih media
                 </Button>
             </DialogTrigger>
@@ -91,7 +96,15 @@ export function MediaPicker({
                     </div>
                 ) : media.length === 0 ? (
                     <p className="text-sm text-muted-foreground">
-                        Belum ada media di pustaka.
+                        Belum ada media di pustaka. Unggah gambar terlebih
+                        dahulu melalui menu{' '}
+                        <a
+                            href={mediaIndex.url()}
+                            className="font-semibold text-primary underline underline-offset-4"
+                        >
+                            Media
+                        </a>
+                        .
                     </p>
                 ) : (
                     <div className="grid max-h-[60vh] grid-cols-2 gap-2 overflow-y-auto sm:grid-cols-4">
@@ -99,6 +112,7 @@ export function MediaPicker({
                             <button
                                 key={item.id}
                                 type="button"
+                                data-testid={`media-item-${item.id}`}
                                 className="rounded border p-1 transition hover:ring-2 hover:ring-primary"
                                 onClick={() => {
                                     onPick(item.id, item.url);

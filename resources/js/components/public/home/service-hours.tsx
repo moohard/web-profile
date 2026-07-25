@@ -38,7 +38,7 @@ const DEFAULT_ROWS: ServiceHourRow[] = [
 ];
 
 /**
- * Kartu jadwal pelayanan.
+ * Kartu jam pelayanan bernada hijau pekat sebagai penyeimbang visual.
  */
 export function ServiceHours({
     rows = DEFAULT_ROWS,
@@ -47,34 +47,47 @@ export function ServiceHours({
 }: ServiceHoursProps) {
     return (
         <div
-            className={cn('rounded-xl border bg-card p-6 shadow-sm', className)}
+            data-testid="service-hours"
+            className={cn(
+                'relative isolate h-full overflow-hidden rounded-[1.25rem] bg-[var(--brand-forest-deep)] p-7 text-white md:p-8',
+                className,
+            )}
         >
-            <div className="mb-4 flex items-center gap-2">
-                <span className="flex size-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
+            <span
+                aria-hidden
+                className="motif-geometric pointer-events-none absolute inset-0 -z-10 opacity-[0.07]"
+            />
+            <div className="flex items-center gap-3">
+                <span className="flex size-11 items-center justify-center rounded-xl bg-[var(--color-accent-gold)]/18 text-[var(--color-accent-gold)]">
                     <Clock className="size-5" aria-hidden />
                 </span>
-                <h3 className="text-lg font-bold">Jadwal Pelayanan</h3>
+                <h3 className="font-display text-xl font-semibold">
+                    Jam Pelayanan
+                </h3>
             </div>
-            <ul className="space-y-3">
+
+            <ul className="mt-7 space-y-0">
                 {rows.map((row) => (
                     <li
                         key={row.label}
-                        className="flex items-start justify-between gap-4 border-b border-border/60 pb-3 last:border-0 last:pb-0"
+                        className="flex items-start justify-between gap-4 border-b border-white/10 py-3.5 last:border-0"
                     >
                         <div>
-                            <p className="text-sm font-semibold">{row.label}</p>
+                            <p className="text-sm font-semibold text-white">
+                                {row.label}
+                            </p>
                             {row.note && (
-                                <p className="text-xs text-muted-foreground">
+                                <p className="mt-0.5 text-xs text-white/50">
                                     {row.note}
                                 </p>
                             )}
                         </div>
                         <p
                             className={cn(
-                                'shrink-0 text-sm font-bold',
+                                'shrink-0 text-sm font-bold tabular-nums',
                                 row.closed
                                     ? 'text-[var(--color-accent-orange)]'
-                                    : 'text-primary',
+                                    : 'text-[var(--color-accent-gold)]',
                             )}
                         >
                             {row.hours}
@@ -82,9 +95,8 @@ export function ServiceHours({
                     </li>
                 ))}
             </ul>
-            {note && (
-                <p className="mt-4 text-xs text-muted-foreground">{note}</p>
-            )}
+
+            {note && <p className="mt-6 text-xs text-white/50">{note}</p>}
         </div>
     );
 }

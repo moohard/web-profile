@@ -13,9 +13,6 @@ export interface StatsCounterProps {
     className?: string;
 }
 
-/**
- * Custom hook untuk mendeteksi preferensi reduced motion dari pengguna.
- */
 function usePrefersReducedMotion(): boolean {
     const [prefersReducedMotion, setPrefersReducedMotion] = useState(() => {
         if (typeof window !== 'undefined' && window.matchMedia) {
@@ -49,13 +46,13 @@ function usePrefersReducedMotion(): boolean {
     return prefersReducedMotion;
 }
 
-/**
- * Format angka ke string statistik dengan pemisah ribuan lokal id-ID.
- */
 function formatNumberStatic(val: number): string {
     return new Intl.NumberFormat('id-ID').format(val);
 }
 
+/**
+ * Band statistik pada latar hijau pekat: angka gold besar, tanpa kartu kotak.
+ */
 export function StatsCounter({ stats, className }: StatsCounterProps) {
     const prefersReducedMotion = usePrefersReducedMotion();
 
@@ -63,98 +60,80 @@ export function StatsCounter({ stats, className }: StatsCounterProps) {
         {
             id: 'perkara-masuk',
             label: 'Perkara Masuk',
+            hint: 'Tahun berjalan',
             value: stats?.perkaraMasuk ?? 0,
             icon: FileText,
-            colorClass:
-                'text-[var(--color-accent-green)] bg-[var(--color-accent-green)]/10',
-            borderClass: 'hover:border-[var(--color-accent-green)]/40',
         },
         {
             id: 'perkara-putus',
             label: 'Perkara Putus',
+            hint: 'Telah diputus',
             value: stats?.perkaraPutus ?? 0,
             icon: Gavel,
-            colorClass:
-                'text-[var(--color-accent-gold)] bg-[var(--color-accent-gold)]/10',
-            borderClass: 'hover:border-[var(--color-accent-gold)]/50',
         },
         {
             id: 'sidang-hari-ini',
             label: 'Sidang Hari Ini',
+            hint: 'Agenda persidangan',
             value: stats?.sidangHariIni ?? 0,
             icon: Calendar,
-            colorClass:
-                'text-[var(--color-accent-orange)] bg-[var(--color-accent-orange)]/10',
-            borderClass: 'hover:border-[var(--color-accent-orange)]/50',
         },
         {
             id: 'kunjungan-website',
             label: 'Kunjungan Website',
+            hint: 'Akses publik',
             value: stats?.kunjunganWebsite ?? 0,
             icon: Eye,
-            colorClass: 'text-primary bg-primary/10',
-            borderClass: 'hover:border-primary/40',
         },
     ];
 
     return (
-        <section className={cn('py-12 md:py-16', className)}>
-            <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-                <div className="mb-8 text-center md:mb-12">
-                    <h2 className="text-2xl font-bold tracking-tight text-foreground md:text-3xl">
-                        Statistik Pelayanan & Perkara
-                    </h2>
-                    <p className="mt-2 text-sm text-muted-foreground md:text-base">
-                        Capaian penanganan perkara dan statistik aktivitas
-                        Pengadilan Agama Penajam.
-                    </p>
-                </div>
+        <div className={cn('relative', className)} data-testid="stats-section">
+            <div className="grid grid-cols-2 gap-x-8 gap-y-10 lg:grid-cols-4 lg:gap-x-6">
+                {statItems.map((item) => {
+                    const IconComponent = item.icon;
 
-                <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-                    {statItems.map((item) => {
-                        const IconComponent = item.icon;
-
-                        return (
-                            <div
-                                key={item.id}
-                                className={cn(
-                                    'flex flex-col items-center justify-between rounded-xl border bg-card p-6 text-center shadow-sm transition-all duration-300 hover:shadow-md',
-                                    item.borderClass,
-                                )}
-                            >
-                                <div
-                                    className={cn(
-                                        'mb-4 flex size-12 items-center justify-center rounded-lg',
-                                        item.colorClass,
-                                    )}
-                                >
-                                    <IconComponent className="size-6" />
-                                </div>
-
-                                <div className="space-y-1">
-                                    <div className="text-3xl font-extrabold tracking-tight text-foreground md:text-4xl">
-                                        {prefersReducedMotion ? (
-                                            <span>
-                                                {formatNumberStatic(item.value)}
-                                            </span>
-                                        ) : (
-                                            <NumberTicker
-                                                value={item.value}
-                                                className="text-3xl font-extrabold tracking-tight text-foreground md:text-4xl"
-                                            />
-                                        )}
-                                    </div>
-
-                                    <p className="text-sm font-medium text-muted-foreground">
-                                        {item.label}
-                                    </p>
-                                </div>
+                    return (
+                        <div
+                            key={item.id}
+                            data-testid={`stat-${item.id}`}
+                            className="group relative pl-5 lg:pl-7"
+                        >
+                            <span
+                                aria-hidden
+                                className="absolute top-1 bottom-1 left-0 w-px bg-white/15"
+                            />
+                            <span
+                                aria-hidden
+                                className="absolute top-1 left-0 h-10 w-px bg-[var(--color-accent-gold)] transition-all duration-500 group-hover:h-16"
+                            />
+                            <div className="flex items-center gap-2 text-[0.68rem] font-semibold tracking-[0.2em] text-white/55 uppercase">
+                                <IconComponent
+                                    className="size-3.5 text-[var(--color-accent-gold)]"
+                                    aria-hidden
+                                />
+                                {item.hint}
                             </div>
-                        );
-                    })}
-                </div>
+                            <div className="mt-3 font-display text-[2.25rem] leading-none font-semibold text-[var(--color-accent-gold)] tabular-nums md:text-[2.75rem]">
+                                {prefersReducedMotion ? (
+                                    <span>
+                                        {formatNumberStatic(item.value)}
+                                    </span>
+                                ) : (
+                                    <NumberTicker
+                                        value={item.value}
+                                        className="font-display text-[2.25rem] leading-none font-semibold text-[var(--color-accent-gold)] tabular-nums md:text-[2.75rem]"
+                                    />
+                                )}
+                            </div>
+                            <p className="mt-2 text-sm font-medium text-white/80">
+                                {item.label}
+                            </p>
+                        </div>
+                    );
+                })}
             </div>
-        </section>
+        </div>
     );
 }
 

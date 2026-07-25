@@ -1,12 +1,6 @@
-import { Trophy, ExternalLink } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
-import {
-    Card,
-    CardDescription,
-    CardFooter,
-    CardHeader,
-    CardTitle,
-} from '@/components/ui/card';
+import { ArrowUpRight, Trophy } from 'lucide-react';
+import { Reveal } from '@/components/public/reveal';
+import { cn } from '@/lib/utils';
 
 export type AwardItem = {
     id: number | string;
@@ -22,87 +16,91 @@ export interface AwardsShowcaseProps {
     className?: string;
 }
 
+/**
+ * Penghargaan sebagai kartu bergambar dengan overlay gelap dan tahun gold.
+ */
 export function AwardsShowcase({
     awards = [],
     className,
 }: AwardsShowcaseProps) {
     if (!awards || awards.length === 0) {
         return (
-            <div className={className}>
-                <p className="py-8 text-center text-sm text-muted-foreground">
-                    Belum ada data penghargaan.
-                </p>
-            </div>
+            <p className="py-10 text-center text-sm text-white/60">
+                Belum ada data penghargaan.
+            </p>
         );
     }
 
     return (
-        <div className={className}>
-            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                {awards.map((award) => {
-                    const isExternalLink = award.link?.startsWith('http');
+        <div
+            className={cn(
+                'grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5',
+                className,
+            )}
+            data-testid="awards-grid"
+        >
+            {awards.map((award, index) => {
+                const isExternal = award.link?.startsWith('http');
+                const Wrapper = award.link ? 'a' : 'div';
 
-                    return (
-                        <Card
-                            key={award.id}
-                            className="flex flex-col overflow-hidden transition-shadow hover:shadow-md"
+                return (
+                    <Reveal key={award.id} delay={Math.min(0.07 * index, 0.35)}>
+                        <Wrapper
+                            {...(award.link
+                                ? {
+                                      href: award.link,
+                                      target: isExternal ? '_blank' : undefined,
+                                      rel: isExternal
+                                          ? 'noopener noreferrer'
+                                          : undefined,
+                                  }
+                                : {})}
+                            data-testid={`award-${index}`}
+                            className="group relative flex h-full flex-col justify-end overflow-hidden rounded-[1.25rem] border border-white/10 bg-white/[0.05] transition-all duration-500 hover:-translate-y-1 hover:border-[var(--color-accent-gold)]/45 focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:outline-none"
                         >
                             {award.image_path ? (
-                                <div className="relative aspect-video w-full overflow-hidden bg-muted">
-                                    <img
-                                        src={award.image_path}
-                                        alt={award.title}
-                                        className="h-full w-full object-cover transition-transform duration-300 hover:scale-105"
-                                    />
-                                </div>
+                                <img
+                                    src={award.image_path}
+                                    alt={award.title}
+                                    className="mask-fade-bottom absolute inset-0 size-full object-cover opacity-45 transition-all duration-700 group-hover:scale-105 group-hover:opacity-60"
+                                />
                             ) : (
-                                <div className="flex aspect-video w-full items-center justify-center bg-muted/50 text-muted-foreground">
-                                    <Trophy className="size-12 opacity-40" />
-                                </div>
+                                <span
+                                    aria-hidden
+                                    className="motif-geometric absolute inset-0 opacity-[0.08]"
+                                />
                             )}
 
-                            <CardHeader className="flex-1 space-y-2">
-                                <div className="flex items-start justify-between gap-2">
-                                    <CardTitle className="line-clamp-2 text-lg leading-snug font-bold">
-                                        {award.title}
-                                    </CardTitle>
+                            <div className="relative min-h-[13rem] p-6">
+                                <span className="flex size-11 items-center justify-center rounded-xl bg-[var(--color-accent-gold)]/18 text-[var(--color-accent-gold)]">
+                                    <Trophy className="size-5" aria-hidden />
+                                </span>
+                                <div className="mt-9">
                                     {award.year && (
-                                        <Badge
-                                            variant="secondary"
-                                            className="shrink-0"
-                                        >
+                                        <span className="font-display text-sm font-semibold text-[var(--color-accent-gold)] tabular-nums">
                                             {award.year}
-                                        </Badge>
+                                        </span>
+                                    )}
+                                    <h3 className="mt-1 font-display text-xl leading-snug font-semibold text-white">
+                                        {award.title}
+                                    </h3>
+                                    {award.description && (
+                                        <p className="mt-2 line-clamp-2 text-sm text-white/65">
+                                            {award.description}
+                                        </p>
+                                    )}
+                                    {award.link && (
+                                        <span className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--color-accent-gold)]">
+                                            Lihat detail
+                                            <ArrowUpRight className="size-3.5 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                                        </span>
                                     )}
                                 </div>
-                                {award.description && (
-                                    <CardDescription className="line-clamp-3 text-sm text-muted-foreground">
-                                        {award.description}
-                                    </CardDescription>
-                                )}
-                            </CardHeader>
-
-                            {award.link && (
-                                <CardFooter className="pt-0">
-                                    <a
-                                        href={award.link}
-                                        target={
-                                            isExternalLink
-                                                ? '_blank'
-                                                : undefined
-                                        }
-                                        rel="noopener noreferrer"
-                                        className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
-                                    >
-                                        <span>Lihat Detail</span>
-                                        <ExternalLink className="size-3.5" />
-                                    </a>
-                                </CardFooter>
-                            )}
-                        </Card>
-                    );
-                })}
-            </div>
+                            </div>
+                        </Wrapper>
+                    </Reveal>
+                );
+            })}
         </div>
     );
 }

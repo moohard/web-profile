@@ -10,6 +10,7 @@ import { LiveInfoCards } from '@/components/public/home/live-info-cards';
 import type { LiveInfoItem } from '@/components/public/home/live-info-cards';
 import { NewsSection } from '@/components/public/home/news-section';
 import { QuickAccess } from '@/components/public/home/quick-access';
+import { Section } from '@/components/public/home/section';
 import { SectionHeading } from '@/components/public/home/section-heading';
 import type { ServiceHourRow } from '@/components/public/home/service-hours';
 import { ServiceMarquee } from '@/components/public/home/service-marquee';
@@ -17,7 +18,6 @@ import { StatsCounter } from '@/components/public/home/stats-counter';
 import { SurveyWidget } from '@/components/public/home/survey-widget';
 import type { SurveyData } from '@/components/public/home/survey-widget';
 import type { SeoProps } from '@/components/seo/meta-head';
-import { AnimatedGridPattern } from '@/components/ui/animated-grid-pattern';
 import type { PublicLayoutSharedProps } from '@/layouts/public-layout';
 import PublicLayout from '@/layouts/public-layout';
 
@@ -102,71 +102,93 @@ export default function PublicHome(props: HomeProps) {
 
     return (
         <PublicLayout {...layoutProps} {...seo} jsonLd={jsonLd} fullBleed>
+            {/* 1. Layanan prioritas — bertumpuk di atas hero */}
             <QuickAccess />
+
+            {/* 2. Pita ragam layanan sebagai transisi */}
             <ServiceMarquee />
-            <DocumentDownloads documents={documents} />
+
+            {/* 3. Ruang informasi editorial */}
+            <Section tone="paper" space="md" labelledBy="news-heading">
+                <NewsSection
+                    latestPosts={latestPosts}
+                    announcements={announcements}
+                    panggilanSidang={panggilanSidang}
+                />
+            </Section>
+
+            {/* 4. Band statistik */}
+            <Section tone="forest" space="md" motif labelledBy="stats-heading">
+                <div className="grid gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:items-end lg:gap-16">
+                    <SectionHeading
+                        id="stats-heading"
+                        title="Kinerja penanganan perkara"
+                        subtitle="Angka yang kami buka untuk publik sebagai bentuk akuntabilitas pelayanan."
+                        eyebrow="Statistik"
+                        tone="light"
+                        className="mb-0"
+                    />
+                    <StatsCounter stats={stats} />
+                </div>
+            </Section>
+
+            {/* 5. Transparansi perkara & jadwal sidang */}
             <LiveInfoCards items={liveInfo} />
-            <CtaBanner href={direktoriPutusanUrl} />
+
+            {/* 6. Jam pelayanan + agenda */}
             <HoursAgenda
                 serviceHours={serviceHours}
                 serviceHoursNote={serviceHoursNote}
                 agenda={agenda}
             />
-            <NewsSection
-                latestPosts={latestPosts}
-                announcements={announcements}
-                panggilanSidang={panggilanSidang}
-            />
-            <div className="relative overflow-hidden">
-                <AnimatedGridPattern className="opacity-40" />
-                <StatsCounter stats={stats} className="relative z-10" />
-            </div>
+
+            {/* 7. Direktori putusan */}
+            <CtaBanner href={direktoriPutusanUrl} />
+
+            {/* 8. Format dokumen */}
+            <DocumentDownloads documents={documents} />
+
+            {/* 9. Inovasi layanan */}
+            <Section tone="white" space="md" labelledBy="innovations-heading">
+                <SectionHeading
+                    id="innovations-heading"
+                    title="Inovasi & aplikasi pendukung layanan"
+                    subtitle="Layanan digital yang kami kembangkan untuk mempermudah pencari keadilan."
+                    eyebrow="Inovasi"
+                />
+                <Innovations innovations={innovations} />
+            </Section>
+
+            {/* 10. Zona integritas */}
+            <Section
+                tone="paper"
+                space="md"
+                motif
+                labelledBy="integrity-heading"
+            >
+                <SectionHeading
+                    id="integrity-heading"
+                    title="Zona Integritas menuju WBK & WBBM"
+                    subtitle="Dokumen, komitmen, dan area pembangunan Zona Integritas yang dapat diakses publik."
+                    eyebrow="Integritas"
+                />
+                <IntegrityZones integrityZones={integrityZones} />
+            </Section>
+
+            {/* 11. Penghargaan */}
+            <Section tone="forest" space="md" motif labelledBy="awards-heading">
+                <SectionHeading
+                    id="awards-heading"
+                    title="Predikat & penghargaan"
+                    subtitle="Capaian dan apresiasi atas komitmen pelayanan Pengadilan Agama Penajam."
+                    eyebrow="Prestasi"
+                    tone="light"
+                />
+                <AwardsShowcase awards={awards} />
+            </Section>
+
+            {/* 12. Survei layanan */}
             <SurveyWidget survey={survey} />
-            <section
-                className="py-12 md:py-16"
-                aria-labelledby="awards-heading"
-            >
-                <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-                    <SectionHeading
-                        id="awards-heading"
-                        title="Predikat & Penghargaan"
-                        subtitle="Capaian dan apresiasi Pengadilan Agama Penajam."
-                        align="center"
-                        eyebrow="Prestasi"
-                    />
-                    <AwardsShowcase awards={awards} />
-                </div>
-            </section>
-            <section
-                className="bg-muted/40 py-12 md:py-16"
-                aria-labelledby="integrity-heading"
-            >
-                <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-                    <SectionHeading
-                        id="integrity-heading"
-                        title="Zona Integritas"
-                        subtitle="Dokumen dan area pembangunan Zona Integritas menuju WBK/WBBM."
-                        align="center"
-                        eyebrow="Integritas"
-                    />
-                    <IntegrityZones integrityZones={integrityZones} />
-                </div>
-            </section>
-            <section
-                className="py-12 md:py-16"
-                aria-labelledby="innovations-heading"
-            >
-                <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-                    <SectionHeading
-                        id="innovations-heading"
-                        title="Inovasi & Aplikasi"
-                        subtitle="Layanan digital dan inovasi pendukung pelayanan publik."
-                        align="center"
-                        eyebrow="Inovasi"
-                    />
-                    <Innovations innovations={innovations} />
-                </div>
-            </section>
         </PublicLayout>
     );
 }

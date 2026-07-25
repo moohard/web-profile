@@ -18,7 +18,11 @@ type PageShowProps = PublicLayoutSharedProps & {
     page: PageProp;
     seo: SeoProps;
     templateKey:
-        'default' | 'full-width' | 'landing' | 'contact' | 'testimonials';
+        | 'default'
+        | 'full-width'
+        | 'landing'
+        | 'contact'
+        | 'testimonials';
     testimonials: Array<{
         id: number;
         author_name: string;
@@ -27,6 +31,9 @@ type PageShowProps = PublicLayoutSharedProps & {
         photo_url: string | null;
     }>;
 };
+
+const PROSE =
+    'prose prose-neutral dark:prose-invert prose-headings:font-display prose-headings:font-semibold prose-a:text-[var(--brand-forest)] prose-blockquote:border-l-[var(--color-accent-gold)] prose-img:rounded-2xl max-w-none';
 
 export default function PageShow(props: PageShowProps) {
     const { page, seo, templateKey, ...layoutProps } = props;
@@ -37,32 +44,40 @@ export default function PageShow(props: PageShowProps) {
         layoutProps.region?.hero?.enabled && layoutProps.region.hero.heading,
     );
     const templateClasses = {
-        default: 'mx-auto max-w-3xl px-4 py-10 sm:px-6',
-        'full-width': 'w-full px-4 py-10 sm:px-8',
-        landing: 'mx-auto max-w-5xl px-4 py-14 sm:px-6',
-        contact: 'mx-auto max-w-3xl px-4 py-10 sm:px-6',
-        testimonials: 'mx-auto max-w-5xl px-4 py-10 sm:px-6',
+        default: 'mx-auto max-w-3xl px-1 py-10 md:py-14',
+        'full-width': 'w-full px-1 py-10 md:py-14',
+        landing: 'mx-auto max-w-5xl px-1 py-12 md:py-16',
+        contact: 'mx-auto max-w-3xl px-1 py-10 md:py-14',
+        testimonials: 'mx-auto max-w-5xl px-1 py-10 md:py-14',
     } as const;
 
     return (
         <PublicLayout {...layoutProps} {...seo}>
             <article
                 data-template={templateKey}
+                data-testid="page-show"
                 className={cn(templateClasses[templateKey])}
             >
                 {heroProvidesHeading ? (
                     <p className="sr-only">{page.title}</p>
                 ) : (
-                    <h1 className="mb-8 text-4xl font-semibold tracking-tight">
-                        {page.title}
-                    </h1>
+                    <header className="mb-10">
+                        <span
+                            aria-hidden
+                            className="rule-gold block h-px w-12 rounded-full"
+                        />
+                        <h1 className="mt-5 font-display text-3xl leading-[1.1] font-semibold tracking-[-0.02em] text-balance sm:text-5xl">
+                            {page.title}
+                        </h1>
+                    </header>
                 )}
+
                 {templateKey === 'contact' ? (
                     <ContactForm />
                 ) : templateKey === 'testimonials' ? (
-                    <div className="space-y-10">
+                    <div className="space-y-14">
                         <div
-                            className="prose max-w-none"
+                            className={PROSE}
                             dangerouslySetInnerHTML={{
                                 __html: page.content?.html ?? '',
                             }}
@@ -70,11 +85,11 @@ export default function PageShow(props: PageShowProps) {
                         <Testimonials testimonials={props.testimonials} />
                         <section
                             aria-labelledby="testimonial-form-heading"
-                            className="mx-auto max-w-2xl"
+                            className="mx-auto max-w-2xl rounded-[1.25rem] border border-[var(--hairline)] bg-card p-7 md:p-9"
                         >
                             <h2
                                 id="testimonial-form-heading"
-                                className="mb-4 text-2xl font-semibold"
+                                className="mb-5 font-display text-2xl font-semibold"
                             >
                                 Kirim testimoni
                             </h2>
@@ -83,7 +98,7 @@ export default function PageShow(props: PageShowProps) {
                     </div>
                 ) : (
                     <div
-                        className="prose max-w-none"
+                        className={PROSE}
                         dangerouslySetInnerHTML={{
                             __html: page.content?.html ?? '',
                         }}

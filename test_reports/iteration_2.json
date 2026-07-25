@@ -1,0 +1,42 @@
+{
+  "summary": "Iteration 2 frontend-only test for Papenajam header/footer/topbar/ticker + inner pages + Zona Integritas fallback + admin image picker. All required data-testids present at desktop (1440x900) and mobile (390x844). Announcement ticker bug fix VERIFIED: soft fade gradients (32px left, 40px right) render on both edges; text fades softly, no hard clip; Marquee scrolls continuously with repeat=3. No console errors on any page. No horizontal scroll on /, /berita, /berita/selamat-datang at either viewport. Mobile menu opens via mobile-menu-trigger and shows Bahasa/English + E-Court button. Integrity cards (integrity-0..5) all render with icon+label fallback (no broken images). Dialog opens on click and closes on ESC. Inner pages (post-archive, post-show) use consistent serif headings, gold eyebrow rule, cream/paper background, dark footer identical to homepage. Admin login works; awards & integrity-zones edit forms both have 'Gambar' field with 'Pilih media' button, dialog opens (media library empty in seed DB, so end-to-end image selection could not be validated), forms save without validation errors. Footer rating widget 'Kirim penilaian' submits without errors.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Admin media picker", "issues": ["Media library is empty in seed DB — 'Belum ada media di pustaka' shown. Could not perform end-to-end verification of image selection + persistence on Awards/Zona Integritas. Recommend seeding at least one MediaItem so admin picker flow can be exercised."]},
+      {"screen": "Admin awards/integrity-zones edit form", "issues": ["'Pilih media' trigger button has no data-testid. Adding e.g. data-testid=\"media-picker-trigger\" and data-testid=\"media-item-{id}\" would make future automated tests robust."]}
+    ]
+  },
+  "test_report_links": [
+    "/app/test_reports/ticker_desktop.png",
+    "/app/test_reports/ticker_mobile.png",
+    "/app/test_reports/homepage_desktop_iter2.png",
+    "/app/test_reports/berita_desktop.png",
+    "/app/test_reports/post_show_desktop.png",
+    "/app/test_reports/mobile_menu.png",
+    "/app/test_reports/footer_desktop.png",
+    "/app/test_reports/admin_awards_edit.png",
+    "/app/test_reports/admin_iz_edit.png",
+    "/app/test_reports/admin_media_picker.png"
+  ],
+  "action_items": [
+    "(Optional) Seed 1-2 MediaItem records so admin image picker flow can be validated end-to-end.",
+    "(Optional) Add data-testid to 'Pilih media' trigger and to media-library items for testability."
+  ],
+  "critical_code_review_comments": [
+    "announcement-ticker.tsx implements fade masks correctly with color-mix() gradients on both edges (32px left, 40px right); Marquee repeat=3 ensures continuous scroll. Bug fix verified.",
+    "Admin form components (awards/form.tsx, integrity-zones/form.tsx) use consistent media-picker pattern — reusable component is a good separation.",
+    "Inner pages (post-archive/post-show/page-show) share the same design tokens as homepage (paper background, gold accent, serif display). Visual language consistent.",
+    "No hardcoded URLs observed on tested pages."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A (skipped)", "frontend": "100% (all listed features verified; image picker end-to-end selection blocked by empty seed data, but UI and validation work)"},
+  "test_credentials": "admin@papenajam.test / password123 — verified working",
+  "seed_data_creation": "None. Existing sqlite DB used. Note: MediaItem table is empty which limits end-to-end image picker test.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Homepage + inner pages + admin forms all pass. If media items get seeded later, exercise the full flow: open Awards or Zona Integritas edit -> 'Pilih media' -> click media-item -> confirm -> Simpan -> verify image_path persists and thumbnail renders in the list view. Screenshots for this iteration are in /app/test_reports/.",
+  "rca of the issue": "No bugs found. Reported ticker clipping bug (item 2) is confirmed FIXED — fade masks render on both edges."
+}

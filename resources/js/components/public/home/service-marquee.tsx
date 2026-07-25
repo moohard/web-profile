@@ -22,6 +22,9 @@ export const DEFAULT_SERVICE_LABELS = [
     'Pengambilan Produk Pengadilan',
 ];
 
+/**
+ * Pita layanan berjalan pada latar hijau pekat sebagai transisi antar section.
+ */
 export function ServiceMarquee({
     services,
     items,
@@ -33,25 +36,36 @@ export function ServiceMarquee({
 
     return (
         <section
+            aria-label="Ragam layanan"
+            data-testid="service-marquee"
             className={cn(
-                'relative w-full overflow-hidden py-4 sm:py-6',
+                'relative isolate w-full overflow-hidden bg-[var(--brand-forest-deep)] py-4 text-white',
                 className,
             )}
         >
-            <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-12 bg-gradient-to-r from-background to-transparent sm:w-24" />
-            <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-12 bg-gradient-to-l from-background to-transparent sm:w-24" />
+            <div
+                aria-hidden
+                className="pointer-events-none absolute inset-y-0 left-0 z-10 w-16 bg-gradient-to-r from-[var(--brand-forest-deep)] to-transparent sm:w-28"
+            />
+            <div
+                aria-hidden
+                className="pointer-events-none absolute inset-y-0 right-0 z-10 w-16 bg-gradient-to-l from-[var(--brand-forest-deep)] to-transparent sm:w-28"
+            />
 
             <Marquee
                 pauseOnHover={pauseOnHover}
                 repeat={repeat}
-                className="[--duration:35s] [--gap:1.25rem] motion-reduce:animate-none"
+                className="[--duration:42s] [--gap:2.5rem] motion-reduce:animate-none"
             >
                 {displayServices.map((service, index) => (
                     <div
                         key={`${service}-${index}`}
-                        className="group/item flex items-center gap-2.5 rounded-full border border-neutral-200/80 bg-background/90 px-4 py-2 text-xs font-medium text-neutral-800 shadow-xs transition-all duration-300 hover:border-[var(--color-accent-green)]/60 hover:bg-neutral-50 hover:shadow-sm motion-reduce:animate-none sm:px-5 sm:py-2.5 sm:text-sm dark:border-neutral-800/80 dark:bg-background/90 dark:text-neutral-200 dark:hover:border-[var(--color-accent-green)]/60 dark:hover:bg-neutral-900"
+                        className="flex items-center gap-3 text-[0.8rem] font-medium tracking-wide text-white/80 sm:text-sm"
                     >
-                        <span className="h-2 w-2 rounded-full bg-[var(--color-accent-green)] transition-transform duration-300 group-hover/item:scale-125" />
+                        <span
+                            aria-hidden
+                            className="size-1.5 rotate-45 bg-[var(--color-accent-gold)]"
+                        />
                         <span className="whitespace-nowrap">{service}</span>
                     </div>
                 ))}

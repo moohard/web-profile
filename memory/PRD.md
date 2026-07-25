@@ -1,0 +1,56 @@
+# PRD — Website Company Profile CMS (Pengadilan Agama Penajam)
+
+## Problem statement (asli)
+"analisa project saya dan review ui/ux dari homepage karena menurut saya terlalu kaku"
+
+Arahan user:
+- Nuansa pengadilan agama, tetap modern, interaktif, informatif
+- Boleh mengubah struktur section homepage
+- Palet: hijau (base), gold, orange
+- Referensi: pa-jakartaselatan.go.id, pa-semarang.go.id
+- Staging: https://staging-web.pa-penajam.go.id (diblok Cloudflare untuk agent, review dilakukan di lingkungan lokal)
+
+## Stack
+Laravel 13 + Inertia 3 + React 19 + TypeScript + Tailwind v4 + Vite, spatie (settings, media-library, permission), SQLite/PgSQL.
+
+## Temuan review "kaku" (2026-06)
+1. Semua section memakai pola identik: `max-w-7xl` + `py-12 md:py-16` + SectionHeading center + grid kartu seragam → ritme monoton (9 blok berturut-turut).
+2. Hero pendek (380px), gradient rata, tanpa lapisan/ornamen, tidak menyatu dengan konten di bawahnya.
+3. Tipografi generik (Instrument Sans untuk semua), tidak ada hierarki display.
+4. Library `motion` sudah ada tapi tidak dipakai → nol animasi masuk/scroll.
+5. Hijau/gold/orange hanya jadi aksen tipis; tidak ada blok warna dominan.
+6. Berita = 3 kartu setara, tanpa sorotan; agenda pakai tabel.
+
+## Yang sudah dikerjakan (2026-06-25, sesi 2)
+- **Header/TopBar/Ticker/Footer** disamakan dengan bahasa visual homepage:
+  - TopBar: hijau paling gelap, tanggal berbahasa Indonesia + kontak, aksen gold.
+  - Ticker pengumuman: band gold lembut, pil "INFO", **fade gradient di kedua sisi** sehingga teks tidak tampak terpotong (bug yang dilaporkan → terverifikasi fixed oleh testing agent).
+  - Header: sticky blur, wordmark display serif + baris "Mahkamah Agung Republik Indonesia", nav pil, CTA E-Court gold, sheet mobile bergaya baru.
+  - Footer: hijau paling gelap + motif, rule gold, kolom kontak/menu/tautan/sosial, ikon sosial bulat, kartu penilaian terang agar kontras.
+- **Halaman dalam** (post-archive, post-show, page-show) memakai token & tipografi yang sama: eyebrow gold, judul display serif, kartu hairline + hover lift, pagination pil, prose dengan tautan hijau & blockquote gold.
+- **Zona Integritas** tanpa gambar kini menampilkan ikon area perubahan + label "AREA n" (fallback yang terlihat sengaja), gambar tetap dipakai bila diunggah.
+- **Media picker** admin: `data-testid` (`media-picker-trigger`, `media-item-{id}`) + petunjuk "Unggah gambar melalui menu Media" saat pustaka masih kosong.
+- Test iteration 2: 100% pass (ticker fix terverifikasi, tanpa console error, tanpa horizontal scroll, admin form Penghargaan & Zona Integritas tetap tersimpan normal).
+
+## Yang sudah dikerjakan (2026-06-25, sesi 1)
+- Token brand baru: `--brand-forest`, `--brand-forest-deep`, `--brand-forest-ink`, `--paper`, `--hairline`; utilitas `.motif-geometric`, `.motif-geometric-gold`, `.rule-gold`, `.mask-fade-*`, `.underline-gold`.
+- Tipografi: display **Newsreader** (serif) + body **Plus Jakarta Sans** (via bunny fonts di vite.config.ts).
+- Hero baru berlapis (motif geometris islami, glow gold/orange, media ter-mask), judul display + sorotan gold, 2 CTA, panel "Status hari ini" (buka/tutup otomatis + jadwal sidang + lokasi). Varian `home` vs `page`.
+- QuickAccess jadi bento asimetris + bertumpuk di atas hero (-mt), pil tautan sekunder.
+- Berita jadi editorial: sorotan besar + daftar bernomor, tab pil kustom.
+- Statistik jadi band hijau pekat dengan angka gold (format id-ID).
+- Section wrapper baru (`section.tsx`) dengan nada paper/white/forest dan ritme spasi berbeda; marquee jadi pita hijau; CTA putusan jadi pita full-bleed; dokumen jadi daftar hairline 2 kolom; jam pelayanan kartu hijau; agenda jadi timeline tanggal; survei pakai progress bar; zona integritas & penghargaan kartu gambar.
+- Animasi masuk saat scroll (`Reveal`, motion/react) + hormati prefers-reduced-motion.
+- Semua elemen interaktif diberi `data-testid`.
+- Test: testing agent frontend — 100% pass, tanpa console error, tanpa horizontal scroll (desktop & mobile).
+
+## Catatan lingkungan lokal
+- `/app/.env` dibuat untuk review lokal (SQLite `/app/database/database.sqlite`, APP_URL/ASSET_URL ke preview URL). Tidak memengaruhi staging/produksi.
+- Nilai demo statistik & survei diisi di DB lokal agar layout bisa dinilai.
+- Jalankan: `npm run build` lalu `php artisan serve --host 0.0.0.0 --port 3000`.
+
+## Backlog
+- P1: Pustaka media masih kosong di DB lokal → unggah gambar penghargaan & Zona Integritas via Admin → Media, lalu pilih di form Penghargaan/Zona Integritas.
+- P2: Section berita butuh minimal 6 konten agar layout editorial optimal; pertimbangkan gambar unggulan pada post.
+- P2: Halaman admin (dashboard/CRUD) masih memakai tema default shadcn — belum diselaraskan dengan brand.
+- P2: Code-splitting bundle homepage (>500 kB).

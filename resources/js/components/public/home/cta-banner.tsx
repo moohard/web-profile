@@ -1,6 +1,4 @@
 import { ArrowRight, Scale } from 'lucide-react';
-import { BorderBeam } from '@/components/ui/border-beam';
-import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
 export type CtaBannerProps = {
@@ -12,53 +10,54 @@ export type CtaBannerProps = {
 };
 
 /**
- * Banner CTA utama (Direktori Putusan) dengan BorderBeam.
+ * Pita CTA Direktori Putusan: latar hijau pekat, motif, aksen gold.
  */
 export function CtaBanner({
     title = 'Direktori Putusan Pengadilan Agama Penajam',
-    description = 'Akses putusan secara lebih mudah, cepat, dan tertata melalui Direktori Putusan Mahkamah Agung RI.',
+    description = 'Telusuri salinan putusan yang telah dianonimisasi melalui Direktori Putusan Mahkamah Agung RI.',
     href = 'https://putusan3.mahkamahagung.go.id/pengadilan/profil/pengadilan/pa-penajam.html',
     ctaLabel = 'Lihat Direktori Putusan',
     className,
 }: CtaBannerProps) {
     return (
-        <section className={cn('py-8 md:py-12', className)}>
-            <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-                <div className="relative overflow-hidden rounded-2xl border bg-primary px-6 py-10 text-primary-foreground shadow-lg md:px-10 md:py-12">
-                    <BorderBeam
-                        size={100}
-                        duration={10}
-                        colorFrom="var(--color-accent-gold)"
-                        colorTo="var(--color-accent-orange)"
-                    />
-                    <div className="relative z-10 flex flex-col items-start justify-between gap-6 md:flex-row md:items-center">
-                        <div className="max-w-2xl space-y-3">
-                            <div className="flex size-12 items-center justify-center rounded-xl bg-primary-foreground/15">
-                                <Scale className="size-6" aria-hidden />
-                            </div>
-                            <h2 className="text-xl font-bold tracking-tight md:text-2xl">
-                                {title}
-                            </h2>
-                            <p className="text-sm text-primary-foreground/85 md:text-base">
-                                {description}
-                            </p>
-                        </div>
-                        <Button
-                            asChild
-                            size="lg"
-                            className="h-12 shrink-0 bg-[var(--color-accent-gold)] font-bold text-[var(--color-accent-gold-foreground)] hover:bg-[var(--color-accent-gold)]/90"
-                        >
-                            <a
-                                href={href}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                            >
-                                {ctaLabel}
-                                <ArrowRight className="size-4" aria-hidden />
-                            </a>
-                        </Button>
-                    </div>
+        <section
+            className={cn(
+                'relative isolate overflow-hidden bg-[var(--brand-forest)] py-14 text-white md:py-20',
+                className,
+            )}
+            data-testid="cta-banner"
+        >
+            <div
+                aria-hidden
+                className="motif-geometric pointer-events-none absolute inset-0 -z-10 opacity-[0.07]"
+            />
+            <div
+                aria-hidden
+                className="pointer-events-none absolute -top-24 right-10 -z-10 size-80 rounded-full bg-[var(--color-accent-gold)]/15 blur-[90px]"
+            />
+            <div className="mx-auto flex w-full max-w-7xl flex-col items-start gap-8 px-5 sm:px-8 lg:flex-row lg:items-center lg:justify-between lg:px-10">
+                <div className="max-w-2xl">
+                    <span className="inline-flex items-center gap-2.5 text-[0.7rem] font-bold tracking-[0.2em] text-[var(--color-accent-gold)] uppercase">
+                        <Scale className="size-4" aria-hidden />
+                        Keterbukaan Putusan
+                    </span>
+                    <h2 className="mt-4 font-display text-2xl leading-[1.15] font-semibold text-balance md:text-4xl">
+                        {title}
+                    </h2>
+                    <p className="mt-4 text-sm leading-relaxed text-white/72 md:text-base">
+                        {description}
+                    </p>
                 </div>
+                <a
+                    href={href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-testid="cta-banner-link"
+                    className="group inline-flex min-h-13 shrink-0 items-center gap-3 rounded-full bg-[var(--color-accent-gold)] px-7 text-sm font-bold text-[var(--color-accent-gold-foreground)] transition-all duration-300 hover:bg-[color-mix(in_oklab,var(--accent-gold)_82%,var(--accent-orange))] hover:shadow-[0_18px_36px_-18px_rgba(200,145,47,0.85)] focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none"
+                >
+                    {ctaLabel}
+                    <ArrowRight className="size-4 transition-transform duration-300 group-hover:translate-x-1" />
+                </a>
             </div>
         </section>
     );

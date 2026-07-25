@@ -1,7 +1,7 @@
-import { ExternalLink, Star } from 'lucide-react';
+import { ExternalLink, Star, Users } from 'lucide-react';
+import { Section } from '@/components/public/home/section';
 import { SectionHeading } from '@/components/public/home/section-heading';
-import { Button } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
+import { Reveal } from '@/components/public/reveal';
 
 export type SurveyData = {
     skm: number;
@@ -17,37 +17,49 @@ export type SurveyWidgetProps = {
     className?: string;
 };
 
-function ScoreCard({
+function ScoreBar({
     label,
+    caption,
     value,
     max,
-    accent,
 }: {
     label: string;
+    caption: string;
     value: number;
     max: number;
-    accent: string;
 }) {
+    const percent = Math.max(0, Math.min(100, (value / max) * 100));
+
     return (
-        <div className="rounded-xl border bg-card p-5 text-center shadow-sm">
-            <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-                {label}
-            </p>
-            <p
-                className={cn(
-                    'mt-2 text-3xl font-extrabold tabular-nums',
-                    accent,
-                )}
-            >
-                {Number.isInteger(value) ? value : value.toFixed(2)}
-            </p>
-            <p className="text-xs text-muted-foreground">/ {max}</p>
+        <div data-testid={`survey-${label.toLowerCase()}`}>
+            <div className="flex items-end justify-between gap-3">
+                <div>
+                    <p className="text-[0.68rem] font-bold tracking-[0.18em] text-muted-foreground uppercase">
+                        {label}
+                    </p>
+                    <p className="mt-1 text-xs text-muted-foreground/80">
+                        {caption}
+                    </p>
+                </div>
+                <p className="font-display text-3xl leading-none font-semibold text-foreground tabular-nums">
+                    {Number.isInteger(value) ? value : value.toFixed(2)}
+                    <span className="ml-1 text-sm font-medium text-muted-foreground">
+                        /{max}
+                    </span>
+                </p>
+            </div>
+            <div className="mt-4 h-1.5 w-full overflow-hidden rounded-full bg-[var(--hairline)]">
+                <div
+                    className="h-full rounded-full bg-gradient-to-r from-[var(--brand-forest)] via-[var(--color-accent-gold)] to-[var(--color-accent-orange)] transition-[width] duration-1000"
+                    style={{ width: `${percent}%` }}
+                />
+            </div>
         </div>
     );
 }
 
 /**
- * Widget ringkas hasil survei (SKM / SPAK / SPKP) + tautan isi survei.
+ * Ringkasan hasil survei layanan (SKM / SPAK / SPKP) dengan bar progres.
  */
 export function SurveyWidget({ survey, className }: SurveyWidgetProps) {
     if (!survey) {
@@ -55,66 +67,72 @@ export function SurveyWidget({ survey, className }: SurveyWidgetProps) {
     }
 
     return (
-        <section
-            className={cn('bg-muted/40 py-12 md:py-16', className)}
-            aria-labelledby="survey-heading"
+        <Section
+            tone="white"
+            space="md"
+            labelledBy="survey-heading"
+            className={className}
         >
-            <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-                <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
+            <div className="grid gap-10 lg:grid-cols-[0.85fr_1.15fr] lg:gap-16">
+                <div>
                     <SectionHeading
                         id="survey-heading"
-                        title="Penilaian Pelayanan"
+                        title="Suara masyarakat atas layanan kami"
                         subtitle={
                             survey.period
-                                ? `Periode ${survey.period}`
-                                : 'Indeks kepuasan dan persepsi anti korupsi.'
+                                ? `Hasil pengukuran periode ${survey.period}.`
+                                : 'Indeks kepuasan masyarakat dan persepsi anti korupsi.'
                         }
-                        className="mb-0"
-                        eyebrow="Survei"
+                        eyebrow="Survei Layanan"
+                        className="mb-6"
                     />
+                    <p className="inline-flex items-center gap-2 rounded-full border border-[var(--hairline)] bg-[var(--paper)] px-4 py-2 text-xs font-semibold text-muted-foreground">
+                        <Users className="size-3.5" aria-hidden />
+                        {survey.respondents} responden
+                    </p>
                     {survey.url && (
-                        <Button asChild variant="default" className="h-11">
+                        <div className="mt-7">
                             <a
                                 href={survey.url}
                                 target="_blank"
                                 rel="noopener noreferrer"
+                                data-testid="survey-cta"
+                                className="group inline-flex min-h-12 items-center gap-2.5 rounded-full bg-[var(--brand-forest)] px-6 text-sm font-bold text-white transition-all duration-300 hover:bg-[var(--brand-forest-deep)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                             >
-                                Isi Survei
-                                <ExternalLink className="size-4" aria-hidden />
+                                <Star
+                                    className="size-4 text-[var(--color-accent-gold)]"
+                                    aria-hidden
+                                />
+                                Isi survei layanan
+                                <ExternalLink className="size-3.5 opacity-70" />
                             </a>
-                        </Button>
+                        </div>
                     )}
                 </div>
 
-                <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-3">
-                    <ScoreCard
-                        label="SKM"
-                        value={survey.skm}
-                        max={4}
-                        accent="text-primary"
-                    />
-                    <ScoreCard
-                        label="SPAK"
-                        value={survey.spak}
-                        max={100}
-                        accent="text-[var(--color-accent-gold-foreground)]"
-                    />
-                    <ScoreCard
-                        label="SPKP"
-                        value={survey.spkp}
-                        max={100}
-                        accent="text-[var(--color-accent-orange)]"
-                    />
-                </div>
-
-                <p className="mt-4 flex items-center justify-center gap-1.5 text-sm text-muted-foreground">
-                    <Star
-                        className="size-4 text-[var(--color-accent-gold)]"
-                        aria-hidden
-                    />
-                    {survey.respondents} responden
-                </p>
+                <Reveal>
+                    <div className="space-y-9 rounded-[1.25rem] border border-[var(--hairline)] bg-[var(--paper)] p-7 md:p-9">
+                        <ScoreBar
+                            label="SKM"
+                            caption="Indeks Kepuasan Masyarakat"
+                            value={survey.skm}
+                            max={4}
+                        />
+                        <ScoreBar
+                            label="SPAK"
+                            caption="Survei Persepsi Anti Korupsi"
+                            value={survey.spak}
+                            max={100}
+                        />
+                        <ScoreBar
+                            label="SPKP"
+                            caption="Survei Persepsi Kualitas Pelayanan"
+                            value={survey.spkp}
+                            max={100}
+                        />
+                    </div>
+                </Reveal>
             </div>
-        </section>
+        </Section>
     );
 }

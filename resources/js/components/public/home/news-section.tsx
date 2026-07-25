@@ -1,19 +1,13 @@
 import {
-    ArrowRight,
+    ArrowUpRight,
     Calendar,
     FileText,
     Megaphone,
     Newspaper,
 } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
-import {
-    Card,
-    CardContent,
-    CardDescription,
-    CardHeader,
-    CardTitle,
-} from '@/components/ui/card';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useState } from 'react';
+import { SectionHeading } from '@/components/public/home/section-heading';
+import { Reveal } from '@/components/public/reveal';
 import { cn } from '@/lib/utils';
 
 export type PostItem = {
@@ -32,176 +26,204 @@ export interface NewsSectionProps {
     className?: string;
 }
 
-/**
- * Format tanggal menggunakan Intl.DateTimeFormat 'id-ID' dengan dateStyle: 'long'.
- */
 function formatDate(dateString?: string | null): string | null {
     if (!dateString) {
         return null;
     }
 
-    try {
-        const date = new Date(dateString);
+    const date = new Date(dateString);
 
-        if (isNaN(date.getTime())) {
-            return null;
-        }
-
-        return new Intl.DateTimeFormat('id-ID', { dateStyle: 'long' }).format(
-            date,
-        );
-    } catch {
+    if (Number.isNaN(date.getTime())) {
         return null;
     }
+
+    return new Intl.DateTimeFormat('id-ID', { dateStyle: 'long' }).format(date);
 }
 
-/**
- * Komponen pembantu untuk merender daftar kartu berita/pengumuman.
- */
-function PostList({ items }: { items?: PostItem[] }) {
-    if (!items || items.length === 0) {
-        return (
-            <div className="rounded-xl border border-dashed bg-card/50 py-12 text-center">
-                <p className="text-sm text-muted-foreground">
-                    Belum ada data untuk tab ini.
-                </p>
-            </div>
-        );
-    }
+function linkProps(url: string) {
+    const isExternal = url.startsWith('http');
+
+    return {
+        target: isExternal ? '_blank' : undefined,
+        rel: isExternal ? 'noopener noreferrer' : undefined,
+    };
+}
+
+function FeaturedPost({ post }: { post: PostItem }) {
+    const date = formatDate(post.published_at);
 
     return (
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {items.map((post) => {
-                const formattedDate = formatDate(post.published_at);
-                const isExternal = post.url.startsWith('http');
-
-                return (
-                    <Card
-                        key={post.id}
-                        className="flex flex-col justify-between transition-all duration-300 hover:border-primary/30 hover:shadow-md"
-                    >
-                        <CardHeader className="space-y-3">
-                            <div className="flex items-center justify-between gap-2">
-                                {formattedDate && (
-                                    <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                                        <Calendar className="size-3.5 shrink-0" />
-                                        <span>{formattedDate}</span>
-                                    </div>
-                                )}
-                                {post.featured && (
-                                    <Badge
-                                        variant="default"
-                                        className="bg-[var(--color-accent-gold)] font-medium text-black hover:bg-[var(--color-accent-gold)]/90"
-                                    >
-                                        Unggulan
-                                    </Badge>
-                                )}
-                            </div>
-
-                            <CardTitle className="text-base leading-snug font-bold hover:text-primary">
-                                <a
-                                    href={post.url}
-                                    target={isExternal ? '_blank' : undefined}
-                                    rel={
-                                        isExternal
-                                            ? 'noopener noreferrer'
-                                            : undefined
-                                    }
-                                    className="line-clamp-2 rounded-sm hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                                >
-                                    {post.title}
-                                </a>
-                            </CardTitle>
-
-                            {post.excerpt && (
-                                <CardDescription className="line-clamp-3 text-xs leading-relaxed text-muted-foreground">
-                                    {post.excerpt}
-                                </CardDescription>
-                            )}
-                        </CardHeader>
-
-                        <CardContent className="pt-0">
-                            <a
-                                href={post.url}
-                                target={isExternal ? '_blank' : undefined}
-                                rel={
-                                    isExternal
-                                        ? 'noopener noreferrer'
-                                        : undefined
-                                }
-                                className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary transition-colors hover:text-primary/80"
-                            >
-                                <span>Baca Selengkapnya</span>
-                                <ArrowRight className="size-3.5" />
-                            </a>
-                        </CardContent>
-                    </Card>
-                );
-            })}
-        </div>
+        <a
+            href={post.url}
+            {...linkProps(post.url)}
+            data-testid="news-featured"
+            className="group relative flex h-full flex-col justify-end overflow-hidden rounded-[1.5rem] bg-[var(--brand-forest-deep)] p-7 text-white md:p-10"
+        >
+            <span
+                aria-hidden
+                className="motif-geometric pointer-events-none absolute inset-0 opacity-[0.07] transition-transform duration-700 group-hover:scale-110"
+            />
+            <span
+                aria-hidden
+                className="pointer-events-none absolute -top-24 -right-16 size-72 rounded-full bg-[var(--color-accent-gold)]/20 blur-3xl"
+            />
+            <div className="relative">
+                <span className="inline-flex items-center gap-2 rounded-full border border-[var(--color-accent-gold)]/40 bg-white/5 px-3 py-1 text-[0.68rem] font-bold tracking-[0.18em] text-[var(--color-accent-gold)] uppercase">
+                    Sorotan
+                </span>
+                <h3 className="mt-6 font-display text-2xl leading-[1.15] font-semibold text-balance md:text-4xl">
+                    {post.title}
+                </h3>
+                {post.excerpt && (
+                    <p className="mt-4 max-w-xl text-sm leading-relaxed text-white/75 md:text-base">
+                        {post.excerpt}
+                    </p>
+                )}
+                <div className="mt-7 flex items-center gap-4 text-sm">
+                    {date && (
+                        <span className="inline-flex items-center gap-1.5 text-white/60">
+                            <Calendar className="size-3.5" aria-hidden />
+                            {date}
+                        </span>
+                    )}
+                    <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--color-accent-gold)]">
+                        Baca selengkapnya
+                        <ArrowUpRight className="size-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                    </span>
+                </div>
+            </div>
+        </a>
     );
 }
 
+function PostRow({ post, index }: { post: PostItem; index: number }) {
+    const date = formatDate(post.published_at);
+
+    return (
+        <a
+            href={post.url}
+            {...linkProps(post.url)}
+            data-testid={`news-row-${index}`}
+            className="group flex items-start gap-5 border-b border-[var(--hairline)] py-5 transition-colors last:border-0 hover:border-[var(--brand-forest)]/30"
+        >
+            <span className="font-display text-lg font-semibold text-[color-mix(in_oklab,var(--accent-gold)_75%,var(--foreground))] tabular-nums">
+                {String(index + 1).padStart(2, '0')}
+            </span>
+            <span className="min-w-0 flex-1">
+                <span className="block font-display text-lg leading-snug font-semibold text-foreground transition-colors group-hover:text-[var(--brand-forest)]">
+                    {post.title}
+                </span>
+                {date && (
+                    <span className="mt-1.5 block text-xs tracking-wide text-muted-foreground">
+                        {date}
+                    </span>
+                )}
+            </span>
+            <ArrowUpRight className="mt-1 size-4 shrink-0 text-muted-foreground transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[var(--brand-forest)]" />
+        </a>
+    );
+}
+
+const TABS = [
+    { key: 'berita', label: 'Berita', icon: Newspaper },
+    { key: 'pengumuman', label: 'Pengumuman', icon: Megaphone },
+    { key: 'panggilan-sidang', label: 'Panggilan Sidang', icon: FileText },
+] as const;
+
+type TabKey = (typeof TABS)[number]['key'];
+
+/**
+ * Berita gaya editorial: satu sorotan besar + daftar bernomor, dengan tab pil.
+ */
 export function NewsSection({
     latestPosts = [],
     announcements = [],
     panggilanSidang = [],
     className,
 }: NewsSectionProps) {
+    const [active, setActive] = useState<TabKey>('berita');
+
+    const collections: Record<TabKey, PostItem[]> = {
+        berita: latestPosts,
+        pengumuman: announcements,
+        'panggilan-sidang': panggilanSidang,
+    };
+
+    const items = collections[active];
+    const [featured, ...rest] = items;
+
     return (
-        <section className={cn('bg-muted/30 py-12 md:py-16', className)}>
-            <div className="mx-auto max-w-7xl space-y-8 px-4 sm:px-6 lg:px-8">
-                <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
-                    <div>
-                        <h2 className="text-2xl font-bold tracking-tight text-foreground md:text-3xl">
-                            Informasi & Berita Terkini
-                        </h2>
-                        <p className="mt-2 text-sm text-muted-foreground md:text-base">
-                            Dapatkan kabar terbaru, pengumuman resmi, dan
-                            panggilan sidang Pengadilan Agama Penajam.
-                        </p>
-                    </div>
+        <div className={cn('relative', className)} data-testid="news-section">
+            <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+                <SectionHeading
+                    id="news-heading"
+                    title="Kabar & informasi resmi"
+                    subtitle="Berita, pengumuman, dan panggilan sidang Pengadilan Agama Penajam."
+                    eyebrow="Ruang Informasi"
+                    className="mb-0"
+                />
+                <div
+                    role="tablist"
+                    aria-label="Kategori informasi"
+                    className="flex flex-wrap gap-1.5 rounded-full border border-[var(--hairline)] bg-card/70 p-1.5"
+                >
+                    {TABS.map((tab) => {
+                        const Icon = tab.icon;
+                        const isActive = active === tab.key;
+
+                        return (
+                            <button
+                                key={tab.key}
+                                type="button"
+                                role="tab"
+                                aria-selected={isActive}
+                                data-testid={`news-tab-${tab.key}`}
+                                onClick={() => setActive(tab.key)}
+                                className={cn(
+                                    'inline-flex min-h-10 items-center gap-2 rounded-full px-4 text-sm font-semibold transition-all duration-300',
+                                    isActive
+                                        ? 'bg-[var(--brand-forest)] text-white shadow-sm'
+                                        : 'text-muted-foreground hover:bg-[var(--brand-forest)]/8 hover:text-foreground',
+                                )}
+                            >
+                                <Icon className="size-4" aria-hidden />
+                                {tab.label}
+                            </button>
+                        );
+                    })}
                 </div>
-
-                <Tabs defaultValue="berita" className="w-full space-y-6">
-                    <TabsList className="mx-auto grid w-full max-w-md grid-cols-3 md:mx-0">
-                        <TabsTrigger
-                            value="berita"
-                            className="flex items-center gap-2"
-                        >
-                            <Newspaper className="hidden size-4 sm:inline" />
-                            <span>Berita</span>
-                        </TabsTrigger>
-                        <TabsTrigger
-                            value="pengumuman"
-                            className="flex items-center gap-2"
-                        >
-                            <Megaphone className="hidden size-4 sm:inline" />
-                            <span>Pengumuman</span>
-                        </TabsTrigger>
-                        <TabsTrigger
-                            value="panggilan-sidang"
-                            className="flex items-center gap-2"
-                        >
-                            <FileText className="hidden size-4 sm:inline" />
-                            <span>Panggilan Sidang</span>
-                        </TabsTrigger>
-                    </TabsList>
-
-                    <TabsContent value="berita" className="mt-6">
-                        <PostList items={latestPosts} />
-                    </TabsContent>
-
-                    <TabsContent value="pengumuman" className="mt-6">
-                        <PostList items={announcements} />
-                    </TabsContent>
-
-                    <TabsContent value="panggilan-sidang" className="mt-6">
-                        <PostList items={panggilanSidang} />
-                    </TabsContent>
-                </Tabs>
             </div>
-        </section>
+
+            {items.length === 0 ? (
+                <p className="mt-12 rounded-2xl border border-dashed border-[var(--hairline)] py-16 text-center text-sm text-muted-foreground">
+                    Belum ada konten pada kategori ini.
+                </p>
+            ) : (
+                <div className="mt-12 grid gap-8 lg:grid-cols-[1.05fr_0.95fr] lg:gap-14">
+                    {featured && (
+                        <Reveal>
+                            <FeaturedPost post={featured} />
+                        </Reveal>
+                    )}
+                    <Reveal delay={0.1}>
+                        <div className="flex flex-col">
+                            {rest.slice(0, 5).map((post, index) => (
+                                <PostRow
+                                    key={post.id}
+                                    post={post}
+                                    index={index}
+                                />
+                            ))}
+                            {rest.length === 0 && (
+                                <p className="text-sm text-muted-foreground">
+                                    Belum ada konten lain pada kategori ini.
+                                </p>
+                            )}
+                        </div>
+                    </Reveal>
+                </div>
+            )}
+        </div>
     );
 }
 

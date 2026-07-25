@@ -74,14 +74,15 @@ function DesktopMenu({
                             <NavigationMenuItem key={`${item.label}-${index}`}>
                                 <NavigationMenuTrigger
                                     className={cn(
-                                        'h-11 bg-transparent text-sm font-medium',
-                                        active && 'text-primary',
+                                        'h-10 rounded-full bg-transparent px-4 text-sm font-medium transition-colors hover:bg-[var(--brand-forest)]/8',
+                                        active &&
+                                            'bg-[var(--brand-forest)]/10 text-[var(--brand-forest)]',
                                     )}
                                 >
                                     {item.label}
                                 </NavigationMenuTrigger>
                                 <NavigationMenuContent>
-                                    <ul className="grid w-[220px] gap-1 p-2">
+                                    <ul className="grid w-[240px] gap-1 rounded-2xl p-2">
                                         {item.children!.map((child, cIndex) => (
                                             <li
                                                 key={`${child.label}-${cIndex}`}
@@ -90,12 +91,12 @@ function DesktopMenu({
                                                     <a
                                                         href={child.url ?? '#'}
                                                         className={cn(
-                                                            'block rounded-md px-3 py-2.5 text-sm hover:bg-accent',
+                                                            'block rounded-xl px-3 py-2.5 text-sm transition-colors hover:bg-[var(--brand-forest)]/8',
                                                             isActivePath(
                                                                 child.url,
                                                                 currentPath,
                                                             ) &&
-                                                                'bg-accent font-semibold text-primary',
+                                                                'bg-[var(--brand-forest)]/10 font-semibold text-[var(--brand-forest)]',
                                                         )}
                                                     >
                                                         {child.label}
@@ -117,9 +118,9 @@ function DesktopMenu({
                                     aria-current={active ? 'page' : undefined}
                                     className={cn(
                                         navigationMenuTriggerStyle(),
-                                        'h-11 bg-transparent',
+                                        'h-10 rounded-full bg-transparent px-4 transition-colors hover:bg-[var(--brand-forest)]/8',
                                         active &&
-                                            'bg-accent/60 font-semibold text-primary',
+                                            'bg-[var(--brand-forest)]/10 font-semibold text-[var(--brand-forest)]',
                                     )}
                                 >
                                     {item.label}
@@ -143,7 +144,13 @@ function MobileMenuTree({
     depth?: number;
 }) {
     return (
-        <ul className={cn('space-y-1', depth > 0 && 'mt-1 ml-3 border-l pl-3')}>
+        <ul
+            className={cn(
+                'space-y-1',
+                depth > 0 &&
+                    'mt-1 ml-3 border-l border-[var(--hairline)] pl-3',
+            )}
+        >
             {items.map((item, index) => {
                 const active = isActivePath(item.url, currentPath);
                 const hasChildren = item.children && item.children.length > 0;
@@ -154,8 +161,9 @@ function MobileMenuTree({
                             href={item.url ?? '#'}
                             aria-current={active ? 'page' : undefined}
                             className={cn(
-                                'flex min-h-11 items-center rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-accent',
-                                active && 'bg-accent text-primary',
+                                'flex min-h-11 items-center rounded-xl px-3 py-2 text-sm font-medium transition-colors hover:bg-[var(--brand-forest)]/8',
+                                active &&
+                                    'bg-[var(--brand-forest)]/10 text-[var(--brand-forest)]',
                             )}
                         >
                             {item.label}
@@ -178,7 +186,7 @@ function MobileMenuTree({
 }
 
 /**
- * Header sticky portal: logo, NavigationMenu desktop, Sheet mobile, locale, CTA e-Court.
+ * Header sticky: wordmark display serif, nav pil, CTA e-Court gold.
  */
 export function SiteHeader({
     homeUrl,
@@ -192,25 +200,34 @@ export function SiteHeader({
     const [open, setOpen] = useState(false);
 
     return (
-        <header className="sticky top-0 z-40 border-b bg-background/95 shadow-sm backdrop-blur supports-backdrop-filter:bg-background/80">
-            <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+        <header
+            className="sticky top-0 z-40 border-b border-[var(--hairline)] bg-[color-mix(in_oklab,var(--paper)_88%,transparent)] backdrop-blur-md"
+            data-testid="site-header"
+        >
+            <div className="mx-auto flex h-18 max-w-7xl items-center justify-between gap-4 px-5 sm:px-8 lg:px-10">
                 <Link
                     href={homeUrl}
-                    className="flex min-h-11 min-w-0 items-center gap-2.5 rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                    data-testid="site-logo"
+                    className="group flex min-w-0 items-center gap-3 rounded-xl focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                 >
                     {logoPath ? (
                         <img
                             src={logoPath}
                             alt=""
-                            className="size-10 shrink-0 object-contain"
+                            className="size-11 shrink-0 object-contain"
                         />
                     ) : (
-                        <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+                        <span className="relative flex size-11 shrink-0 items-center justify-center rounded-xl bg-[var(--brand-forest-deep)] text-[var(--color-accent-gold)] ring-1 ring-[var(--color-accent-gold)]/40 transition-transform duration-500 group-hover:rotate-[-6deg]">
                             <Scale className="size-5" aria-hidden />
                         </span>
                     )}
-                    <span className="truncate text-sm font-bold tracking-tight text-foreground sm:text-base">
-                        {siteName}
+                    <span className="min-w-0">
+                        <span className="block truncate font-display text-base leading-tight font-semibold tracking-tight text-foreground sm:text-lg">
+                            {siteName}
+                        </span>
+                        <span className="hidden text-[0.65rem] font-semibold tracking-[0.18em] text-muted-foreground uppercase sm:block">
+                            Mahkamah Agung Republik Indonesia
+                        </span>
                     </span>
                 </Link>
 
@@ -223,12 +240,13 @@ export function SiteHeader({
                     <Button
                         asChild
                         size="sm"
-                        className="hidden h-11 bg-[var(--color-accent-gold)] font-semibold text-[var(--color-accent-gold-foreground)] hover:bg-[var(--color-accent-gold)]/90 md:inline-flex"
+                        className="hidden h-11 rounded-full bg-[var(--color-accent-gold)] px-5 font-bold text-[var(--color-accent-gold-foreground)] transition-all duration-300 hover:bg-[color-mix(in_oklab,var(--accent-gold)_82%,var(--accent-orange))] hover:shadow-[0_14px_30px_-16px_rgba(200,145,47,0.9)] md:inline-flex"
                     >
                         <a
                             href={ecourtUrl}
                             target="_blank"
                             rel="noopener noreferrer"
+                            data-testid="header-ecourt-cta"
                         >
                             E-Court
                             <ExternalLink className="size-3.5" aria-hidden />
@@ -240,7 +258,8 @@ export function SiteHeader({
                             <Button
                                 variant="outline"
                                 size="icon"
-                                className="size-11 lg:hidden"
+                                data-testid="mobile-menu-trigger"
+                                className="size-11 rounded-full border-[var(--hairline)] lg:hidden"
                                 aria-label="Buka menu navigasi"
                             >
                                 <Menu className="size-5" />
@@ -248,10 +267,12 @@ export function SiteHeader({
                         </SheetTrigger>
                         <SheetContent
                             side="right"
-                            className="w-[min(100%,20rem)]"
+                            className="w-[min(100%,20rem)] bg-[var(--paper)]"
                         >
                             <SheetHeader>
-                                <SheetTitle>Menu Navigasi</SheetTitle>
+                                <SheetTitle className="font-display text-lg">
+                                    Menu Navigasi
+                                </SheetTitle>
                             </SheetHeader>
                             <nav
                                 aria-label="Navigasi mobile"
@@ -261,12 +282,12 @@ export function SiteHeader({
                                     items={headerMenu}
                                     currentPath={currentPath}
                                 />
-                                <div className="border-t pt-4">
+                                <div className="border-t border-[var(--hairline)] pt-4">
                                     <LocaleSwitcher localeLinks={localeLinks} />
                                 </div>
                                 <Button
                                     asChild
-                                    className="h-11 bg-[var(--color-accent-gold)] font-semibold text-[var(--color-accent-gold-foreground)] hover:bg-[var(--color-accent-gold)]/90"
+                                    className="h-11 rounded-full bg-[var(--color-accent-gold)] font-bold text-[var(--color-accent-gold-foreground)]"
                                 >
                                     <a
                                         href={ecourtUrl}

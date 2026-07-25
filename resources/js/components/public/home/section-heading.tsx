@@ -7,10 +7,11 @@ export type SectionHeadingProps = {
     align?: 'left' | 'center';
     className?: string;
     eyebrow?: string;
+    tone?: 'dark' | 'light';
 };
 
 /**
- * Judul section homepage yang konsisten (h2 + subtitle opsional).
+ * Judul section: eyebrow bergaris gold + judul display serif + subtitle.
  */
 export function SectionHeading({
     id,
@@ -19,28 +20,52 @@ export function SectionHeading({
     align = 'left',
     className,
     eyebrow,
+    tone = 'dark',
 }: SectionHeadingProps) {
+    const isLight = tone === 'light';
+
     return (
         <div
             className={cn(
-                'mb-8 space-y-2 md:mb-10',
-                align === 'center' && 'mx-auto max-w-2xl text-center',
+                'mb-10 md:mb-14',
+                align === 'center' && 'mx-auto max-w-3xl text-center',
                 className,
             )}
         >
             {eyebrow && (
-                <p className="text-xs font-semibold tracking-wider text-primary uppercase">
+                <p
+                    className={cn(
+                        'flex items-center gap-3 text-[0.7rem] font-bold tracking-[0.22em] uppercase',
+                        isLight
+                            ? 'text-[var(--color-accent-gold)]'
+                            : 'text-[color-mix(in_oklab,var(--accent-gold)_78%,var(--foreground))]',
+                        align === 'center' && 'justify-center',
+                    )}
+                >
+                    <span
+                        aria-hidden
+                        className="rule-gold h-px w-8 shrink-0 rounded-full"
+                    />
                     {eyebrow}
                 </p>
             )}
             <h2
                 id={id}
-                className="text-2xl font-bold tracking-tight text-foreground md:text-3xl"
+                className={cn(
+                    'mt-4 font-display text-[1.75rem] leading-[1.1] font-semibold tracking-[-0.01em] text-balance md:text-[2.5rem]',
+                    isLight ? 'text-white' : 'text-foreground',
+                )}
             >
                 {title}
             </h2>
             {subtitle && (
-                <p className="text-sm text-muted-foreground md:text-base">
+                <p
+                    className={cn(
+                        'mt-3 max-w-2xl text-sm leading-relaxed md:text-base',
+                        align === 'center' && 'mx-auto',
+                        isLight ? 'text-white/70' : 'text-muted-foreground',
+                    )}
+                >
                     {subtitle}
                 </p>
             )}
