@@ -29,6 +29,11 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
 
+        // Trust all proxies supaya Laravel membaca X-Forwarded-Proto dari Cloudflare Tunnel /
+        // reverse proxy lain. Tanpa ini, request HTTPS di-terminate di tunnel dilihat sebagai
+        // HTTP oleh app, sehingga asset URL ter-generate sebagai http:// → mixed content error.
+        $middleware->trustProxies(at: '*');
+
         $middleware->web(append: [
             SetLocale::class,
             HandleAppearance::class,

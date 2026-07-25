@@ -64,6 +64,10 @@
             "Composer\\Config::disableProcessTimeout",
             "@php artisan dev"
         ],
+        "staging": [
+            "Composer\\Config::disableProcessTimeout",
+            "@php artisan serve --host=0.0.0.0 --port=${SERVER_PORT:-8090}"
+        ],
         "sync": [
             "@putenv COMPOSER_RUNTIME_TIMEOUT=0",
             "bin/dev-sync"
