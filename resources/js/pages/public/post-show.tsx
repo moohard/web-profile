@@ -1,4 +1,5 @@
 import { BreadcrumbTrail } from '@/components/public/breadcrumb-trail';
+import { PageActions } from '@/components/public/page-actions';
 import PublicLayout from '@/layouts/public-layout';
 import type { PublicLayoutSharedProps } from '@/layouts/public-layout';
 
@@ -87,6 +88,8 @@ export default function PostShow(props: PostShowProps) {
                         </time>
                     )}
                 </header>
+
+                <PageActions title={post.title} className="mt-6" />
 
                 {post.featured && (
                     <figure className="mt-8 overflow-hidden rounded-[1.25rem] border border-[var(--hairline)] bg-muted">

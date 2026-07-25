@@ -97,9 +97,14 @@ class PublicNavigationSeeder extends Seeder
             .'<h2>Dasar layanan</h2>'
             .'<p>Layanan ini diselenggarakan mengacu pada peraturan perundang-undangan dan '
             .'Standar Pelayanan Peradilan yang berlaku di lingkungan peradilan agama.</p>'
-            .'<h2>Butuh bantuan?</h2>'
-            .'<p>Hubungi petugas Pelayanan Terpadu Satu Pintu (PTSP) pada jam layanan, atau kirim pertanyaan '
-            .'melalui halaman <a href="/kontak">Hubungi Kami</a>.</p>'
+            .'<h2>Apakah layanan ini dikenakan biaya?</h2>'
+            .'<p>Komponen biaya mengikuti ketentuan resmi yang berlaku dan diumumkan secara terbuka. '
+            .'Rincian panjar biaya perkara dapat dilihat pada halaman <a href="/biaya-perkara">Biaya Perkara</a>, '
+            .'sedangkan masyarakat tidak mampu dapat mengajukan <a href="/prodeo">Prodeo</a>.</p>'
+            .'<h2>Bagaimana cara mendapatkan bantuan?</h2>'
+            .'<p>Hubungi petugas Pelayanan Terpadu Satu Pintu (PTSP) pada jam layanan, manfaatkan '
+            .'<a href="/posbakum">Pos Bantuan Hukum</a>, atau kirim pertanyaan melalui halaman '
+            .'<a href="/kontak">Hubungi Kami</a>.</p>'
             .'<p><em>Halaman <strong>'.e($title).'</strong> ini dapat diperbarui melalui menu Admin → Halaman.</em></p>';
     }
 

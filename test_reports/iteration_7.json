@@ -1,0 +1,49 @@
+{
+  "summary": "Frontend-only verification of Iteration 7 features: /peta-situs page, BreadcrumbList & FAQPage JSON-LD, Share/Print buttons, and print CSS. All primary acceptance criteria pass. Minor issues found in JSON-LD BreadcrumbList on a few pages (missing 'item' URL for non-terminal parents and one duplicated crumb on /posbakum; article breadcrumb JSON-LD on post detail omits 'Berita' parent).",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "BreadcrumbList JSON-LD on /posbakum", "issue": "itemListElement contains 4 entries: 'Beranda', 'Layanan Publik', 'Pos Bantuan Hukum' (pos 3, no item URL), 'Pos Bantuan Hukum (Posbakum)' (pos 4, no item URL). The parent 'Pos Bantuan Hukum' is duplicated with the page title, and position 3 has no absolute 'item' URL. Requirement mandates 'item' as absolute URL for non-terminal entries.", "selector": "script[type='application/ld+json']", "priority": "LOW"},
+      {"component": "BreadcrumbList JSON-LD on /kontak", "issue": "'Hubungi Kami' (position 2, non-terminal) has no 'item' URL — should be absolute URL per spec.", "selector": "script[type='application/ld+json']", "priority": "LOW"},
+      {"component": "BreadcrumbList JSON-LD on post detail (/berita/selamat-datang)", "issue": "Only 2 entries: Beranda → title. Missing 'Berita' parent (menu induk). Spec: 'Beranda → Menu induk → Judul'.", "selector": "script[type='application/ld+json']", "priority": "MEDIUM"},
+      {"component": "BreadcrumbList JSON-LD on /prosedur-berperkara", "issue": "'Layanan Publik' parent 'item' URL equals /prosedur-berperkara (current page itself) instead of a category landing URL — because Layanan Publik has no dedicated route. Cosmetic.", "selector": "script[type='application/ld+json']", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "verified_flows": [
+    "/peta-situs: data-testid=sitemap-page present, H1 'Peta Situs', breadcrumb rendered ('Beranda > Peta Situs'). All required group cards present: Beranda, Profil, Layanan Publik, Informasi Perkara, Transparansi, Berita, Hubungi Kami, plus Kanal Berita, Akses Cepat, Semua Halaman.",
+    "Internal links sample: /biaya-perkara, /survei-kepuasan-masyarakat, /laporan-kinerja, /profil-pegawai, /ptsp, /berita, /lhkpn, /struktur-organisasi — all return HTTP 200.",
+    "External links (ecourt, sipp, siwas, direktori-putusan, gugatanmandiri) have target=_blank.",
+    "Footer sitemap link: data-testid=footer-sitemap-link present with href=/peta-situs; navigates correctly.",
+    "BreadcrumbList JSON-LD present on /prosedur-berperkara, /biaya-perkara, /posbakum, /kontak, /berita, /berita/selamat-datang, /pencarian?q=perkara, /peta-situs. All JSON parseable.",
+    "FAQPage JSON-LD present on /prosedur-berperkara, /biaya-perkara, /posbakum with mainEntity of 2 Questions each; acceptedAnswer.text non-empty (200+ chars).",
+    "FAQPage JSON-LD correctly ABSENT on /kontak, /berita, /pencarian, /peta-situs.",
+    "data-testid=page-actions with page-share and page-print rendered on /prosedur-berperkara, /biaya-perkara, /posbakum, /berita/selamat-datang. Not rendered on /kontak (custom template).",
+    "Share button (with navigator.share deleted): click → navigator.clipboard.writeText called with current URL, label switches to 'Tautan disalin', reverts to 'Bagikan' after ~3s.",
+    "Print button: window.print() called exactly once per click (verified by overriding).",
+    "Print media emulation on /prosedur-berperkara: [data-testid=top-bar] display:none, [data-testid=announcement-ticker] display:none, header display:none, footer display:none, [data-testid=table-of-contents] display:none, [data-testid=page-actions] display:none, article/prose remains visible.",
+    "TOC on /prosedur-berperkara now contains 5 links (Ringkasan, Poin penting, Dasar layanan, + 2 FAQ headings 'Apakah layanan ini dikenakan biaya?', 'Bagaimana cara mendapatkan bantuan?').",
+    "Mega-menu 'Dibuka' active-submenu marker still working (aria-current=page on mega-link-prosedur-berperkara with 'Dibuka' badge).",
+    "No horizontal scroll at 1920/1280/390 on /peta-situs."
+  ],
+  "test_report_links": [],
+  "action_items": [
+    "Post detail breadcrumb (JSON-LD + visible trail): insert 'Berita' parent between Beranda and post title so structure is 'Beranda > Berita > <title>'.",
+    "BreadcrumbList: ensure every non-terminal itemListElement has an absolute 'item' URL. Currently /kontak (Hubungi Kami) and /posbakum (Pos Bantuan Hukum @ position 3) are missing 'item'.",
+    "Deduplicate breadcrumb crumbs when a parent label equals the page title (see /posbakum: 'Pos Bantuan Hukum' appears twice). Compare against every crumb, not just last (same class of bug as iteration_6 /berita).",
+    "Consider giving 'Layanan Publik' its own landing URL (or omit the parent when it has no route) so that BreadcrumbList 'item' URL doesn't collide with the current page."
+  ],
+  "critical_code_review_comments": [
+    "BreadcrumbTrail JSON-LD builder should emit absolute URL for every non-terminal itemListElement (spec requires it, Google's rich-result test also warns). Currently parents without a mapped URL fall through with item=null.",
+    "The 'FAQ headings become TOC entries' behavior may confuse users — TOC previously listed section titles only; now question titles appear inline. UX-wise fine but worth confirming with design.",
+    "resources/js/components/public/page-actions.tsx: consider using navigator.share when available and only falling back to clipboard.writeText. Verify behavior gracefully when Clipboard API is denied (no user-visible error handling observed)."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "n/a (frontend-only)", "frontend": "~95% — all critical checks pass, 3 minor JSON-LD breadcrumb inconsistencies"},
+  "test_credentials": "Not required — public pages only.",
+  "seed_data_creation": "None. No admin changes made.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Iteration 7 sitemap + JSON-LD + share/print + print CSS all verified on preview URL. Remaining polish items are in BreadcrumbList JSON-LD (missing absolute item URLs on non-terminal parents, duplicate crumb on /posbakum, and missing 'Berita' parent on post-detail breadcrumb). No regressions in header/mega-menu/TOC/pencarian/footer. Homepage untouched."
+}

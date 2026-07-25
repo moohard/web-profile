@@ -8,6 +8,7 @@ use App\Http\Controllers\Public\PageController;
 use App\Http\Controllers\Public\PostController;
 use App\Http\Controllers\Public\RatingController;
 use App\Http\Controllers\Public\SearchController;
+use App\Http\Controllers\Public\SitemapPageController;
 use App\Http\Controllers\Public\TestimonialController;
 use App\Support\PublicPathResolver;
 use Illuminate\Http\Request;
@@ -72,6 +73,7 @@ Route::post('/rating', [RatingController::class, 'store'])
     ->middleware('throttle:rating-submit')
     ->name('rating.store');
 Route::get('/pencarian', [SearchController::class, 'index'])->name('search');
+Route::get('/peta-situs', [SitemapPageController::class, 'index'])->name('sitemap-page');
 // ── Catch-all publik: maksimal 2 segment konten + 1 prefix locale ──
 // Locale divalidasi dari tabel languages oleh SetLocale. Prefix bahasa default
 // diarahkan canonical, sedangkan bahasa inactive berakhir sebagai 404.

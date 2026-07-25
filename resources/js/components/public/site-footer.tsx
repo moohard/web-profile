@@ -442,9 +442,18 @@ export function SiteFooter({
                         © {new Date().getFullYear()} {siteName}. Hak cipta
                         dilindungi undang-undang.
                     </p>
-                    <p className="tracking-[0.14em] uppercase">
-                        Wilayah Bebas dari Korupsi · WBBM
-                    </p>
+                    <div className="flex items-center gap-4">
+                        <a
+                            href="/peta-situs"
+                            data-testid="footer-sitemap-link"
+                            className="transition-colors hover:text-[var(--color-accent-gold)]"
+                        >
+                            Peta Situs
+                        </a>
+                        <span className="tracking-[0.14em] uppercase">
+                            Wilayah Bebas dari Korupsi · WBBM
+                        </span>
+                    </div>
                 </div>
             </div>
         </footer>

@@ -305,3 +305,27 @@
         animation: none !important;
     }
 }
+
+
+/* Gaya cetak: sisakan konten utama agar mudah dibawa ke PTSP. */
+@media print {
+    header[data-testid='site-header'],
+    div[data-testid='top-bar'],
+    footer[data-testid='site-footer'],
+    nav[aria-label='Daftar isi'],
+    [data-testid='announcement-ticker'],
+    [data-testid='page-actions'] {
+        display: none !important;
+    }
+
+    body {
+        background: #fff;
+        color: #111;
+    }
+
+    a[href^='http']::after {
+        content: ' (' attr(href) ')';
+        font-size: 0.75em;
+        word-break: break-all;
+    }
+}

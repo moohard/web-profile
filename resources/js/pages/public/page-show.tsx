@@ -1,5 +1,6 @@
 import { BreadcrumbTrail } from '@/components/public/breadcrumb-trail';
 import ContactForm from '@/components/public/contact-form';
+import { PageActions } from '@/components/public/page-actions';
 import { TableOfContents } from '@/components/public/table-of-contents';
 import { TestimonialForm } from '@/components/public/testimonial-form';
 import { Testimonials } from '@/components/public/testimonials';
@@ -19,6 +20,7 @@ type PageProp = {
 type PageShowProps = PublicLayoutSharedProps & {
     page: PageProp;
     seo: SeoProps;
+    jsonLd?: Record<string, unknown> | null;
     templateKey:
         | 'default'
         | 'full-width'
@@ -38,7 +40,7 @@ const PROSE =
     'prose prose-neutral dark:prose-invert prose-headings:font-display prose-headings:font-semibold prose-headings:scroll-mt-44 prose-a:text-[var(--brand-forest)] prose-blockquote:border-l-[var(--color-accent-gold)] prose-img:rounded-2xl max-w-none';
 
 export default function PageShow(props: PageShowProps) {
-    const { page, seo, templateKey, ...layoutProps } = props;
+    const { page, seo, templateKey, jsonLd, ...layoutProps } = props;
 
     // Hindari dua <h1>: bila hero aktif dan punya heading, hero yang menyediakan
     // <h1> utama, jadi judul halaman cukup dirender sebagai teks bagi pembaca layar.
@@ -55,7 +57,7 @@ export default function PageShow(props: PageShowProps) {
     } as const;
 
     return (
-        <PublicLayout {...layoutProps} {...seo}>
+        <PublicLayout {...layoutProps} {...seo} jsonLd={jsonLd ?? undefined}>
             <article
                 data-template={templateKey}
                 data-testid="page-show"
@@ -79,6 +81,10 @@ export default function PageShow(props: PageShowProps) {
                             {page.title}
                         </h1>
                     </header>
+                )}
+
+                {withToc && (
+                    <PageActions title={page.title} className="mb-8" />
                 )}
 
                 {templateKey === 'contact' ? (

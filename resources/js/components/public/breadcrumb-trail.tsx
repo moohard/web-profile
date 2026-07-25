@@ -1,4 +1,4 @@
-import { Link, usePage } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
 import { ChevronRight, Home } from 'lucide-react';
 import type { PublicMenuItem } from '@/layouts/public-layout';
 import { cn } from '@/lib/utils';
@@ -67,7 +67,38 @@ export function BreadcrumbTrail({
         trail.push({ label: title });
     }
 
+    const jsonLd = {
+        '@context': 'https://schema.org',
+        '@type': 'BreadcrumbList',
+        itemListElement: [{ label: 'Beranda', url: homeUrl }, ...trail].map(
+            (crumb, index) => ({
+                '@type': 'ListItem',
+                position: index + 1,
+                name: crumb.label,
+                ...(crumb.url
+                    ? {
+                          item:
+                              typeof window === 'undefined'
+                                  ? crumb.url
+                                  : new URL(crumb.url, window.location.origin)
+                                        .href,
+                      }
+                    : {}),
+            }),
+        ),
+    };
+
     return (
+        <>
+            <Head>
+                <script
+                    type="application/ld+json"
+                     
+                    dangerouslySetInnerHTML={{
+                        __html: JSON.stringify(jsonLd),
+                    }}
+                />
+            </Head>
         <nav
             aria-label="Remah roti"
             data-testid="breadcrumb"
@@ -120,5 +151,6 @@ export function BreadcrumbTrail({
                 );
             })}
         </nav>
+        </>
     );
 }
