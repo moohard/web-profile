@@ -17,7 +17,11 @@ function slugify(text: string, index: number): string {
         .trim()
         .replace(/\s+/g, '-');
 
-    return base === '' ? `bagian-${index + 1}` : `${base}-${index + 1}`;
+    if (base === '') {
+        return `bagian-${index + 1}`;
+    }
+
+    return document.getElementById(base) ? `${base}-${index + 1}` : base;
 }
 
 /**

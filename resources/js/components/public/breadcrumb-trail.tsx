@@ -62,9 +62,8 @@ export function BreadcrumbTrail({
     }
 
     const trail = trailFromMenu(menu, currentPath) ?? [{ label: title }];
-    const last = trail[trail.length - 1];
 
-    if (last && last.label !== title) {
+    if (!trail.some((crumb) => crumb.label === title)) {
         trail.push({ label: title });
     }
 

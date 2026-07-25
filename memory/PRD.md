@@ -21,6 +21,14 @@ Laravel 13 + Inertia 3 + React 19 + TypeScript + Tailwind v4 + Vite, spatie (set
 5. Hijau/gold/orange hanya jadi aksen tipis; tidak ada blok warna dominan.
 6. Berita = 3 kartu setara, tanpa sorotan; agenda pakai tabel.
 
+## Yang sudah dikerjakan (2026-06-26, sesi 3d) — Orientasi pengunjung
+- **Breadcrumb otomatis** (`components/public/breadcrumb-trail.tsx`): jejak Beranda → Menu induk → Judul, dibangun dari struktur menu header; dipakai di halaman statis, arsip berita, detail berita, dan halaman pencarian (tidak tampil di beranda).
+- **Daftar isi otomatis** (`components/public/table-of-contents.tsx`): mengumpulkan h2/h3 konten, memberi id slug, sticky di kolom kanan halaman statis, dengan scroll-spy IntersectionObserver; tidak tampil bila heading < 2.
+- **Penanda submenu aktif** pada mega-menu (badge "Dibuka" + aria-current) dan pada menu mobile.
+- Plugin **@tailwindcss/typography** ditambahkan (sebelumnya kelas `prose` tidak berefek → konten halaman/berita tampil polos).
+- Konten 18 halaman seeder diperkaya menjadi 4 bagian (Ringkasan, Poin penting, Dasar layanan, Butuh bantuan?) agar daftar isi bermakna; konten yang sudah diedit admin tidak ditimpa.
+- Test iteration 6: semua kriteria lulus; 1 temuan minor (duplikasi label breadcrumb di /berita) sudah diperbaiki & diverifikasi ulang.
+
 ## Yang sudah dikerjakan (2026-06-26, sesi 3c) — Sub-label emas pada menu
 - Kolom `caption` pada `menu_item_translations` (migrasi baru) → dikirim ke frontend lewat `PublicLayoutProps::mapMenuItem`.
 - Bilah navigasi: tiap menu utama kini punya **pita sub-label berlatar gold** di bawah label (hijau tetap untuk bar utama), berubah lebih pekat saat hover/aktif; di menu mobile sub-label tampil sebagai baris kecil.
