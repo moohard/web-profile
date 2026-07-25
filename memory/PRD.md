@@ -95,6 +95,16 @@ Laravel 13 + Inertia 3 + React 19 + TypeScript + Tailwind v4 + Vite, spatie (set
 ## Catatan lingkungan (2026-06-26)
 - PHP tidak ikut ter-restore di pod fork; dipasang ulang: repo sury.org → `php8.4-cli` + ekstensi (mbstring, xml, curl, zip, sqlite3, pgsql, gd, intl, bcmath) dan composer di `/usr/local/bin/composer`.
 
+## Review UI/UX (2026-07-25) — report only, no code changes
+Laporan lengkap: `docs/plans/2026-07-25-ui-ux-review.md`. Scope: seluruh halaman publik (bukan admin).
+Kesimpulan: baseline "kaku" lama sudah banyak diperbaiki (hero berlapis, editorial news, bento quick-access, mega-menu, animasi Reveal, data-testid lengkap). Temuan baru yang berisiko menghadirkan kekakuan versi lain:
+1. P1: `docs/design-system/component-reference.md` masih markup generik lama (slate-900, tanpa token brand) — berisiko konten admin baru jadi kaku lagi.
+2. P1: Header halaman dalam (page-show/post-archive/post-show/search/sitemap) masing-masing menulis ulang pola eyebrow+H1 sendiri (5 duplikasi) — tidak konsisten, sulit dipelihara. Rekomendasi: ekstrak komponen `PageHeader` bersama.
+3. P2: 6 dari 9 section homepage pakai tone `paper`/`white` yang nyaris identik secara visual → ritme terang berturut-turut masih panjang.
+4. P2: Animasi masuk (`Reveal`) seragam (fade+rise) di semua section — perlu variasi.
+5. P3: Empty state tidak seragam antar komponen homepage.
+6. P3: Bug minor BreadcrumbList JSON-LD dari testing iterasi 7 belum diperbaiki.
+
 ## Backlog
 - P1: Pustaka media masih kosong di DB lokal → unggah gambar penghargaan & Zona Integritas via Admin → Media, lalu pilih di form Penghargaan/Zona Integritas.
 - P2: Section berita butuh minimal 6 konten agar layout editorial optimal; pertimbangkan gambar unggulan pada post.
