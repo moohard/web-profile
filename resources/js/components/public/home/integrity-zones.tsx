@@ -1,4 +1,14 @@
-import { ExternalLink, ShieldCheck, ZoomIn } from 'lucide-react';
+import {
+    BarChart3,
+    Eye,
+    ExternalLink,
+    HeartHandshake,
+    RefreshCw,
+    ShieldCheck,
+    Users,
+    Workflow,
+    ZoomIn,
+} from 'lucide-react';
 import { Reveal } from '@/components/public/reveal';
 import {
     Dialog,
@@ -20,6 +30,37 @@ export type IntegrityZoneItem = {
 export interface IntegrityZonesProps {
     integrityZones?: IntegrityZoneItem[];
     className?: string;
+}
+
+/** Ikon area perubahan Zona Integritas berdasarkan kata kunci judul. */
+function areaIcon(title: string) {
+    const t = title.toLowerCase();
+
+    if (t.includes('perubahan')) {
+        return RefreshCw;
+    }
+
+    if (t.includes('tata laksana')) {
+        return Workflow;
+    }
+
+    if (t.includes('sdm')) {
+        return Users;
+    }
+
+    if (t.includes('akuntabilitas')) {
+        return BarChart3;
+    }
+
+    if (t.includes('pengawasan')) {
+        return Eye;
+    }
+
+    if (t.includes('pelayanan')) {
+        return HeartHandshake;
+    }
+
+    return ShieldCheck;
 }
 
 /**
@@ -47,6 +88,7 @@ export function IntegrityZones({
         >
             {integrityZones.map((zone, index) => {
                 const isExternal = zone.link?.startsWith('http');
+                const AreaIcon = areaIcon(zone.title);
 
                 return (
                     <Reveal key={zone.id} delay={Math.min(0.06 * index, 0.3)}>
@@ -71,8 +113,14 @@ export function IntegrityZones({
                                                     aria-hidden
                                                     className="motif-geometric absolute inset-0 opacity-[0.12]"
                                                 />
-                                                <span className="relative flex size-full items-center justify-center text-[var(--color-accent-gold)]">
-                                                    <ShieldCheck className="size-10 opacity-70" />
+                                                <span className="relative flex size-full flex-col items-center justify-center gap-3 text-[var(--color-accent-gold)]">
+                                                    <AreaIcon
+                                                        className="size-9"
+                                                        aria-hidden
+                                                    />
+                                                    <span className="text-[0.6rem] font-bold tracking-[0.18em] text-white/45 uppercase">
+                                                        Area {index + 1}
+                                                    </span>
                                                 </span>
                                             </>
                                         )}

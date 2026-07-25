@@ -1,8 +1,11 @@
 import { Link } from '@inertiajs/react';
+import { ArrowUpRight, Calendar } from 'lucide-react';
 import { useState } from 'react';
+import { Reveal } from '@/components/public/reveal';
 import type { SeoProps } from '@/components/seo/meta-head';
 import PublicLayout from '@/layouts/public-layout';
 import type { PublicLayoutSharedProps } from '@/layouts/public-layout';
+import { cn } from '@/lib/utils';
 
 type ContentTypeProp = {
     slug: string;
@@ -69,28 +72,36 @@ export default function PostArchive(props: PostArchiveProps) {
     return (
         <PublicLayout {...layoutProps} {...seo}>
             <section
-                className="space-y-8 py-8"
+                className="space-y-12 py-10 md:py-14"
                 aria-busy={loading}
                 aria-live="polite"
+                data-testid="post-archive"
             >
-                <header className="max-w-3xl space-y-3">
-                    <p className="text-sm font-semibold tracking-[0.18em] text-primary uppercase">
+                <header className="max-w-3xl">
+                    <p className="flex items-center gap-3 text-[0.7rem] font-bold tracking-[0.22em] text-[color-mix(in_oklab,var(--accent-gold)_78%,var(--foreground))] uppercase">
+                        <span
+                            aria-hidden
+                            className="rule-gold h-px w-8 shrink-0 rounded-full"
+                        />
                         Arsip konten
                     </p>
-                    <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">
+                    <h1 className="mt-4 font-display text-4xl leading-[1.05] font-semibold tracking-[-0.02em] text-balance sm:text-5xl">
                         {contentType.name}
                     </h1>
+                    <p className="mt-3 text-sm text-muted-foreground">
+                        Halaman {posts.current_page} dari {posts.last_page}
+                    </p>
                 </header>
 
                 {loading && (
-                    <p className="rounded-xl border bg-muted/40 px-4 py-3 text-sm text-muted-foreground">
+                    <p className="rounded-2xl border border-[var(--hairline)] bg-card px-4 py-3 text-sm text-muted-foreground">
                         Memuat konten…
                     </p>
                 )}
 
                 {posts.data.length === 0 ? (
-                    <div className="rounded-2xl border border-dashed px-6 py-16 text-center">
-                        <h2 className="text-lg font-semibold">
+                    <div className="rounded-2xl border border-dashed border-[var(--hairline)] px-6 py-16 text-center">
+                        <h2 className="font-display text-xl font-semibold">
                             Belum ada konten
                         </h2>
                         <p className="mt-2 text-sm text-muted-foreground">
@@ -100,71 +111,82 @@ export default function PostArchive(props: PostArchiveProps) {
                     </div>
                 ) : (
                     <div
-                        className={`grid gap-6 transition-opacity motion-reduce:transition-none sm:grid-cols-2 lg:grid-cols-3 ${
-                            loading ? 'opacity-50' : 'opacity-100'
-                        }`}
+                        className={cn(
+                            'grid gap-5 transition-opacity motion-reduce:transition-none sm:grid-cols-2 lg:grid-cols-3',
+                            loading ? 'opacity-50' : 'opacity-100',
+                        )}
                     >
-                        {posts.data.map((post) => (
-                            <article
+                        {posts.data.map((post, index) => (
+                            <Reveal
                                 key={post.id}
-                                className="group overflow-hidden rounded-2xl border bg-card shadow-sm transition hover:-translate-y-0.5 hover:shadow-md motion-reduce:transform-none motion-reduce:transition-none"
+                                delay={Math.min(0.05 * index, 0.3)}
+                                className="h-full"
                             >
-                                {post.featured ? (
-                                    <img
-                                        src={post.featured.src}
-                                        srcSet={
-                                            post.featured.srcset || undefined
-                                        }
-                                        sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
-                                        alt={post.featured.alt}
-                                        className="aspect-[16/9] w-full object-cover"
-                                        loading="lazy"
-                                    />
-                                ) : (
-                                    <div
-                                        className="aspect-[16/9] bg-gradient-to-br from-primary/15 via-muted to-muted/40"
-                                        aria-hidden="true"
-                                    />
-                                )}
-                                <div className="space-y-4 p-5">
-                                    <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                                        {post.category && (
-                                            <span className="rounded-full bg-primary/10 px-2.5 py-1 font-medium text-primary">
-                                                {post.category.name}
-                                            </span>
-                                        )}
-                                        {formatDate(post.published_at) && (
-                                            <time
-                                                dateTime={
-                                                    post.published_at ?? ''
-                                                }
+                                <article className="group relative flex h-full flex-col overflow-hidden rounded-[1.25rem] border border-[var(--hairline)] bg-card transition-all duration-500 hover:-translate-y-1 hover:border-[var(--brand-forest)]/30 hover:shadow-[0_26px_54px_-34px_rgba(16,40,24,0.4)]">
+                                    {post.featured ? (
+                                        <img
+                                            src={post.featured.src}
+                                            srcSet={
+                                                post.featured.srcset ||
+                                                undefined
+                                            }
+                                            sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+                                            alt={post.featured.alt}
+                                            className="aspect-[16/9] w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                                            loading="lazy"
+                                        />
+                                    ) : (
+                                        <div
+                                            className="relative aspect-[16/9] w-full overflow-hidden bg-[var(--brand-forest-deep)]"
+                                            aria-hidden="true"
+                                        >
+                                            <span className="motif-geometric absolute inset-0 opacity-[0.12]" />
+                                        </div>
+                                    )}
+                                    <div className="flex flex-1 flex-col p-6">
+                                        <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+                                            {post.category && (
+                                                <span className="rounded-full bg-[var(--brand-forest)]/10 px-3 py-1 font-semibold text-[var(--brand-forest)]">
+                                                    {post.category.name}
+                                                </span>
+                                            )}
+                                            {formatDate(post.published_at) && (
+                                                <time
+                                                    dateTime={
+                                                        post.published_at ?? ''
+                                                    }
+                                                    className="inline-flex items-center gap-1.5"
+                                                >
+                                                    <Calendar className="size-3.5" />
+                                                    {formatDate(
+                                                        post.published_at,
+                                                    )}
+                                                </time>
+                                            )}
+                                        </div>
+                                        <h2 className="mt-4 font-display text-xl leading-snug font-semibold transition-colors group-hover:text-[var(--brand-forest)]">
+                                            <Link
+                                                href={post.url}
+                                                className="outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                             >
-                                                {formatDate(post.published_at)}
-                                            </time>
+                                                {post.title}
+                                            </Link>
+                                        </h2>
+                                        {post.excerpt && (
+                                            <p className="mt-2.5 line-clamp-3 text-sm leading-relaxed text-muted-foreground">
+                                                {post.excerpt}
+                                            </p>
                                         )}
-                                    </div>
-                                    <h2 className="text-xl leading-tight font-semibold">
                                         <Link
                                             href={post.url}
-                                            className="outline-none after:absolute focus-visible:ring-2 focus-visible:ring-primary"
+                                            className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--brand-forest)]"
                                         >
-                                            {post.title}
+                                            Baca selengkapnya
+                                            <ArrowUpRight className="size-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                                         </Link>
-                                    </h2>
-                                    {post.excerpt && (
-                                        <p className="line-clamp-3 text-sm leading-6 text-muted-foreground">
-                                            {post.excerpt}
-                                        </p>
-                                    )}
-                                    <Link
-                                        href={post.url}
-                                        className="inline-flex text-sm font-semibold text-primary hover:underline"
-                                    >
-                                        Baca selengkapnya
-                                        <span aria-hidden="true"> →</span>
-                                    </Link>
-                                </div>
-                            </article>
+                                    </div>
+                                </article>
+                            </Reveal>
                         ))}
                     </div>
                 )}
@@ -185,18 +207,19 @@ export default function PostArchive(props: PostArchiveProps) {
                                     aria-current={
                                         link.active ? 'page' : undefined
                                     }
-                                    className={`rounded-lg border px-3 py-2 text-sm font-medium ${
+                                    className={cn(
+                                        'inline-flex min-h-10 items-center rounded-full border px-4 text-sm font-semibold transition-colors',
                                         link.active
-                                            ? 'border-primary bg-primary text-primary-foreground'
-                                            : 'bg-background hover:bg-muted'
-                                    }`}
+                                            ? 'border-transparent bg-[var(--brand-forest)] text-white'
+                                            : 'border-[var(--hairline)] bg-card hover:border-[var(--brand-forest)]/30',
+                                    )}
                                 >
                                     {paginationLabel(link.label)}
                                 </Link>
                             ) : (
                                 <span
                                     key={`${link.label}-${index}`}
-                                    className="cursor-not-allowed rounded-lg border px-3 py-2 text-sm text-muted-foreground opacity-50"
+                                    className="inline-flex min-h-10 cursor-not-allowed items-center rounded-full border border-[var(--hairline)] px-4 text-sm text-muted-foreground opacity-50"
                                 >
                                     {paginationLabel(link.label)}
                                 </span>
