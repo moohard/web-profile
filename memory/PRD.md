@@ -21,6 +21,16 @@ Laravel 13 + Inertia 3 + React 19 + TypeScript + Tailwind v4 + Vite, spatie (set
 5. Hijau/gold/orange hanya jadi aksen tipis; tidak ada blok warna dominan.
 6. Berita = 3 kartu setara, tanpa sorotan; agenda pakai tabel.
 
+## Yang sudah dikerjakan (2026-06-26, sesi 3) — Konten homepage jadi dinamis
+- Tabel baru `homepage_links` (group: `quick_access` | `document` | `live_info` | `related_link`) + model `HomepageLink`, `HomepageLinkController`, `HomepageLinkRequest`, resource route `/admin/homepage-links` (permission `admin.access-appearance`).
+- Menu sidebar admin baru: **Tampilan → Konten Beranda** (index dikelompokkan per bagian + form tambah/ubah dengan field kondisional: ikon lucide, teks tombol, tier, badge, aksen, urutan, aktif, buka tab baru).
+- Data hardcoded lama (9 akses cepat, 6 dokumen, 2 kartu live info, 4 tautan terkait) **di-seed otomatis** lewat migrasi sehingga tampilan tidak berubah.
+- `HomeController` kini mengirim `quickAccess`, `documents`, `liveInfo`, `marqueeItems` dari DB/settings; `PublicLayoutProps` mengambil `ecourtUrl` & `relatedLinks` dari settings/DB (cache di-flush saat CRUD).
+- SiteSettings baru: `ecourt_url` + `marquee_items_json` → form di Admin → Pengaturan → Portal beranda (URL e-Court, pita layanan satu per baris).
+- Hero "Status hari ini" kini memakai `address` dan jam kerja hari kerja pertama dari `service_hours` (SiteSettings), bukan teks hardcoded.
+- Util `resources/js/lib/lucide-icon.tsx` (`getIconComponent`, `DynamicIcon`) dipakai bersama QuickAccess & Inovasi.
+- Test iteration 3 (frontend, testing agent): 100% pass — CRUD create/edit/nonaktif/hapus tercermin di homepage, validasi menolak judul kosong & skema `javascript:`, marquee & footer tautan terkait terverifikasi.
+
 ## Yang sudah dikerjakan (2026-06-25, sesi 2)
 - **Header/TopBar/Ticker/Footer** disamakan dengan bahasa visual homepage:
   - TopBar: hijau paling gelap, tanggal berbahasa Indonesia + kontak, aksen gold.
@@ -49,8 +59,15 @@ Laravel 13 + Inertia 3 + React 19 + TypeScript + Tailwind v4 + Vite, spatie (set
 - Nilai demo statistik & survei diisi di DB lokal agar layout bisa dinilai.
 - Jalankan: `npm run build` lalu `php artisan serve --host 0.0.0.0 --port 3000`.
 
+## Catatan lingkungan (2026-06-26)
+- PHP tidak ikut ter-restore di pod fork; dipasang ulang: repo sury.org → `php8.4-cli` + ekstensi (mbstring, xml, curl, zip, sqlite3, pgsql, gd, intl, bcmath) dan composer di `/usr/local/bin/composer`.
+
 ## Backlog
 - P1: Pustaka media masih kosong di DB lokal → unggah gambar penghargaan & Zona Integritas via Admin → Media, lalu pilih di form Penghargaan/Zona Integritas.
 - P2: Section berita butuh minimal 6 konten agar layout editorial optimal; pertimbangkan gambar unggulan pada post.
 - P2: Halaman admin (dashboard/CRUD) masih memakai tema default shadcn — belum diselaraskan dengan brand.
 - P2: Code-splitting bundle homepage (>500 kB).
+- P2: Pesan validasi Laravel masih bahasa Inggris untuk aturan umum (belum ada `lang/id/validation.php`).
+- P2: Judul/subjudul section homepage masih hardcoded di `home.tsx` (bisa dipindah ke Settings grup "Teks Homepage").
+- P2: Halaman "Layanan Hukum" (tahapan pendaftaran perkara + estimasi biaya).
+- P2: Dokumen masih berupa URL; belum ada upload berkas langsung dari form (bisa pakai Media Library).

@@ -35,6 +35,25 @@ class HomepageLinkRequest extends FormRequest
         ];
     }
 
+    /** @return array<string, string> */
+    public function messages(): array
+    {
+        return [
+            'required' => 'Kolom :attribute wajib diisi.',
+        ];
+    }
+
+    /** @return array<string, string> */
+    public function attributes(): array
+    {
+        return [
+            'group' => 'bagian',
+            'title' => 'judul',
+            'url' => 'tautan',
+            'sort_order' => 'urutan',
+        ];
+    }
+
     private function safeLink(): Closure
     {
         return function (string $attribute, mixed $value, Closure $fail): void {

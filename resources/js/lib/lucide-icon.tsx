@@ -1,6 +1,7 @@
 import * as LucideIcons from 'lucide-react';
 import { Sparkles } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import { createElement } from 'react';
 
 /** Resolve nama ikon (PascalCase / kebab-case) dari pustaka lucide-react. */
 export function getIconComponent(iconName?: string | null): LucideIcon {
@@ -25,4 +26,18 @@ export function getIconComponent(iconName?: string | null): LucideIcon {
     }
 
     return Sparkles;
+}
+
+/** Render ikon lucide berdasarkan nama yang tersimpan di database. */
+export function DynamicIcon({
+    name,
+    className,
+}: {
+    name?: string | null;
+    className?: string;
+}) {
+    return createElement(getIconComponent(name), {
+        className,
+        'aria-hidden': true,
+    });
 }
