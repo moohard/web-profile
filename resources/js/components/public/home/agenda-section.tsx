@@ -58,7 +58,7 @@ export function AgendaSection({ items = [], className }: AgendaSectionProps) {
             </div>
 
             {items.length === 0 ? (
-                <p className="mt-7 rounded-2xl border border-dashed border-[var(--hairline)] py-12 text-center text-sm text-muted-foreground">
+                <p className="mt-6 rounded-2xl border border-dashed border-[var(--hairline)] py-8 text-center text-sm text-muted-foreground">
                     Belum ada agenda kegiatan yang dipublikasikan.
                 </p>
             ) : (
