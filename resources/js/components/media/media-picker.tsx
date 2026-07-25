@@ -8,7 +8,7 @@ import {
     DialogTitle,
     DialogTrigger,
 } from '@/components/ui/dialog';
-import { index as mediaIndex, picker as mediaPicker } from '@/routes/admin/media';
+import { picker as mediaPicker } from '@/routes/admin/media';
 
 type MediaItem = {
     id: number;
@@ -97,14 +97,7 @@ export function MediaPicker({
                 ) : media.length === 0 ? (
                     <p className="text-sm text-muted-foreground">
                         Belum ada media di pustaka. Unggah gambar terlebih
-                        dahulu melalui menu{' '}
-                        <a
-                            href={mediaIndex.url()}
-                            className="font-semibold text-primary underline underline-offset-4"
-                        >
-                            Media
-                        </a>
-                        .
+                        dahulu melalui menu <span className="font-semibold text-primary">Media</span>.
                     </p>
                 ) : (
                     <div className="grid max-h-[60vh] grid-cols-2 gap-2 overflow-y-auto sm:grid-cols-4">
