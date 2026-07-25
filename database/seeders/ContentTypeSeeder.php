@@ -21,6 +21,7 @@ class ContentTypeSeeder extends Seeder
             ['slug' => 'berita', 'id' => 'Berita', 'en' => 'News'],
             ['slug' => 'pengumuman', 'id' => 'Pengumuman', 'en' => 'Announcements'],
             ['slug' => 'panggilan-sidang', 'id' => 'Panggilan Sidang', 'en' => 'Court Summons'],
+            ['slug' => 'agenda', 'id' => 'Agenda', 'en' => 'Agenda'],
         ];
         $langId = Language::where('code', 'id')->value('id');
         $langEn = Language::where('code', 'en')->value('id');

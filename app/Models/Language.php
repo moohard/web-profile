@@ -58,9 +58,16 @@ class Language extends Model
     /** Resolve code (mis. 'en') ke ID, dengan cache 1 jam. */
     public static function idFor(string $code): int
     {
-        return Cache::remember("language.id_for.{$code}", now()->addHour(), fn () => static::where('code', $code)->value('id')
-            ?? throw new \RuntimeException("Language [{$code}] tidak ditemukan.")
-        );
+        // Cast ke int: driver pgsql/cache sering mengembalikan ID sebagai string.
+        return (int) Cache::remember("language.id_for.{$code}", now()->addHour(), function () use ($code): int {
+            $id = static::where('code', $code)->value('id');
+
+            if ($id === null) {
+                throw new \RuntimeException("Language [{$code}] tidak ditemukan.");
+            }
+
+            return (int) $id;
+        });
     }
 
     /**

@@ -47,6 +47,16 @@ class SettingsController extends Controller
                 'stats_perkara_putus' => $site->stats_perkara_putus,
                 'stats_sidang_hari_ini' => $site->stats_sidang_hari_ini,
                 'stats_kunjungan' => $site->stats_kunjungan,
+                'announcement_ticker' => $site->announcement_ticker,
+                'service_hours' => self::decodeServiceHours($site->service_hours_json),
+                'service_hours_note' => $site->service_hours_note,
+                'survey_skm' => $site->survey_skm,
+                'survey_spak' => $site->survey_spak,
+                'survey_spkp' => $site->survey_spkp,
+                'survey_respondents' => $site->survey_respondents,
+                'survey_period' => $site->survey_period,
+                'survey_url' => $site->survey_url,
+                'direktori_putusan_url' => $site->direktori_putusan_url,
             ],
             'seo' => [
                 'default_meta_title' => $seo->default_meta_title,
@@ -97,6 +107,16 @@ class SettingsController extends Controller
         $site->stats_perkara_putus = $data['stats_perkara_putus'];
         $site->stats_sidang_hari_ini = $data['stats_sidang_hari_ini'];
         $site->stats_kunjungan = $data['stats_kunjungan'];
+        $site->announcement_ticker = $data['announcement_ticker'] ?? null;
+        $site->service_hours_json = self::encodeServiceHours($data['service_hours'] ?? []);
+        $site->service_hours_note = $data['service_hours_note'] ?? null;
+        $site->survey_skm = (float) $data['survey_skm'];
+        $site->survey_spak = (float) $data['survey_spak'];
+        $site->survey_spkp = (float) $data['survey_spkp'];
+        $site->survey_respondents = (int) $data['survey_respondents'];
+        $site->survey_period = $data['survey_period'] ?? null;
+        $site->survey_url = $data['survey_url'] ?? null;
+        $site->direktori_putusan_url = $data['direktori_putusan_url'] ?? null;
         $site->save();
 
         $seo->default_meta_title = $data['default_meta_title'] ?? null;
@@ -121,5 +141,56 @@ class SettingsController extends Controller
         PublicLayoutProps::flushCache();
 
         return back()->with('success', 'Pengaturan situs disimpan.');
+    }
+
+    /**
+     * @return list<array{label: string, hours: string, note: ?string}>
+     */
+    private static function decodeServiceHours(string $json): array
+    {
+        $decoded = json_decode($json, true);
+
+        if (! is_array($decoded)) {
+            return [];
+        }
+
+        return collect($decoded)
+            ->filter(fn (mixed $row): bool => is_array($row))
+            ->map(fn (array $row): array => [
+                'label' => (string) ($row['label'] ?? ''),
+                'hours' => (string) ($row['hours'] ?? ''),
+                'note' => isset($row['note']) && $row['note'] !== ''
+                    ? (string) $row['note']
+                    : null,
+            ])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @param  list<array{label?: string, hours?: string, note?: ?string}>  $rows
+     */
+    private static function encodeServiceHours(array $rows): string
+    {
+        $normalized = collect($rows)
+            ->map(fn (array $row): array => [
+                'label' => trim((string) ($row['label'] ?? '')),
+                'hours' => trim((string) ($row['hours'] ?? '')),
+                'note' => isset($row['note']) && trim((string) $row['note']) !== ''
+                    ? trim((string) $row['note'])
+                    : null,
+            ])
+            ->filter(fn (array $row): bool => $row['label'] !== '' && $row['hours'] !== '')
+            ->map(function (array $row): array {
+                if ($row['note'] === null) {
+                    unset($row['note']);
+                }
+
+                return $row;
+            })
+            ->values()
+            ->all();
+
+        return json_encode($normalized, JSON_UNESCAPED_UNICODE) ?: '[]';
     }
 }

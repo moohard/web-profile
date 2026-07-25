@@ -88,6 +88,65 @@ class SiteSettingsRequest extends FormRequest
             'stats_perkara_putus' => ['required', 'integer', 'min:0'],
             'stats_sidang_hari_ini' => ['required', 'integer', 'min:0'],
             'stats_kunjungan' => ['required', 'integer', 'min:0'],
+            'announcement_ticker' => ['nullable', 'string', 'max:1000'],
+            'service_hours' => ['nullable', 'array', 'max:14'],
+            'service_hours.*.label' => ['required_with:service_hours', 'string', 'max:80'],
+            'service_hours.*.hours' => ['required_with:service_hours', 'string', 'max:80'],
+            'service_hours.*.note' => ['nullable', 'string', 'max:160'],
+            'service_hours_note' => ['nullable', 'string', 'max:500'],
+            'survey_skm' => ['required', 'numeric', 'min:0', 'max:4'],
+            'survey_spak' => ['required', 'numeric', 'min:0', 'max:100'],
+            'survey_spkp' => ['required', 'numeric', 'min:0', 'max:100'],
+            'survey_respondents' => ['required', 'integer', 'min:0'],
+            'survey_period' => ['nullable', 'string', 'max:120'],
+            'survey_url' => [
+                'nullable',
+                'string',
+                'max:2048',
+                function (string $attribute, mixed $value, Closure $fail): void {
+                    if ($value === null || ! is_string($value) || $value === '') {
+                        return;
+                    }
+
+                    $link = strtolower($value);
+
+                    if (str_starts_with($link, 'javascript:') || str_starts_with($link, 'data:')) {
+                        $fail('URL survei tidak menggunakan skema yang diizinkan.');
+
+                        return;
+                    }
+
+                    if (str_starts_with($link, 'https://') && filter_var($value, FILTER_VALIDATE_URL) !== false) {
+                        return;
+                    }
+
+                    $fail('URL survei harus berupa URL HTTPS yang valid.');
+                },
+            ],
+            'direktori_putusan_url' => [
+                'nullable',
+                'string',
+                'max:2048',
+                function (string $attribute, mixed $value, Closure $fail): void {
+                    if ($value === null || ! is_string($value) || $value === '') {
+                        return;
+                    }
+
+                    $link = strtolower($value);
+
+                    if (str_starts_with($link, 'javascript:') || str_starts_with($link, 'data:')) {
+                        $fail('URL direktori putusan tidak menggunakan skema yang diizinkan.');
+
+                        return;
+                    }
+
+                    if (str_starts_with($link, 'https://') && filter_var($value, FILTER_VALIDATE_URL) !== false) {
+                        return;
+                    }
+
+                    $fail('URL direktori putusan harus berupa URL HTTPS yang valid.');
+                },
+            ],
         ];
     }
 }

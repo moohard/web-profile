@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Language;
+use Illuminate\Support\Facades\Cache;
 
 beforeEach(function () {
     Language::flushCache();
@@ -24,6 +25,19 @@ beforeEach(function () {
 it('idFor mengembalikan id yang benar', function () {
     expect(Language::idFor('id'))->toBeInt()->toBe($this->idLang->id)
         ->and(Language::idFor('en'))->toBeInt()->toBe($this->enLang->id);
+});
+
+it('idFor tetap int meski cache menyimpan string (pgsql/driver)', function () {
+    // Simulasikan payload cache string seperti yang sering muncul dari pgsql.
+    Cache::put(
+        'language.id_for.id',
+        (string) $this->idLang->id,
+        now()->addHour(),
+    );
+
+    $id = Language::idFor('id');
+
+    expect($id)->toBeInt()->toBe($this->idLang->id);
 });
 
 it('defaultModel mengembalikan bahasa is_default=true', function () {

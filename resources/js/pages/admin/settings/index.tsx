@@ -12,6 +12,12 @@ import { Label } from '@/components/ui/label';
 import { dashboard } from '@/routes/admin';
 import { update } from '@/routes/admin/settings';
 
+type ServiceHourRow = {
+    label: string;
+    hours: string;
+    note: string | null;
+};
+
 type SiteSettings = {
     site_name: string;
     logo_path: string | null;
@@ -33,6 +39,16 @@ type SiteSettings = {
     stats_perkara_putus: number;
     stats_sidang_hari_ini: number;
     stats_kunjungan: number;
+    announcement_ticker: string | null;
+    service_hours: ServiceHourRow[];
+    service_hours_note: string | null;
+    survey_skm: number;
+    survey_spak: number;
+    survey_spkp: number;
+    survey_respondents: number;
+    survey_period: string | null;
+    survey_url: string | null;
+    direktori_putusan_url: string | null;
 };
 
 type SeoSettings = {
@@ -77,6 +93,16 @@ function nonNegativeInteger(value: string): number {
     return Number.isFinite(parsedValue) && parsedValue >= 0 ? parsedValue : 0;
 }
 
+function nonNegativeNumber(value: string): number {
+    const parsedValue = Number.parseFloat(value);
+
+    return Number.isFinite(parsedValue) && parsedValue >= 0 ? parsedValue : 0;
+}
+
+function emptyServiceHour(): ServiceHourRow {
+    return { label: '', hours: '', note: null };
+}
+
 export default function SiteSettingsIndex({
     site,
     seo,
@@ -102,6 +128,14 @@ export default function SiteSettingsIndex({
         ...site,
         ...seo,
         social_links: { ...site.social_links },
+        service_hours:
+            site.service_hours?.length > 0
+                ? site.service_hours.map((row) => ({
+                      label: row.label ?? '',
+                      hours: row.hours ?? '',
+                      note: row.note ?? null,
+                  }))
+                : [emptyServiceHour()],
         footer_text: footerValues,
         whatsapp_number: whatsapp.number,
         whatsapp_enabled: whatsapp.enabled,
@@ -137,8 +171,8 @@ export default function SiteSettingsIndex({
                 <div>
                     <h1 className="text-2xl font-semibold">Pengaturan Situs</h1>
                     <p className="text-sm text-muted-foreground">
-                        Kelola identitas, SEO, kontak, footer, dan WhatsApp
-                        situs.
+                        Kelola identitas, SEO, kontak, portal beranda, footer,
+                        dan WhatsApp situs.
                     </p>
                 </div>
 
@@ -510,6 +544,353 @@ export default function SiteSettingsIndex({
                                             ),
                                         )
                                     }
+                                />
+                            </Field>
+                        </CardContent>
+                    </Card>
+
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Portal beranda</CardTitle>
+                        </CardHeader>
+                        <CardContent className="space-y-4">
+                            <Field
+                                label="Teks ticker pengumuman"
+                                id="announcement_ticker"
+                                error={form.errors.announcement_ticker}
+                            >
+                                <textarea
+                                    id="announcement_ticker"
+                                    rows={3}
+                                    className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                                    value={form.data.announcement_ticker ?? ''}
+                                    onChange={(event) =>
+                                        form.setData(
+                                            'announcement_ticker',
+                                            event.target.value || null,
+                                        )
+                                    }
+                                    placeholder="Selamat datang… Hindari praktik percaloan…"
+                                />
+                            </Field>
+                            <Field
+                                label="URL Direktori Putusan"
+                                id="direktori_putusan_url"
+                                error={form.errors.direktori_putusan_url}
+                            >
+                                <Input
+                                    id="direktori_putusan_url"
+                                    type="url"
+                                    value={
+                                        form.data.direktori_putusan_url ?? ''
+                                    }
+                                    onChange={(event) =>
+                                        form.setData(
+                                            'direktori_putusan_url',
+                                            event.target.value || null,
+                                        )
+                                    }
+                                    placeholder="https://putusan3.mahkamahagung.go.id/..."
+                                />
+                            </Field>
+                            <div className="space-y-3">
+                                <div className="flex items-center justify-between gap-3">
+                                    <Label>Jadwal pelayanan</Label>
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={() =>
+                                            form.setData('service_hours', [
+                                                ...form.data.service_hours,
+                                                emptyServiceHour(),
+                                            ])
+                                        }
+                                    >
+                                        Tambah baris
+                                    </Button>
+                                </div>
+                                {form.data.service_hours.map((row, index) => (
+                                    <div
+                                        key={`service-hour-${index}`}
+                                        className="grid gap-3 rounded-lg border p-3 md:grid-cols-[1fr_1fr_1fr_auto]"
+                                    >
+                                        <Field
+                                            label="Label"
+                                            id={`service_hours_${index}_label`}
+                                            error={
+                                                (
+                                                    form.errors as Record<
+                                                        string,
+                                                        string
+                                                    >
+                                                )[
+                                                    `service_hours.${index}.label`
+                                                ]
+                                            }
+                                        >
+                                            <Input
+                                                id={`service_hours_${index}_label`}
+                                                value={row.label}
+                                                onChange={(event) => {
+                                                    const next = [
+                                                        ...form.data
+                                                            .service_hours,
+                                                    ];
+                                                    next[index] = {
+                                                        ...next[index],
+                                                        label: event.target
+                                                            .value,
+                                                    };
+                                                    form.setData(
+                                                        'service_hours',
+                                                        next,
+                                                    );
+                                                }}
+                                                placeholder="Senin – Kamis"
+                                            />
+                                        </Field>
+                                        <Field
+                                            label="Jam"
+                                            id={`service_hours_${index}_hours`}
+                                            error={
+                                                (
+                                                    form.errors as Record<
+                                                        string,
+                                                        string
+                                                    >
+                                                )[
+                                                    `service_hours.${index}.hours`
+                                                ]
+                                            }
+                                        >
+                                            <Input
+                                                id={`service_hours_${index}_hours`}
+                                                value={row.hours}
+                                                onChange={(event) => {
+                                                    const next = [
+                                                        ...form.data
+                                                            .service_hours,
+                                                    ];
+                                                    next[index] = {
+                                                        ...next[index],
+                                                        hours: event.target
+                                                            .value,
+                                                    };
+                                                    form.setData(
+                                                        'service_hours',
+                                                        next,
+                                                    );
+                                                }}
+                                                placeholder="08.00 – 16.30 / Tutup"
+                                            />
+                                        </Field>
+                                        <Field
+                                            label="Catatan"
+                                            id={`service_hours_${index}_note`}
+                                            error={
+                                                (
+                                                    form.errors as Record<
+                                                        string,
+                                                        string
+                                                    >
+                                                )[`service_hours.${index}.note`]
+                                            }
+                                        >
+                                            <Input
+                                                id={`service_hours_${index}_note`}
+                                                value={row.note ?? ''}
+                                                onChange={(event) => {
+                                                    const next = [
+                                                        ...form.data
+                                                            .service_hours,
+                                                    ];
+                                                    next[index] = {
+                                                        ...next[index],
+                                                        note:
+                                                            event.target
+                                                                .value || null,
+                                                    };
+                                                    form.setData(
+                                                        'service_hours',
+                                                        next,
+                                                    );
+                                                }}
+                                                placeholder="Istirahat 12.00–13.00"
+                                            />
+                                        </Field>
+                                        <div className="flex items-end">
+                                            <Button
+                                                type="button"
+                                                variant="ghost"
+                                                size="sm"
+                                                className="text-destructive"
+                                                disabled={
+                                                    form.data.service_hours
+                                                        .length <= 1
+                                                }
+                                                onClick={() =>
+                                                    form.setData(
+                                                        'service_hours',
+                                                        form.data.service_hours.filter(
+                                                            (_, i) =>
+                                                                i !== index,
+                                                        ),
+                                                    )
+                                                }
+                                            >
+                                                Hapus
+                                            </Button>
+                                        </div>
+                                    </div>
+                                ))}
+                                <InputError
+                                    message={form.errors.service_hours}
+                                />
+                            </div>
+                            <Field
+                                label="Catatan jadwal (footer section)"
+                                id="service_hours_note"
+                                error={form.errors.service_hours_note}
+                            >
+                                <Input
+                                    id="service_hours_note"
+                                    value={form.data.service_hours_note ?? ''}
+                                    onChange={(event) =>
+                                        form.setData(
+                                            'service_hours_note',
+                                            event.target.value || null,
+                                        )
+                                    }
+                                />
+                            </Field>
+                        </CardContent>
+                    </Card>
+
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Survei layanan</CardTitle>
+                        </CardHeader>
+                        <CardContent className="grid gap-4 md:grid-cols-2">
+                            <Field
+                                label="SKM (0–4)"
+                                id="survey_skm"
+                                error={form.errors.survey_skm}
+                            >
+                                <Input
+                                    id="survey_skm"
+                                    type="number"
+                                    min="0"
+                                    max="4"
+                                    step="0.01"
+                                    value={form.data.survey_skm}
+                                    onChange={(event) =>
+                                        form.setData(
+                                            'survey_skm',
+                                            nonNegativeNumber(
+                                                event.target.value,
+                                            ),
+                                        )
+                                    }
+                                />
+                            </Field>
+                            <Field
+                                label="SPAK (0–100)"
+                                id="survey_spak"
+                                error={form.errors.survey_spak}
+                            >
+                                <Input
+                                    id="survey_spak"
+                                    type="number"
+                                    min="0"
+                                    max="100"
+                                    step="0.01"
+                                    value={form.data.survey_spak}
+                                    onChange={(event) =>
+                                        form.setData(
+                                            'survey_spak',
+                                            nonNegativeNumber(
+                                                event.target.value,
+                                            ),
+                                        )
+                                    }
+                                />
+                            </Field>
+                            <Field
+                                label="SPKP (0–100)"
+                                id="survey_spkp"
+                                error={form.errors.survey_spkp}
+                            >
+                                <Input
+                                    id="survey_spkp"
+                                    type="number"
+                                    min="0"
+                                    max="100"
+                                    step="0.01"
+                                    value={form.data.survey_spkp}
+                                    onChange={(event) =>
+                                        form.setData(
+                                            'survey_spkp',
+                                            nonNegativeNumber(
+                                                event.target.value,
+                                            ),
+                                        )
+                                    }
+                                />
+                            </Field>
+                            <Field
+                                label="Jumlah responden"
+                                id="survey_respondents"
+                                error={form.errors.survey_respondents}
+                            >
+                                <Input
+                                    id="survey_respondents"
+                                    type="number"
+                                    min="0"
+                                    value={form.data.survey_respondents}
+                                    onChange={(event) =>
+                                        form.setData(
+                                            'survey_respondents',
+                                            nonNegativeInteger(
+                                                event.target.value,
+                                            ),
+                                        )
+                                    }
+                                />
+                            </Field>
+                            <Field
+                                label="Periode survei"
+                                id="survey_period"
+                                error={form.errors.survey_period}
+                            >
+                                <Input
+                                    id="survey_period"
+                                    value={form.data.survey_period ?? ''}
+                                    onChange={(event) =>
+                                        form.setData(
+                                            'survey_period',
+                                            event.target.value || null,
+                                        )
+                                    }
+                                    placeholder="Triwulan II Tahun 2026"
+                                />
+                            </Field>
+                            <Field
+                                label="URL isi survei"
+                                id="survey_url"
+                                error={form.errors.survey_url}
+                            >
+                                <Input
+                                    id="survey_url"
+                                    type="url"
+                                    value={form.data.survey_url ?? ''}
+                                    onChange={(event) =>
+                                        form.setData(
+                                            'survey_url',
+                                            event.target.value || null,
+                                        )
+                                    }
+                                    placeholder="https://survei.badilag.net/..."
                                 />
                             </Field>
                         </CardContent>

@@ -22,7 +22,7 @@ use Inertia\Response;
 class HomeController extends Controller
 {
     /**
-     * Halaman beranda publik: daftar post terbaru untuk locale aktif.
+     * Halaman beranda publik portal (section layanan + konten dinamis).
      */
     public function index(): Response
     {
@@ -31,12 +31,10 @@ class HomeController extends Controller
         $latest = PostTranslation::query()
             ->with('post.type')
             ->where('language_id', $langId)
-            // Post yang sudah di-trash (SoftDeletes) harus dikecualikan; tanpa whereHas('post')
-            // relasi post bisa null (global scope) dan $t->post->type di bawah akan error.
             ->whereHas('post')
             ->published()
             ->orderByDesc('published_at')
-            ->limit(5)
+            ->limit(6)
             ->get();
 
         $jsonLd = [
@@ -64,6 +62,9 @@ class HomeController extends Controller
             'id' => $t->id,
             'title' => $t->title,
             'url' => LocaleUrl::for(app()->getLocale(), '/'.$t->post->type->slug.'/'.$t->slug),
+            'excerpt' => $this->excerptFromBody($t->body),
+            'published_at' => $t->published_at?->toAtomString(),
+            'featured' => null,
         ])->values()->all();
 
         $localeLinks = PublicLocaleLinks::home();
@@ -88,6 +89,47 @@ class HomeController extends Controller
             ContentType::query()->where('slug', 'panggilan-sidang')->first(),
             $langId,
         );
+        $agenda = $this->sectionPosts(
+            ContentType::query()->where('slug', 'agenda')->first(),
+            $langId,
+        );
+
+        $decodedHours = json_decode($site->service_hours_json, true);
+        $serviceHours = is_array($decodedHours) && $decodedHours !== []
+            ? collect($decodedHours)
+                ->map(function (mixed $row): array {
+                    $row = is_array($row) ? $row : [];
+                    $hours = (string) ($row['hours'] ?? '');
+                    $closed = strcasecmp($hours, 'Tutup') === 0;
+
+                    return [
+                        'label' => (string) ($row['label'] ?? ''),
+                        'hours' => $hours,
+                        'note' => isset($row['note']) ? (string) $row['note'] : null,
+                        'closed' => $closed,
+                    ];
+                })
+                ->values()
+                ->all()
+            : [
+                [
+                    'label' => 'Senin – Kamis',
+                    'hours' => '08.00 – 16.30',
+                    'note' => 'Istirahat 12.00–13.00',
+                    'closed' => false,
+                ],
+                [
+                    'label' => 'Jumat',
+                    'hours' => '08.00 – 16.30',
+                    'note' => 'Istirahat 11.30–13.00',
+                    'closed' => false,
+                ],
+                [
+                    'label' => 'Sabtu – Minggu',
+                    'hours' => 'Tutup',
+                    'closed' => true,
+                ],
+            ];
 
         return Inertia::render('public/home', array_merge(
             PublicLayoutProps::base($localeLinks),
@@ -143,6 +185,21 @@ class HomeController extends Controller
                     ->all(),
                 'announcements' => $announcements,
                 'panggilanSidang' => $panggilanSidang,
+                'agenda' => $agenda,
+                'documents' => config('homepage.documents', []),
+                'liveInfo' => config('homepage.live_info', []),
+                'serviceHours' => $serviceHours,
+                'serviceHoursNote' => $site->service_hours_note,
+                'survey' => [
+                    'skm' => $site->survey_skm,
+                    'spak' => $site->survey_spak,
+                    'spkp' => $site->survey_spkp,
+                    'respondents' => $site->survey_respondents,
+                    'period' => $site->survey_period,
+                    'url' => $site->survey_url,
+                ],
+                'direktoriPutusanUrl' => $site->direktori_putusan_url
+                    ?? config('homepage.direktori_putusan_url'),
                 'seo' => SeoProps::for(
                     title: 'Beranda',
                     description: null,
@@ -157,7 +214,7 @@ class HomeController extends Controller
     /**
      * Mengambil post terbit untuk section yang ContentType-nya tersedia.
      *
-     * @return array<int, array{id: int, title: string, url: string, published_at: ?string}>
+     * @return array<int, array{id: int, title: string, url: string, published_at: ?string, excerpt: ?string}>
      */
     private function sectionPosts(?ContentType $contentType, int $languageId): array
     {
@@ -171,15 +228,38 @@ class HomeController extends Controller
             ->whereHas('post', fn ($query) => $query->where('type_id', $contentType->id))
             ->published()
             ->orderByDesc('published_at')
-            ->limit(5)
+            ->limit(8)
             ->get()
             ->map(fn (PostTranslation $translation) => [
                 'id' => $translation->id,
                 'title' => $translation->title,
                 'url' => LocaleUrl::for(app()->getLocale(), '/'.$contentType->slug.'/'.$translation->slug),
                 'published_at' => $translation->published_at?->toAtomString(),
+                'excerpt' => $this->excerptFromBody($translation->body),
             ])
             ->values()
             ->all();
+    }
+
+    /**
+     * Cuplikan teks dari body HTML untuk kartu berita.
+     */
+    private function excerptFromBody(?string $body, int $limit = 160): ?string
+    {
+        if ($body === null || trim($body) === '') {
+            return null;
+        }
+
+        $plain = trim(preg_replace('/\s+/u', ' ', strip_tags($body)) ?? '');
+
+        if ($plain === '') {
+            return null;
+        }
+
+        if (mb_strlen($plain) <= $limit) {
+            return $plain;
+        }
+
+        return rtrim(mb_substr($plain, 0, $limit - 1)).'…';
     }
 }

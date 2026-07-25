@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Models\Award;
+use App\Models\ContentType;
 use App\Models\Innovation;
 use App\Models\IntegrityZone;
 
@@ -12,6 +13,7 @@ test('database seeder creates the required homepage content records', function (
     $this->assertDatabaseCount('awards', 4);
     $this->assertDatabaseCount('integrity_zones', 6);
     $this->assertDatabaseCount('innovations', 6);
+    expect(ContentType::query()->where('slug', 'agenda')->exists())->toBeTrue();
 });
 
 test('homepage content factories create valid records', function () {

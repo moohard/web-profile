@@ -49,6 +49,27 @@ class SiteSettings extends Settings
 
     public int $stats_kunjungan = 0;
 
+    public ?string $announcement_ticker = null;
+
+    /** JSON string: list of {label, hours, note?} */
+    public string $service_hours_json = '[]';
+
+    public ?string $service_hours_note = null;
+
+    public float $survey_skm = 0;
+
+    public float $survey_spak = 0;
+
+    public float $survey_spkp = 0;
+
+    public int $survey_respondents = 0;
+
+    public ?string $survey_period = null;
+
+    public ?string $survey_url = null;
+
+    public ?string $direktori_putusan_url = null;
+
     public static function group(): string
     {
         return 'site';

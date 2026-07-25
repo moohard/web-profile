@@ -22,10 +22,10 @@ export function LocaleSwitcher({
                         key={localeLink.code}
                         href={localeLink.url}
                         aria-current={localeLink.isCurrent ? 'true' : undefined}
-                        className={`rounded px-2 py-1 text-sm ${
+                        className={`inline-flex min-h-9 items-center rounded-md px-2.5 py-1 text-sm transition-colors ${
                             localeLink.isCurrent
-                                ? 'bg-blue-100 font-semibold'
-                                : 'hover:bg-gray-100'
+                                ? 'bg-primary/15 font-semibold text-primary'
+                                : 'hover:bg-muted'
                         }`}
                     >
                         {localeLink.name}

@@ -60,6 +60,32 @@ function validSiteSettingsPayload(array $overrides = []): array
         'stats_perkara_putus' => 98,
         'stats_sidang_hari_ini' => 12,
         'stats_kunjungan' => 2500,
+        'announcement_ticker' => 'Hindari praktik percaloan. Gunakan e-Court.',
+        'service_hours' => [
+            [
+                'label' => 'Senin – Kamis',
+                'hours' => '08.00 – 16.30',
+                'note' => 'Istirahat 12.00–13.00',
+            ],
+            [
+                'label' => 'Jumat',
+                'hours' => '08.00 – 16.30',
+                'note' => null,
+            ],
+            [
+                'label' => 'Sabtu – Minggu',
+                'hours' => 'Tutup',
+                'note' => null,
+            ],
+        ],
+        'service_hours_note' => 'Libur nasional tutup.',
+        'survey_skm' => 3.45,
+        'survey_spak' => 88.5,
+        'survey_spkp' => 90.1,
+        'survey_respondents' => 120,
+        'survey_period' => 'Triwulan II 2026',
+        'survey_url' => 'https://survei.badilag.net/contoh',
+        'direktori_putusan_url' => 'https://putusan3.mahkamahagung.go.id/pengadilan/profil/pengadilan/pa-penajam.html',
     ], $overrides);
 }
 
@@ -72,6 +98,10 @@ it('admin dapat melihat dan memperbarui pengaturan situs', function () {
             ->has('site')
             ->has('site.hero_enabled')
             ->has('site.stats_perkara_masuk')
+            ->has('site.announcement_ticker')
+            ->has('site.service_hours')
+            ->has('site.survey_skm')
+            ->has('site.direktori_putusan_url')
             ->has('seo')
             ->has('whatsapp')
             ->has('languages', 2)
@@ -105,10 +135,30 @@ it('admin dapat melihat dan memperbarui pengaturan situs', function () {
         ->and(app(SiteSettings::class)->stats_perkara_putus)->toBe(98)
         ->and(app(SiteSettings::class)->stats_sidang_hari_ini)->toBe(12)
         ->and(app(SiteSettings::class)->stats_kunjungan)->toBe(2500)
+        ->and(app(SiteSettings::class)->announcement_ticker)->toBe('Hindari praktik percaloan. Gunakan e-Court.')
+        ->and(app(SiteSettings::class)->service_hours_note)->toBe('Libur nasional tutup.')
+        ->and(app(SiteSettings::class)->survey_skm)->toBe(3.45)
+        ->and(app(SiteSettings::class)->survey_spak)->toBe(88.5)
+        ->and(app(SiteSettings::class)->survey_spkp)->toBe(90.1)
+        ->and(app(SiteSettings::class)->survey_respondents)->toBe(120)
+        ->and(app(SiteSettings::class)->survey_period)->toBe('Triwulan II 2026')
+        ->and(app(SiteSettings::class)->survey_url)->toBe('https://survei.badilag.net/contoh')
+        ->and(app(SiteSettings::class)->direktori_putusan_url)->toContain('pa-penajam')
+        ->and(json_decode(app(SiteSettings::class)->service_hours_json, true))->toHaveCount(3)
         ->and(SettingTranslation::query()
             ->where('key', 'site.footer_text')
             ->where('language_id', Language::idFor('id'))
             ->value('value'))->toBe('Footer Indonesia');
+});
+
+it('menolak URL survei non-HTTPS', function () {
+    $this->actingAs(siteSettingsAdmin())
+        ->from('/admin/settings')
+        ->put('/admin/settings', validSiteSettingsPayload([
+            'survey_url' => 'http://insecure.example/survei',
+        ]))
+        ->assertRedirect('/admin/settings')
+        ->assertSessionHasErrors('survey_url');
 });
 
 it('menolak tautan CTA hero dengan skema javascript', function () {

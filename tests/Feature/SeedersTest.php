@@ -18,8 +18,9 @@ it('seed menghasilkan data lengkap', function () {
     Language::flushCache();
     expect(Language::count())->toBe(2)
         ->and(Language::where('code', 'id')->value('is_default'))->toBeTrue()
-        ->and(ContentType::count())->toBe(4)
+        ->and(ContentType::count())->toBe(5)
         ->and(ContentType::where('slug', 'berita')->exists())->toBeTrue()
+        ->and(ContentType::where('slug', 'agenda')->exists())->toBeTrue()
         ->and(RatingCriterion::count())->toBe(5)
         ->and(Role::where('name', UserRole::Admin->value)->exists())->toBeTrue()
         ->and(Role::where('name', UserRole::Editor->value)->exists())->toBeTrue()

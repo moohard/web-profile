@@ -3,8 +3,11 @@ import {
     Calendar,
     FileCheck,
     FileText,
+    Gavel,
+    HandHelping,
     MessageSquareWarning,
     Scale,
+    Users,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
@@ -18,23 +21,12 @@ export interface QuickAccessItem {
     cta: string;
     className?: string;
     accent: 'green' | 'gold' | 'orange';
+    tier: 'primary' | 'secondary';
 }
 
 export const QUICK_ACCESS_ITEMS: QuickAccessItem[] = [
     {
-        label: 'Jadwal Sidang',
-        description:
-            'Lihat jadwal dan informasi persidangan Pengadilan Agama Penajam secara berkala dan akurat.',
-        href: 'https://sipp.pa-penajam.go.id/list_jadwal_sidang',
-        icon: 'Calendar',
-        IconComponent: Calendar,
-        external: true,
-        cta: 'Lihat Jadwal',
-        className: 'lg:col-span-2 col-span-3',
-        accent: 'green',
-    },
-    {
-        label: 'Info Perkara',
+        label: 'Cek Perkara',
         description:
             'Cek riwayat, tahapan, dan status perkara Anda secara daring melalui SIPP.',
         href: 'https://sipp.pa-penajam.go.id',
@@ -42,8 +34,8 @@ export const QUICK_ACCESS_ITEMS: QuickAccessItem[] = [
         IconComponent: FileText,
         external: true,
         cta: 'Cek Perkara',
-        className: 'lg:col-span-1 col-span-3',
-        accent: 'gold',
+        accent: 'green',
+        tier: 'primary',
     },
     {
         label: 'E-Court',
@@ -54,43 +46,100 @@ export const QUICK_ACCESS_ITEMS: QuickAccessItem[] = [
         IconComponent: Scale,
         external: true,
         cta: 'Akses E-Court',
-        className: 'lg:col-span-1 col-span-3',
-        accent: 'orange',
-    },
-    {
-        label: 'Pengaduan',
-        description:
-            'Sampaikan pengaduan atau aspirasi pelayanan melalui saluran resmi SIWAS MA RI.',
-        href: 'https://siwas.mahkamahagung.go.id',
-        icon: 'MessageSquareWarning',
-        IconComponent: MessageSquareWarning,
-        external: true,
-        cta: 'Kirim Pengaduan',
-        className: 'lg:col-span-2 col-span-3',
-        accent: 'green',
+        accent: 'gold',
+        tier: 'primary',
     },
     {
         label: 'Biaya Perkara',
         description:
-            'Hitung estimasi panjar biaya perkara sesuai dengan radius domisili pemohon.',
+            'Hitung estimasi panjar biaya perkara sesuai radius domisili pemohon.',
         href: '/biaya-perkara',
         icon: 'Calculator',
         IconComponent: Calculator,
         external: false,
         cta: 'Hitung Biaya',
-        className: 'lg:col-span-2 col-span-3',
-        accent: 'gold',
+        accent: 'orange',
+        tier: 'primary',
+    },
+    {
+        label: 'Pengaduan',
+        description:
+            'Sampaikan pengaduan atau aspirasi pelayanan melalui SIWAS MA RI.',
+        href: 'https://siwas.mahkamahagung.go.id',
+        icon: 'MessageSquareWarning',
+        IconComponent: MessageSquareWarning,
+        external: true,
+        cta: 'Kirim Pengaduan',
+        accent: 'green',
+        tier: 'primary',
+    },
+    {
+        label: 'Jadwal Sidang',
+        description: 'Lihat jadwal dan informasi persidangan secara berkala.',
+        href: 'https://sipp.pa-penajam.go.id/list_jadwal_sidang',
+        icon: 'Calendar',
+        IconComponent: Calendar,
+        external: true,
+        cta: 'Lihat Jadwal',
+        accent: 'green',
+        tier: 'secondary',
     },
     {
         label: 'Validasi Akta Cerai',
         description:
-            'Verifikasi keabsahan dan keaslian dokumen akta cerai yang diterbitkan.',
+            'Verifikasi keabsahan dokumen akta cerai yang diterbitkan.',
         href: '/validasi-akta-cerai',
         icon: 'FileCheck',
         IconComponent: FileCheck,
         external: false,
-        cta: 'Validasi Dokumen',
-        className: 'lg:col-span-1 col-span-3',
+        cta: 'Validasi',
+        accent: 'gold',
+        tier: 'secondary',
+    },
+    {
+        label: 'Prodeo',
+        description: 'Informasi syarat berperkara tanpa biaya (prodeo).',
+        href: '/prodeo',
+        icon: 'HandHelping',
+        IconComponent: HandHelping,
+        external: false,
+        cta: 'Lihat Syarat',
         accent: 'orange',
+        tier: 'secondary',
+    },
+    {
+        label: 'Gugatan Mandiri',
+        description:
+            'Buat gugatan atau permohonan secara mandiri secara daring.',
+        href: 'https://gugatanmandiri.badilag.net/',
+        icon: 'Gavel',
+        IconComponent: Gavel,
+        external: true,
+        cta: 'Buat Gugatan',
+        accent: 'green',
+        tier: 'secondary',
+    },
+    {
+        label: 'PTSP',
+        description: 'Pelayanan Terpadu Satu Pintu dan informasi petugas.',
+        href: '/ptsp',
+        icon: 'Users',
+        IconComponent: Users,
+        external: false,
+        cta: 'Info PTSP',
+        accent: 'gold',
+        tier: 'secondary',
     },
 ];
+
+export function getPrimaryQuickAccess(
+    items: QuickAccessItem[] = QUICK_ACCESS_ITEMS,
+): QuickAccessItem[] {
+    return items.filter((item) => item.tier === 'primary').slice(0, 4);
+}
+
+export function getSecondaryQuickAccess(
+    items: QuickAccessItem[] = QUICK_ACCESS_ITEMS,
+): QuickAccessItem[] {
+    return items.filter((item) => item.tier === 'secondary');
+}

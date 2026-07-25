@@ -1,8 +1,10 @@
-import { Link, usePage } from '@inertiajs/react';
+import { usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
-import { LocaleSwitcher } from '@/components/locale-switcher';
+import { AnnouncementTicker } from '@/components/public/announcement-ticker';
 import { Hero } from '@/components/public/hero';
-import { RatingSummary } from '@/components/public/rating-summary';
+import { SiteFooter } from '@/components/public/site-footer';
+import { SiteHeader } from '@/components/public/site-header';
+import { TopBar } from '@/components/public/top-bar';
 import { WhatsappFloat } from '@/components/public/whatsapp-float';
 import { WidgetRenderer } from '@/components/public/widget-renderer';
 import type { WidgetItem } from '@/components/public/widget-renderer';
@@ -15,43 +17,6 @@ export type PublicMenuItem = {
     url?: string;
     children?: PublicMenuItem[];
 };
-
-/** Render item menu secara rekursif (mendukung sub-menu hierarkis). */
-function MenuNodes({
-    items,
-    currentPath,
-}: {
-    items: PublicMenuItem[];
-    currentPath: string;
-}) {
-    return (
-        <>
-            {items.map((item, i) => {
-                const isActive =
-                    item.url !== undefined && item.url === currentPath;
-
-                return (
-                    <li key={i}>
-                        <a
-                            href={item.url ?? '#'}
-                            aria-current={isActive ? 'page' : undefined}
-                        >
-                            {item.label}
-                        </a>
-                        {item.children && item.children.length > 0 && (
-                            <ul className="ml-4">
-                                <MenuNodes
-                                    items={item.children}
-                                    currentPath={currentPath}
-                                />
-                            </ul>
-                        )}
-                    </li>
-                );
-            })}
-        </>
-    );
-}
 
 export type PublicRegion = {
     hero?: {
@@ -87,6 +52,11 @@ export type PublicLayoutSharedProps = PublicLayoutBaseProps & {
     headerMenu?: PublicMenuItem[];
     footerMenu?: PublicMenuItem[];
     region?: PublicRegion;
+    siteName?: string;
+    logoPath?: string | null;
+    announcementTicker?: string | null;
+    ecourtUrl?: string;
+    relatedLinks?: { label: string; url: string }[];
 };
 
 type PublicLayoutProps = PublicLayoutSharedProps & {
@@ -100,18 +70,18 @@ type PublicLayoutProps = PublicLayoutSharedProps & {
     ogType?: string;
     jsonLd?: Record<string, unknown> | Record<string, unknown>[];
     children: ReactNode;
+    /** Konten homepage full-bleed (tanpa max-width wrapper). */
+    fullBleed?: boolean;
 };
 
 /**
- * Shell layout publik: header, hero opsional, main+sidebar, footer + widget slots.
- * Meta SEO via MetaHead; structured data via JsonLd.
+ * Shell layout publik: TopBar, ticker, header sticky, hero, main, footer.
  */
 export default function PublicLayout(props: PublicLayoutProps) {
-    const { region, children, jsonLd } = props;
+    const { region, children, jsonLd, fullBleed = false } = props;
     const { url } = usePage();
-
-    // URL menu sudah locale-prefixed → bandingkan dengan path aktif penuh (tanpa query).
     const currentPath = url.split('?')[0];
+    const siteName = props.siteName ?? 'Pengadilan Agama Penajam';
 
     return (
         <>
@@ -132,28 +102,28 @@ export default function PublicLayout(props: PublicLayoutProps) {
 
             <a
                 href="#main-content"
-                className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:bg-white focus:px-4 focus:py-2"
+                className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-background focus:px-4 focus:py-2 focus:shadow"
             >
                 Lewati ke konten utama
             </a>
 
-            <header className="border-b">
-                <nav
-                    aria-label="Navigasi utama"
-                    className="mx-auto flex max-w-6xl items-center justify-between p-4"
-                >
-                    <Link href={props.homeUrl} className="font-bold">
-                        Papenajam
-                    </Link>
-                    <ul className="flex gap-4">
-                        <MenuNodes
-                            items={props.headerMenu ?? []}
-                            currentPath={currentPath}
-                        />
-                    </ul>
-                    <LocaleSwitcher localeLinks={props.localeLinks} />
-                </nav>
-            </header>
+            <TopBar
+                phone={props.footer.phone}
+                email={props.footer.email}
+                address={props.footer.address}
+            />
+
+            <AnnouncementTicker text={props.announcementTicker} />
+
+            <SiteHeader
+                homeUrl={props.homeUrl}
+                siteName={siteName}
+                logoPath={props.logoPath}
+                headerMenu={props.headerMenu}
+                localeLinks={props.localeLinks}
+                currentPath={currentPath}
+                ecourtUrl={props.ecourtUrl}
+            />
 
             {region?.hero?.enabled && (
                 <Hero
@@ -164,9 +134,7 @@ export default function PublicLayout(props: PublicLayoutProps) {
                 />
             )}
 
-            <div
-                className={`mx-auto max-w-6xl gap-6 p-4 ${region?.sidebar?.enabled ? 'md:grid md:grid-cols-[1fr_300px]' : ''}`}
-            >
+            {fullBleed ? (
                 <main id="main-content">
                     {(region?.widgets?.beforeContent ?? []).map((w, i) => (
                         <WidgetRenderer key={`bc-${i}`} widget={w} />
@@ -176,64 +144,39 @@ export default function PublicLayout(props: PublicLayoutProps) {
                         <WidgetRenderer key={`ac-${i}`} widget={w} />
                     ))}
                 </main>
-
-                {region?.sidebar?.enabled && (
-                    <aside aria-label="Sidebar" className="space-y-4">
-                        {(region?.widgets?.sidebar ?? []).map((w, i) => (
-                            <WidgetRenderer key={`sb-${i}`} widget={w} />
+            ) : (
+                <div
+                    className={`mx-auto max-w-7xl gap-6 px-4 py-8 sm:px-6 lg:px-8 ${region?.sidebar?.enabled ? 'md:grid md:grid-cols-[1fr_300px]' : ''}`}
+                >
+                    <main id="main-content">
+                        {(region?.widgets?.beforeContent ?? []).map((w, i) => (
+                            <WidgetRenderer key={`bc-${i}`} widget={w} />
                         ))}
-                    </aside>
-                )}
-            </div>
+                        {children}
+                        {(region?.widgets?.afterContent ?? []).map((w, i) => (
+                            <WidgetRenderer key={`ac-${i}`} widget={w} />
+                        ))}
+                    </main>
 
-            <footer className="border-t bg-muted/50">
-                <div className="mx-auto max-w-6xl p-4">
-                    <div className="space-y-2 text-sm text-muted-foreground">
-                        {props.footer.text && <p>{props.footer.text}</p>}
-                        {props.footer.address && <p>{props.footer.address}</p>}
-                        {(props.footer.phone || props.footer.email) && (
-                            <p>
-                                {props.footer.phone}
-                                {props.footer.phone &&
-                                    props.footer.email &&
-                                    ' · '}
-                                {props.footer.email}
-                            </p>
-                        )}
-                        {Object.entries(props.footer.social_links).length >
-                            0 && (
-                            <ul
-                                className="flex flex-wrap gap-4"
-                                aria-label="Media sosial"
-                            >
-                                {Object.entries(props.footer.social_links).map(
-                                    ([name, url]) => (
-                                        <li key={name}>
-                                            <a
-                                                href={url}
-                                                target="_blank"
-                                                rel="noreferrer"
-                                            >
-                                                {name}
-                                            </a>
-                                        </li>
-                                    ),
-                                )}
-                            </ul>
-                        )}
-                    </div>
-                    <RatingSummary {...props.rating} />
-                    <ul className="flex flex-wrap gap-4">
-                        <MenuNodes
-                            items={props.footerMenu ?? []}
-                            currentPath={currentPath}
-                        />
-                    </ul>
-                    {(region?.widgets?.footer ?? []).map((w, i) => (
-                        <WidgetRenderer key={`ft-${i}`} widget={w} />
-                    ))}
+                    {region?.sidebar?.enabled && (
+                        <aside aria-label="Sidebar" className="space-y-4">
+                            {(region?.widgets?.sidebar ?? []).map((w, i) => (
+                                <WidgetRenderer key={`sb-${i}`} widget={w} />
+                            ))}
+                        </aside>
+                    )}
                 </div>
-            </footer>
+            )}
+
+            <SiteFooter
+                footer={props.footer}
+                footerMenu={props.footerMenu}
+                relatedLinks={props.relatedLinks}
+                rating={props.rating}
+                widgets={region?.widgets?.footer}
+                siteName={siteName}
+                currentPath={currentPath}
+            />
 
             <WhatsappFloat />
         </>

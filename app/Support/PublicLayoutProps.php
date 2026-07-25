@@ -69,6 +69,11 @@ class PublicLayoutProps
                 'homeUrl' => LocaleUrl::for(app()->getLocale(), '/'),
                 'headerMenu' => $headerMenu,
                 'footerMenu' => $footerMenu,
+                'siteName' => $site->site_name,
+                'logoPath' => $site->logo_path,
+                'announcementTicker' => $site->announcement_ticker,
+                'ecourtUrl' => (string) config('homepage.ecourt_url'),
+                'relatedLinks' => config('homepage.related_links', []),
                 'whatsapp' => [
                     'number' => $whatsapp->number,
                     'enabled' => $whatsapp->enabled,

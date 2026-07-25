@@ -177,14 +177,14 @@ it('beranda mengirim props section dengan data yang terurut', function () {
             ->has('latestPosts')
             ->has('announcements', 1)
             ->has('announcements.0', fn (Assert $page) => $page
-                ->hasAll(['id', 'title', 'url', 'published_at'])
+                ->hasAll(['id', 'title', 'url', 'published_at', 'excerpt'])
             )
             ->where('announcements.0.id', $announcement->translations->first()->id)
             ->where('announcements.0.title', 'Pengumuman Pengadilan')
             ->where('announcements.0.url', '/pengumuman/pengumuman-pengadilan')
             ->has('panggilanSidang', 1)
             ->has('panggilanSidang.0', fn (Assert $page) => $page
-                ->hasAll(['id', 'title', 'url', 'published_at'])
+                ->hasAll(['id', 'title', 'url', 'published_at', 'excerpt'])
             )
             ->where('panggilanSidang.0.id', $summons->translations->first()->id)
             ->where('panggilanSidang.0.title', 'Panggilan Sidang')
