@@ -6,6 +6,8 @@ import { cn } from '@/lib/utils';
 export type BreadcrumbTrailProps = {
     menu?: PublicMenuItem[];
     title: string;
+    /** Induk eksplisit (mis. jenis konten untuk detail berita). */
+    parent?: { label: string; url: string };
     homeUrl?: string;
     className?: string;
 };
@@ -28,8 +30,13 @@ function trailFromMenu(
     for (const parent of menu) {
         for (const child of parent.children ?? []) {
             if (internalPath(child.url) === currentPath) {
+                const parentUrl =
+                    internalPath(parent.url) === currentPath
+                        ? undefined
+                        : parent.url;
+
                 return [
-                    { label: parent.label, url: parent.url },
+                    { label: parent.label, url: parentUrl },
                     { label: child.label },
                 ];
             }
@@ -51,6 +58,7 @@ function trailFromMenu(
 export function BreadcrumbTrail({
     menu = [],
     title,
+    parent,
     homeUrl = '/',
     className,
 }: BreadcrumbTrailProps) {
@@ -61,11 +69,12 @@ export function BreadcrumbTrail({
         return null;
     }
 
-    const trail = trailFromMenu(menu, currentPath) ?? [{ label: title }];
-
-    if (!trail.some((crumb) => crumb.label === title)) {
-        trail.push({ label: title });
-    }
+    // Bila path cocok dengan menu, label menu dipakai apa adanya (tanpa
+    // menambah judul lagi agar tidak muncul remah ganda).
+    const trail = trailFromMenu(menu, currentPath) ?? [
+        ...(parent ? [parent] : []),
+        { label: title },
+    ];
 
     const jsonLd = {
         '@context': 'https://schema.org',

@@ -61,6 +61,10 @@ export default function PostShow(props: PostShowProps) {
                 <BreadcrumbTrail
                     menu={layoutProps.headerMenu}
                     title={post.title}
+                    parent={{
+                        label: contentType.name,
+                        url: `/${contentType.slug}`,
+                    }}
                     homeUrl={layoutProps.homeUrl}
                 />
                 <header>

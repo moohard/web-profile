@@ -21,6 +21,14 @@ Laravel 13 + Inertia 3 + React 19 + TypeScript + Tailwind v4 + Vite, spatie (set
 5. Hijau/gold/orange hanya jadi aksen tipis; tidak ada blok warna dominan.
 6. Berita = 3 kartu setara, tanpa sorotan; agenda pakai tabel.
 
+## Yang sudah dikerjakan (2026-06-26, sesi 3e) — Peta situs, SEO schema, cetak
+- **Halaman /peta-situs** (`SitemapPageController` + `pages/public/sitemap.tsx`): kartu per grup menu + Kanal Berita + Akses Cepat + Semua Halaman; tautan juga ada di baris bawah footer.
+- **JSON-LD BreadcrumbList** otomatis dari komponen breadcrumb (semua halaman dalam), dan **JSON-LD FAQPage** (`Support\Seo\FaqSchema`) untuk halaman yang punya ≥2 heading berbentuk pertanyaan.
+- **Tombol Bagikan & Cetak** (`page-actions.tsx`) di halaman layanan/profil dan detail berita — Web Share API dengan fallback salin tautan.
+- **Gaya cetak** (`@media print` di app.css): header/topbar/ticker/footer/daftar isi/tombol disembunyikan, URL tautan eksternal dicetak.
+- Konten halaman seeder kini memuat 2 FAQ (biaya & bantuan) agar schema FAQ valid.
+- Test iteration 7: semua kriteria utama lulus; temuan minor breadcrumb JSON-LD (duplikasi di /posbakum, induk hilang di detail berita, item URL menunjuk dirinya sendiri) sudah diperbaiki & diverifikasi ulang.
+
 ## Yang sudah dikerjakan (2026-06-26, sesi 3d) — Orientasi pengunjung
 - **Breadcrumb otomatis** (`components/public/breadcrumb-trail.tsx`): jejak Beranda → Menu induk → Judul, dibangun dari struktur menu header; dipakai di halaman statis, arsip berita, detail berita, dan halaman pencarian (tidak tampil di beranda).
 - **Daftar isi otomatis** (`components/public/table-of-contents.tsx`): mengumpulkan h2/h3 konten, memberi id slug, sticky di kolom kanan halaman statis, dengan scroll-spy IntersectionObserver; tidak tampil bila heading < 2.
