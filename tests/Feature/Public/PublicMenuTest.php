@@ -19,6 +19,10 @@ beforeEach(function () {
 
 it('resolve header menu untuk semua link_type + hierarki anak', function () {
     $langId = $this->langId;
+    // PublicNavigationSeeder (dipanggil DatabaseSeeder di beforeEach) sudah membuat
+    // menu Header default. Bersihkan agar test ini menguji struktur menu sendiri
+    // secara terisolasi, tanpa data seeder ikut bercampur di assertion headerMenu.
+    Menu::query()->where('location', 'Header')->delete();
     $menu = Menu::create(['name' => 'Utama', 'location' => 'Header']);
     $type = ContentType::where('slug', 'berita')->firstOrFail();
     $post = Post::firstOrFail(); // demo post: selamat-datang (id)

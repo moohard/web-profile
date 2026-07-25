@@ -107,6 +107,10 @@ it('menu publik melewati item yang menargetkan Page di Trash', function (): void
         'slug' => 'menu-page-trash',
         'status' => PostStatus::Published->value,
     ]);
+    // PublicNavigationSeeder (dipanggil DatabaseSeeder di beforeEach) sudah membuat
+    // menu Header default. Bersihkan agar menu factory di bawah jadi satu-satunya
+    // menu Header dan assertion headerMenu.0.url akurat.
+    Menu::query()->where('location', 'Header')->delete();
     $menu = Menu::factory()->create();
     $item = MenuItem::factory()->for($menu)->create([
         'link_type' => LinkType::Page,

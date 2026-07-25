@@ -61,6 +61,9 @@ test('admin dapat membuat, memperbarui, dan menghapus menu', function () {
 test('admin menyimpan item Page bersarang dua tingkat, mengurutkan ulang, dan memperbarui prop publik', function () {
     $admin = menuAdmin();
     $languageId = Language::idFor('id');
+    // PublicNavigationSeeder (dipanggil DatabaseSeeder di beforeEach) sudah membuat
+    // menu Header default. Bersihkan agar test ini menguji struktur menu sendiri.
+    Menu::query()->where('location', 'Header')->delete();
     $menu = Menu::factory()->create(['location' => 'Header']);
     $page = Page::factory()->create();
     PageTranslation::factory()->create([
