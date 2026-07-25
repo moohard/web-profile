@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# post-merge — dipanggil git setelah `git pull` (merge berhasil).
+# Memicu bin/dev-sync untuk sync dependencies/migrations/assets otomatis.
+#
+# Catatan: git pull yang fast-forward TIDAK memanggil post-merge, tapi
+# post-merge hanya jalan pada merge commit. Untuk ff-only, sync tetap
+# terpicu karena dev-sync sendiri mendeteksi perubahan via HEAD@{1}.
+
+# Lewati kalau sedang re-entrant (dev-sync sedang pull di dalamnya)
+if [[ -n "${DEV_SYNC_RUNNING:-}" ]]; then
+    exit 0
+fi
+
+HOOK_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+exec "$HOOK_DIR/bin/dev-sync" --no-pull
