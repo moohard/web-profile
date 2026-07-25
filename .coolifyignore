@@ -1,0 +1,69 @@
+# File ini menentukan apa yang TIDAK dikirim dari repo ke builder Coolify.
+# Mirip .dockerignore. Mengurangi build context & mencegah kebocoran secret lokal.
+
+# ---------- Dependency (akan di-install ulang oleh builder) ----------
+node_modules
+vendor
+
+# ---------- Build artifacts lokal (akan di-build di builder) ----------
+public/build
+public/hot
+public/storage
+bootstrap/ssr
+bootstrap/cache/*.php
+resources/js/actions
+resources/js/routes
+resources/js/wayfinder
+
+# ---------- File environment lokal (jangan pernah commit!) ----------
+.env
+.env.backup
+.env.local
+.env.production
+.env.*.local
+auth.json
+
+# ---------- Testing & cache ----------
+.phpunit.cache
+.phpunit.result.cache
+tests/*
+phpunit.xml
+
+# ---------- Storage runtime (seharusnya tidak ada di git, just in case) ----------
+storage/*.key
+storage/framework/cache/data/*
+storage/framework/sessions/*
+storage/framework/views/*
+storage/logs/*
+storage/pail
+
+# ---------- IDE & OS ----------
+.vscode
+.idea
+.zed
+.fleet
+.nova
+.DS_Store
+
+# ---------- Tools agent / dev assistant (tidak perlu di deploy) ----------
+.cursor
+.claude
+.codex
+.grok
+.kiro
+.omo
+.superpowers
+.agents
+.playwright-mcp
+
+# ---------- File dokumentasi & gambar referensi lokal (di root repo saja) ----------
+# Jangan exclude *.png global — aset di public/images/ WAJIB ikut.
+# Hanya file referensi di root yang di-skip:
+/current-*.png
+/ref-*.png
+/current-*.jpeg
+/ref-*.jpeg
+
+# ---------- File-file project lokal yang tidak relevan ----------
+.cursors/
+.github/skills

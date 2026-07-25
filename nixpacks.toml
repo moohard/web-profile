@@ -1,0 +1,86 @@
+# =============================================================================
+# Nixpacks configuration untuk Coolify — papenajam-web
+# Laravel 13 + Inertia v3 SSR + React 19 + PostgreSQL
+# =============================================================================
+# Dipakai Coolify saat "Build method" = Nixpacks (auto-detect).
+# File ini MEMAKAI Laravel preset bawaan Nixpacks, lalu menambahkan:
+#   - PHP 8.4 + ekstensi yang dibutuhkan (pdo_pgsql, gd, zip, dll)
+#   - Build SSR bundle (vite build --ssr)
+#   - Entrypoint custom yang menjalankan SSR + PHP-FPM + queue worker + scheduler
+# =============================================================================
+
+# ---------- 1. Pakai Laravel preset sebagai fondasi ----------
+[phases.laravel]
+dependsOn = ["setup"]
+
+# ---------- 2. Versi & paket sistem (Nix) ----------
+[phases.setup]
+nixPkgs = [
+    "php84",
+    "php84Extensions.pdo_pgsql",   # driver PostgreSQL utama
+    "php84Extensions.pgsql",
+    "php84Extensions.gd",          # media library conversions (spatie)
+    "php84Extensions.zip",         # export / backup
+    "php84Extensions.bcmath",
+    "php84Extensions.redis",       # kalau nanti pindah ke Redis cache/queue
+    "php84Extensions.mbstring",
+    "php84Extensions.xml",
+    "php84Extensions.curl",
+    "php84Extensions.intl",
+    "nodejs_22",                   # runtime untuk SSR bundle
+    "npm",
+]
+
+# Composer & optimisasi PHP saat build
+nixOverlays = [
+    "https://github.com/NixOS/nixpkgs/archive/refs/heads/nixpkgs-unstable.tar.gz"
+]
+
+# ---------- 3. Install dependensi PHP ----------
+[[phases.install.dependencies]]
+cmd = """
+if [ -f composer.lock ]; then
+    composer install --no-interaction --no-dev --optimize-autoloader --no-progress
+else
+    composer install --no-interaction --no-dev --optimize-autoloader --no-progress
+fi
+"""
+
+# ---------- 4. Install dependensi Node ----------
+[[phases.install.dependencies]]
+cmd = "npm ci --no-audit --no-fund || npm install --no-audit --no-fund"
+
+# ---------- 5. Build frontend (CSS+JS client + SSR bundle) ----------
+[phases.build]
+cmds = [
+    # Generate wayfinder (typed route helpers untuk React)
+    "php artisan wayfinder:generate --no-interaction || true",
+    # Build aset client + SSR. SSR diperlukan karena config/inertia.php ssr.enabled=true
+    "npm run build",
+    "npm run build:ssr",
+]
+# Don't invalidate cache ketika hanya config berubah
+cacheDirectories = ["vendor", "node_modules"]
+
+# ---------- 6. Optimisasi Laravel ----------
+[[phases.build.commands]]
+cmd = """
+php artisan config:cache && \
+php artisan route:cache && \
+php artisan view:cache && \
+php artisan event:cache || true
+"""
+
+# ---------- 7. Siapkan direktori runtime writable ----------
+[[phases.build.commands]]
+cmd = """
+mkdir -p storage/framework/{sessions,views,cache} \
+         storage/logs \
+         bootstrap/cache && \
+chmod -R u+rwx storage bootstrap/cache
+"""
+
+# ---------- 8. Start command: SSR + PHP + worker + scheduler ----------
+# Dipasang sebagai satu proses lewat supervisord-style loop di start.sh
+[start]
+cmd = "bash /app/start.sh"
