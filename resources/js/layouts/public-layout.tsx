@@ -1,4 +1,4 @@
-import { usePage } from '@inertiajs/react';
+import { Head, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { AnnouncementTicker } from '@/components/public/announcement-ticker';
 import { Hero } from '@/components/public/hero';
@@ -88,6 +88,14 @@ export default function PublicLayout(props: PublicLayoutProps) {
 
     return (
         <>
+            <Head>
+                <link
+                    rel="alternate"
+                    type="application/rss+xml"
+                    title="RSS Berita"
+                    href="/feed"
+                />
+            </Head>
             {props.title && (
                 <MetaHead
                     title={props.title}

@@ -1,2 +1,7 @@
 User-agent: *
-Disallow:
+Allow: /
+Disallow: /admin
+Disallow: /login
+Disallow: /pencarian
+
+Sitemap: https://admin-dashboard-1341.preview.emergentagent.com/sitemap.xml

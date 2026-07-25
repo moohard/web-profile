@@ -31,6 +31,12 @@ class GenerateSitemap extends Command
             $sitemap->add(Url::create($url)->setChangeFrequency(Url::CHANGE_FREQUENCY_DAILY));
         }
 
+        // Peta situs manual per locale
+        foreach ($activeLanguages as $language) {
+            $sitemap->add(Url::create(url(LocaleUrl::for($language->code, '/peta-situs')))
+                ->setChangeFrequency(Url::CHANGE_FREQUENCY_MONTHLY));
+        }
+
         // Posts: archive + single per type & locale
         $types = ContentType::query()->where('is_active', true)->get();
         foreach ($types as $type) {
@@ -69,8 +75,26 @@ class GenerateSitemap extends Command
             });
 
         $sitemap->writeToFile(public_path('sitemap.xml'));
+        $this->writeRobots();
         $this->info('Sitemap generated.');
 
         return self::SUCCESS;
+    }
+
+    /** robots.txt selalu menunjuk sitemap pada domain aktif. */
+    private function writeRobots(): void
+    {
+        $lines = [
+            'User-agent: *',
+            'Allow: /',
+            'Disallow: /admin',
+            'Disallow: /login',
+            'Disallow: /pencarian',
+            '',
+            'Sitemap: '.url('/sitemap.xml'),
+            '',
+        ];
+
+        file_put_contents(public_path('robots.txt'), implode(PHP_EOL, $lines));
     }
 }
