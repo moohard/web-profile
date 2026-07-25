@@ -128,6 +128,7 @@ export default function PublicLayout(props: PublicLayoutProps) {
             {region?.hero?.enabled && (
                 <Hero
                     {...region.hero}
+                    variant={fullBleed ? 'home' : 'page'}
                     socialLinks={
                         region.hero.socialLinks ?? props.footer?.social_links
                     }

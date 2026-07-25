@@ -1,12 +1,19 @@
 import {
     ArrowRight,
-    Award,
+    BadgeCheck,
+    Building2,
+    CalendarClock,
+    ChevronDown,
+    Clock,
+    ExternalLink,
     Facebook,
     Globe,
     Instagram,
+    Scale,
     Twitter,
     Youtube,
 } from 'lucide-react';
+import { motion, useReducedMotion } from 'motion/react';
 
 export type HeroProps = {
     enabled?: boolean;
@@ -17,35 +24,72 @@ export type HeroProps = {
     ctaText?: string;
     ctaLink?: string;
     socialLinks?: Record<string, string>;
+    /** 'home' = hero penuh dengan panel informasi, 'page' = pita ringkas. */
+    variant?: 'home' | 'page';
 };
 
-/**
- * Mendapatkan ikon sosial berdasarkan nama kunci.
- */
+const DEFAULT_HEADING = 'Pengadilan Agama Penajam';
+const DEFAULT_SUBHEADING =
+    'Melayani pencari keadilan dengan cepat, sederhana, dan berbiaya ringan — didukung layanan digital yang terbuka bagi publik.';
+
+const SIPP_URL = 'https://sipp.pa-penajam.go.id';
+const SIPP_SCHEDULE_URL = 'https://sipp.pa-penajam.go.id/list_jadwal_sidang';
+
 function getSocialIcon(key: string) {
     const name = key.toLowerCase();
 
     if (name === 'facebook') {
-        return <Facebook className="h-4 w-4 shrink-0" />;
+        return <Facebook className="size-4 shrink-0" />;
     }
 
     if (name === 'instagram') {
-        return <Instagram className="h-4 w-4 shrink-0" />;
+        return <Instagram className="size-4 shrink-0" />;
     }
 
     if (name === 'youtube') {
-        return <Youtube className="h-4 w-4 shrink-0" />;
+        return <Youtube className="size-4 shrink-0" />;
     }
 
     if (name === 'twitter' || name === 'x') {
-        return <Twitter className="h-4 w-4 shrink-0" />;
+        return <Twitter className="size-4 shrink-0" />;
     }
 
-    return <Globe className="h-4 w-4 shrink-0" />;
+    return <Globe className="size-4 shrink-0" />;
+}
+
+/** Status jam pelayanan sederhana berdasarkan waktu perangkat pengguna. */
+function serviceStatus() {
+    const now = new Date();
+    const day = now.getDay();
+    const minutes = now.getHours() * 60 + now.getMinutes();
+    const isWeekday = day >= 1 && day <= 5;
+    const open = isWeekday && minutes >= 480 && minutes <= 990;
+
+    return {
+        open,
+        label: open ? 'Pelayanan sedang buka' : 'Pelayanan sedang tutup',
+        detail: isWeekday
+            ? '08.00 – 16.30 WITA'
+            : 'Buka kembali Senin, 08.00 WITA',
+    };
+}
+
+/** Judul dengan kata terakhir disorot gold. */
+function SplitHeading({ text }: { text: string }) {
+    const words = text.trim().split(' ');
+    const last = words.pop();
+
+    return (
+        <>
+            {words.join(' ')}{' '}
+            <span className="underline-gold text-white">{last}</span>
+        </>
+    );
 }
 
 /**
- * Region hero publik dengan media (gambar/video/gradient), badge informatif, CTA, dan link sosial.
+ * Hero publik berlapis: latar hijau pekat + motif geometris, judul display,
+ * CTA, dan panel informasi layanan (khusus beranda).
  */
 export function Hero({
     mediaType = 'image',
@@ -55,14 +99,39 @@ export function Hero({
     ctaText,
     ctaLink,
     socialLinks,
+    variant = 'page',
 }: HeroProps) {
+    const reduce = useReducedMotion();
     const hasImage = Boolean(image && image.trim() !== '');
+    const isHome = variant === 'home';
+    const status = serviceStatus();
+    const title = heading?.trim() ? heading : DEFAULT_HEADING;
+    const subtitle = subheading?.trim() ? subheading : DEFAULT_SUBHEADING;
+
+    const rise = (delay: number) =>
+        reduce
+            ? {}
+            : {
+                  initial: { opacity: 0, y: 22 },
+                  animate: { opacity: 1, y: 0 },
+                  transition: {
+                      duration: 0.7,
+                      delay,
+                      ease: [0.22, 1, 0.36, 1] as const,
+                  },
+              };
 
     return (
         <section
             aria-label="Hero"
-            className="relative min-h-[380px] overflow-hidden bg-gradient-to-br from-primary via-[oklch(0.28_0.08_142)] to-[oklch(0.22_0.05_145)] text-primary-foreground md:min-h-[460px]"
+            data-testid="hero-section"
+            className={
+                isHome
+                    ? 'relative isolate overflow-hidden bg-[var(--brand-forest-ink)] pb-32 text-white md:pb-44'
+                    : 'relative isolate overflow-hidden bg-[var(--brand-forest-ink)] text-white'
+            }
         >
+            {/* Media */}
             {hasImage && mediaType === 'video' ? (
                 <video
                     src={image}
@@ -70,84 +139,243 @@ export function Hero({
                     playsInline
                     autoPlay
                     loop
-                    className="absolute inset-0 h-full w-full object-cover opacity-35 motion-reduce:animate-none"
+                    className="mask-fade-left absolute inset-y-0 right-0 -z-10 h-full w-full object-cover opacity-30 md:w-[62%]"
                 />
             ) : hasImage ? (
                 <img
                     src={image}
                     alt=""
-                    className="absolute inset-0 h-full w-full object-cover opacity-35"
                     loading="eager"
+                    className="mask-fade-left absolute inset-y-0 right-0 -z-10 h-full w-full object-cover opacity-30 md:w-[62%]"
                 />
             ) : null}
 
+            {/* Lapisan warna & ornamen */}
             <div
-                className="absolute inset-0 z-0 bg-gradient-to-r from-primary/95 via-primary/80 to-[oklch(0.25_0.06_142)]/70"
-                aria-hidden="true"
+                aria-hidden
+                className="absolute inset-0 -z-10 bg-[radial-gradient(120%_90%_at_8%_0%,var(--brand-forest)_0%,transparent_60%)]"
+            />
+            <div
+                aria-hidden
+                className="motif-geometric pointer-events-none absolute inset-0 -z-10 opacity-[0.06]"
+            />
+            <div
+                aria-hidden
+                className="pointer-events-none absolute -top-32 -left-24 -z-10 size-[28rem] rounded-full bg-[var(--color-accent-gold)]/12 blur-[100px]"
+            />
+            <div
+                aria-hidden
+                className="pointer-events-none absolute right-1/3 -bottom-40 -z-10 size-[26rem] rounded-full bg-[var(--color-accent-orange)]/10 blur-[110px]"
             />
 
             <div
-                className="pointer-events-none absolute -top-24 -left-24 h-96 w-96 rounded-full bg-[var(--color-accent-gold)]/15 blur-3xl motion-reduce:hidden"
-                aria-hidden="true"
-            />
-            <div
-                className="pointer-events-none absolute -right-16 -bottom-20 h-80 w-80 rounded-full bg-[var(--color-accent-orange)]/10 blur-3xl motion-reduce:hidden"
-                aria-hidden="true"
-            />
+                className={
+                    isHome
+                        ? 'mx-auto grid w-full max-w-7xl gap-12 px-5 pt-16 sm:px-8 md:pt-24 lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:gap-16 lg:px-10'
+                        : 'mx-auto w-full max-w-7xl px-5 py-12 sm:px-8 md:py-16 lg:px-10'
+                }
+            >
+                <div>
+                    <motion.div
+                        {...rise(0)}
+                        className="inline-flex items-center gap-2.5 rounded-full border border-[var(--color-accent-gold)]/35 bg-white/[0.06] px-4 py-1.5 text-[0.7rem] font-semibold tracking-[0.16em] text-[var(--color-accent-gold)] uppercase backdrop-blur-sm"
+                    >
+                        <BadgeCheck className="size-4 shrink-0" />
+                        Berpredikat Informatif
+                    </motion.div>
 
-            <div className="relative z-10 mx-auto max-w-7xl px-4 py-14 sm:px-6 md:py-20 lg:px-8">
-                <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-[var(--color-accent-gold)]/50 bg-[var(--color-accent-gold)]/20 px-3.5 py-1.5 text-xs font-semibold tracking-wide text-[var(--color-accent-gold)] backdrop-blur-xs">
-                    <Award className="h-4 w-4 shrink-0" />
-                    <span>Berpredikat Informatif</span>
+                    <motion.h1
+                        {...rise(0.08)}
+                        className={
+                            isHome
+                                ? 'mt-7 max-w-2xl font-display text-[2.5rem] leading-[1.02] font-semibold tracking-[-0.02em] text-balance text-white sm:text-6xl lg:text-[4.25rem]'
+                                : 'mt-5 max-w-3xl font-display text-3xl leading-[1.1] font-semibold tracking-[-0.01em] text-white md:text-5xl'
+                        }
+                    >
+                        {isHome ? <SplitHeading text={title} /> : title}
+                    </motion.h1>
+
+                    <motion.p
+                        {...rise(0.16)}
+                        className="mt-6 max-w-xl text-base leading-relaxed text-white/75 md:text-lg"
+                    >
+                        {subtitle}
+                    </motion.p>
+
+                    <motion.div
+                        {...rise(0.24)}
+                        className="mt-9 flex flex-wrap items-center gap-3"
+                    >
+                        <a
+                            href={
+                                ctaText && ctaLink
+                                    ? ctaLink
+                                    : 'https://ecourt.mahkamahagung.go.id'
+                            }
+                            data-testid="hero-primary-cta"
+                            className="group inline-flex min-h-12 items-center gap-2.5 rounded-full bg-[var(--color-accent-gold)] px-6 text-sm font-bold text-[var(--color-accent-gold-foreground)] transition-all duration-300 hover:bg-[color-mix(in_oklab,var(--accent-gold)_82%,var(--accent-orange))] hover:shadow-[0_16px_34px_-18px_rgba(200,145,47,0.9)] focus-visible:ring-2 focus-visible:ring-[var(--color-accent-gold)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--brand-forest-ink)] focus-visible:outline-none"
+                        >
+                            {ctaText?.trim()
+                                ? ctaText
+                                : 'Ajukan Perkara via E-Court'}
+                            <ArrowRight className="size-4 transition-transform duration-300 group-hover:translate-x-1" />
+                        </a>
+                        <a
+                            href={SIPP_URL}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            data-testid="hero-sipp-cta"
+                            className="inline-flex min-h-12 items-center gap-2.5 rounded-full border border-white/25 px-6 text-sm font-semibold text-white transition-colors duration-300 hover:border-white/60 hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:outline-none"
+                        >
+                            <Scale className="size-4" aria-hidden />
+                            Cari Informasi Perkara
+                        </a>
+                    </motion.div>
+
+                    {socialLinks && Object.keys(socialLinks).length > 0 && (
+                        <motion.div
+                            {...rise(0.32)}
+                            className="mt-10 flex flex-wrap items-center gap-x-5 gap-y-3"
+                        >
+                            <span className="text-[0.7rem] font-semibold tracking-[0.18em] text-white/45 uppercase">
+                                Ikuti kami
+                            </span>
+                            <div className="flex flex-wrap items-center gap-2">
+                                {Object.entries(socialLinks).map(
+                                    ([name, url]) => (
+                                        <a
+                                            key={name}
+                                            href={url}
+                                            target="_blank"
+                                            rel="noreferrer"
+                                            aria-label={name}
+                                            className="inline-flex size-10 items-center justify-center rounded-full border border-white/12 bg-white/5 text-white transition-all duration-300 hover:-translate-y-0.5 hover:border-[var(--color-accent-gold)]/50 hover:text-[var(--color-accent-gold)]"
+                                        >
+                                            {getSocialIcon(name)}
+                                        </a>
+                                    ),
+                                )}
+                            </div>
+                        </motion.div>
+                    )}
                 </div>
 
-                {heading && (
-                    <h1 className="max-w-4xl text-3xl font-extrabold tracking-tight text-white md:text-5xl lg:text-6xl">
-                        {heading}
-                    </h1>
-                )}
-
-                {subheading && (
-                    <p className="mt-4 max-w-2xl text-base leading-relaxed text-white/90 md:text-xl">
-                        {subheading}
-                    </p>
-                )}
-
-                {ctaText && ctaLink && (
-                    <div className="mt-8 flex flex-wrap items-center gap-4">
-                        <a
-                            href={ctaLink}
-                            className="inline-flex min-h-12 items-center gap-2.5 rounded-lg bg-[var(--color-accent-gold)] px-6 py-3 text-sm font-bold text-[var(--color-accent-gold-foreground)] shadow-md transition-all duration-200 hover:bg-[var(--color-accent-gold)]/90 hover:shadow-lg focus:ring-2 focus:ring-[var(--color-accent-gold)] focus:ring-offset-2 focus:ring-offset-primary focus:outline-none"
-                        >
-                            <span>{ctaText}</span>
-                            <ArrowRight className="h-4 w-4 shrink-0" />
-                        </a>
-                    </div>
-                )}
-
-                {socialLinks && Object.keys(socialLinks).length > 0 && (
-                    <div className="mt-8 flex items-center gap-3 border-t border-white/15 pt-6">
-                        <span className="text-xs font-medium tracking-wider text-white/70 uppercase">
-                            Media Sosial:
-                        </span>
-                        <div className="flex flex-wrap items-center gap-2">
-                            {Object.entries(socialLinks).map(([name, url]) => (
-                                <a
-                                    key={name}
-                                    href={url}
-                                    target="_blank"
-                                    rel="noreferrer"
-                                    aria-label={name}
-                                    className="inline-flex min-h-10 items-center gap-1.5 rounded-md bg-white/10 px-2.5 py-1.5 text-xs text-white transition-colors hover:bg-white/20"
-                                >
-                                    {getSocialIcon(name)}
-                                    <span className="capitalize">{name}</span>
-                                </a>
-                            ))}
+                {isHome && (
+                    <motion.aside
+                        {...(reduce
+                            ? {}
+                            : {
+                                  initial: { opacity: 0, y: 34 },
+                                  animate: { opacity: 1, y: 0 },
+                                  transition: {
+                                      duration: 0.8,
+                                      delay: 0.3,
+                                      ease: [0.22, 1, 0.36, 1] as const,
+                                  },
+                              })}
+                        aria-label="Informasi layanan hari ini"
+                        data-testid="hero-info-panel"
+                        className="relative rounded-[1.75rem] border border-white/12 bg-white/[0.07] p-6 backdrop-blur-md md:p-8"
+                    >
+                        <span
+                            aria-hidden
+                            className="rule-gold absolute inset-x-8 top-0 h-px"
+                        />
+                        <div className="flex items-center justify-between gap-4">
+                            <div>
+                                <p className="text-[0.68rem] font-semibold tracking-[0.2em] text-white/45 uppercase">
+                                    Status hari ini
+                                </p>
+                                <p className="mt-2 font-display text-xl font-semibold text-white">
+                                    {status.label}
+                                </p>
+                            </div>
+                            <span
+                                className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-bold ${
+                                    status.open
+                                        ? 'bg-[var(--color-accent-gold)]/20 text-[var(--color-accent-gold)]'
+                                        : 'bg-white/10 text-white/70'
+                                }`}
+                            >
+                                <span
+                                    className={`size-2 rounded-full ${status.open ? 'bg-[var(--color-accent-gold)]' : 'bg-white/50'}`}
+                                />
+                                {status.open ? 'BUKA' : 'TUTUP'}
+                            </span>
                         </div>
-                    </div>
+
+                        <p className="mt-3 inline-flex items-center gap-2 text-sm text-white/65">
+                            <Clock className="size-4 shrink-0" aria-hidden />
+                            {status.detail}
+                        </p>
+
+                        <div className="mt-7 space-y-2.5">
+                            {[
+                                {
+                                    label: 'Jadwal Sidang Hari Ini',
+                                    caption: 'Data langsung dari SIPP',
+                                    href: SIPP_SCHEDULE_URL,
+                                    icon: CalendarClock,
+                                },
+                                {
+                                    label: 'Alamat & Lokasi Kantor',
+                                    caption: 'Jl. Propinsi, Penajam',
+                                    href: '#kontak',
+                                    icon: Building2,
+                                },
+                            ].map((row) => {
+                                const Icon = row.icon;
+
+                                return (
+                                    <a
+                                        key={row.label}
+                                        href={row.href}
+                                        target={
+                                            row.href.startsWith('http')
+                                                ? '_blank'
+                                                : undefined
+                                        }
+                                        rel={
+                                            row.href.startsWith('http')
+                                                ? 'noopener noreferrer'
+                                                : undefined
+                                        }
+                                        className="group flex items-center gap-4 rounded-2xl border border-white/8 bg-white/[0.04] px-4 py-3.5 transition-all duration-300 hover:border-[var(--color-accent-gold)]/40 hover:bg-white/[0.09]"
+                                    >
+                                        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[var(--color-accent-gold)]/15 text-[var(--color-accent-gold)]">
+                                            <Icon
+                                                className="size-5"
+                                                aria-hidden
+                                            />
+                                        </span>
+                                        <span className="min-w-0 flex-1">
+                                            <span className="block text-sm font-semibold text-white">
+                                                {row.label}
+                                            </span>
+                                            <span className="block text-xs text-white/55">
+                                                {row.caption}
+                                            </span>
+                                        </span>
+                                        <ExternalLink className="size-4 shrink-0 text-white/35 transition-colors group-hover:text-[var(--color-accent-gold)]" />
+                                    </a>
+                                );
+                            })}
+                        </div>
+                    </motion.aside>
                 )}
             </div>
+
+            {isHome && (
+                <div
+                    aria-hidden
+                    className="pointer-events-none absolute bottom-6 left-1/2 hidden -translate-x-1/2 flex-col items-center gap-1 text-white/40 md:flex"
+                >
+                    <span className="text-[0.65rem] tracking-[0.2em] uppercase">
+                        Gulir
+                    </span>
+                    <ChevronDown className="size-4 animate-bounce" />
+                </div>
+            )}
         </section>
     );
 }
