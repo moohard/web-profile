@@ -1,0 +1,149 @@
+{
+  "theme": "hybrid-luxury-government",
+  "typography": {
+    "fonts": {
+      "display": "Newsreader, serif",
+      "body": "Plus Jakarta Sans, sans-serif"
+    },
+    "hierarchy": {
+      "wordmark": "text-2xl md:text-3xl font-display tracking-tight text-[var(--brand-forest-ink)]",
+      "topbar": "text-[11px] md:text-xs font-body tracking-wider uppercase text-[var(--paper)]/90",
+      "nav_link": "text-sm font-body font-medium tracking-wide text-[var(--brand-forest-ink)] hover:text-[var(--color-accent-gold)] transition-colors",
+      "footer_heading": "text-lg md:text-xl font-display tracking-tight text-[var(--color-accent-gold)]",
+      "footer_text": "text-sm font-body leading-relaxed text-[var(--paper)]/80 hover:text-[var(--paper)] transition-colors",
+      "ticker": "text-xs font-display italic tracking-wide text-[var(--paper)]"
+    }
+  },
+  "colors": {
+    "primary": "var(--brand-forest)",
+    "primary_deep": "var(--brand-forest-deep)",
+    "primary_ink": "var(--brand-forest-ink)",
+    "accent_gold": "var(--color-accent-gold)",
+    "accent_orange": "var(--color-accent-orange)",
+    "background": "var(--paper)",
+    "border": "var(--hairline)"
+  },
+  "visual_enhancers": {
+    "motifs": [
+      ".motif-geometric",
+      ".motif-geometric-gold"
+    ],
+    "rules": [
+      ".rule-gold",
+      ".underline-gold"
+    ],
+    "masks": [
+      ".mask-fade-b",
+      ".mask-fade-r"
+    ],
+    "shadows": {
+      "mega_menu": "shadow-[0_24px_48px_-12px_rgba(0,0,0,0.15)]",
+      "glass": "shadow-[0_4px_30px_rgba(0,0,0,0.05)]",
+      "card": "shadow-[0_8px_30px_rgba(0,0,0,0.08)]"
+    }
+  },
+  "components": {
+    "top_bar": {
+      "path": "resources/js/components/public/top-bar.js",
+      "layout": "Flexbox, justify-between items-center. Hidden on mobile, visible md and up.",
+      "background": "bg-[var(--brand-forest-ink)]",
+      "padding": "py-2 px-6 lg:px-12",
+      "content": "Left: Date in ID format (e.g., 'Senin, 12 Juli 2026'). Right: Contact Info (Phone, Email, Service Hours). Use lucide-react icons in size 14.",
+      "typography": "typography.topbar",
+      "animations": "Fade in on load"
+    },
+    "announcement_ticker": {
+      "path": "resources/js/components/public/announcement-ticker.js",
+      "layout": "Flex row, items-center. Fixed height.",
+      "background": "bg-[var(--brand-forest-deep)] border-b border-[var(--color-accent-gold)]/20",
+      "padding": "py-1.5 px-6 lg:px-12",
+      "content": "Left fixed label: 'INFO TERKINI' with bg-[var(--color-accent-gold)] text-[var(--brand-forest-ink)] rounded-sm px-2 py-0.5 text-[10px] font-bold. Right: Marquee text running right to left smoothly.",
+      "motion": "react-fast-marquee or framer-motion marquee. Slow, smooth drift. Pause on hover.",
+      "typography": "typography.ticker"
+    },
+    "site_header": {
+      "path": "resources/js/components/public/site-header.js",
+      "layout": "Sticky top, z-50. Flex row, justify-between items-center.",
+      "background": "backdrop-blur-2xl bg-[var(--paper)]/95 border-b border-[var(--hairline)]",
+      "padding": "py-4 px-6 lg:px-12",
+      "content": "Left: Court Logo + Stacked Wordmark ('Pengadilan Agama Penajam' / 'Mahkamah Agung RI'). Center: Main Nav Links (Beranda, Profil, dll). Right: Search trigger (Icon), Lang switcher (ID/EN), E-Court CTA button.",
+      "interactions": "Nav links use Framer Motion bottom underline (.underline-gold logic) on hover/active. Mega menu opens with AnimatePresence.",
+      "mobile": "Hamburger menu triggers Sheet (from right) with full multi-level accordion navigation."
+    },
+    "site_footer": {
+      "path": "resources/js/components/public/site-footer.js",
+      "layout": "CSS Grid layout. Relative positioning.",
+      "background": "bg-[var(--brand-forest-ink)] text-[var(--paper)] relative overflow-hidden",
+      "padding": "pt-32 pb-12 px-6 lg:px-12",
+      "content_structure": [
+        "1. CTA Banner (E-Court/SIWAS): Absolute or negative margin overlap at the top. bg-[var(--brand-forest)] with .motif-geometric-gold overlay. High contrast.",
+        "2. Main Grid (grid-cols-1 md:grid-cols-4 gap-12):",
+        "   - Col 1: Brand identity, Logo, tagline, text-sm description.",
+        "   - Col 2: Hubungi Kami (Alamat, Telp, Email, Jam Operasional).",
+        "   - Col 3: Tautan Penting (Menu + Link Badilag, Mahkamah Agung).",
+        "   - Col 4: Peta Lokasi (iframe/image with .mask-fade-b) + Visitor Rating badge.",
+        "3. Bottom Bar: border-t border-[var(--paper)]/10 pt-6 mt-12 flex justify-between. Copyright text, Social Icons, WBK/WBBM badges."
+      ],
+      "visuals": "Add absolute positioned Image (B&W Lady Justice) with opacity-5 and mix-blend-overlay on the right side for depth."
+    }
+  },
+  "layouts": {
+    "mega_menu": {
+      "container": "absolute top-full left-0 w-full bg-[var(--paper)] border-b border-[var(--hairline)] shadow-mega_menu",
+      "grid": "grid grid-cols-12 gap-8 p-8 max-w-7xl mx-auto",
+      "image_column": "col-span-4 relative rounded-md overflow-hidden bg-[var(--brand-forest-ink)] p-6 flex flex-col justify-end min-h-[200px]",
+      "links_column": "col-span-8 grid grid-cols-3 gap-6"
+    },
+    "mobile_sheet": {
+      "container": "bg-[var(--paper)] p-6 h-full flex flex-col",
+      "nav_list": "flex flex-col gap-4 mt-8",
+      "cta_wrapper": "mt-auto pt-8 border-t border-[var(--hairline)]"
+    }
+  },
+  "motion": {
+    "mega_menu_reveal": "initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.2, ease: 'easeOut' }}",
+    "link_hover": "transition-colors duration-200",
+    "cta_hover": "hover:-translate-y-0.5 transition-transform duration-300"
+  },
+  "image_urls": [
+    {
+      "id": "mega_menu_feature",
+      "category": "mega_menu",
+      "url": "https://images.pexels.com/photos/38068243/pexels-photo-38068243.jpeg",
+      "description": "Garuda Pancasila emblem architecture for mega-menu context visual box"
+    },
+    {
+      "id": "footer_texture",
+      "category": "footer_background",
+      "url": "https://images.pexels.com/photos/6077181/pexels-photo-6077181.jpeg",
+      "description": "Lady justice close-up (black & white) for footer subtle background blend (opacity 5%)"
+    }
+  ],
+  "accessibility": {
+    "contrast": "Ensure all text meets WCAG AA standards. Gold on forest-ink is accessible. Paper on forest-deep is accessible.",
+    "focus": "All interactive elements must have focus-visible:ring-2 focus-visible:ring-[var(--color-accent-gold)] focus-visible:outline-none.",
+    "motion": "Use @media (prefers-reduced-motion) to disable marquee and mega-menu translations."
+  },
+  "instructions_to_main_agent": [
+    "DO NOT create generic layouts. Follow the 'E1' Anti-AI design principles: Use generous spacing, optical alignment, and deep contrast.",
+    "DO NOT use generic sans-serif for headings. Stick strictly to 'Newsreader' for the wordmarks and section titles.",
+    "Ensure all interactive elements have data-testid attributes (e.g., data-testid='mega-menu-trigger', data-testid='footer-cta-ecourt').",
+    "Use Framer Motion for the mega-menu dropdown (opacity and y-axis shift) and mobile menu sheet.",
+    "The header should stack as follows: TopBar (highest), AnnouncementTicker (middle), SiteHeader (sticky at top upon scroll, hiding the topbar).",
+    "Use Shadcn UI Sheet for the mobile navigation menu, heavily customized to remove the 'Vercel look' and apply the forest/gold theme.",
+    "Apply the existing CSS classes directly (.motif-geometric, .rule-gold, .mask-fade-b). Do not redefine them.",
+    "Do not use fully transparent backgrounds for the dropdown/mega-menu. It must be solid paper or heavily blurred glass to ensure readability.",
+    "The footer CTA banner should break out of the standard grid, slightly overlapping the section above it, using negative top margin (e.g. -mt-16 relative position).",
+    "Implement the .js files (React components) in the specified paths. Note: File extension is .js, not .tsx.",
+    "Use lucide-react for all icons."
+  ],
+  "UNIVERSAL_GUIDELINES_FOR_MAIN_AGENT": [
+    "You tend to converge toward generic outputs. Avoid this: make creative, distinctive frontends.",
+    "Do not use dark colors as gradients. Use solid colors.",
+    "Do not center align the app container.",
+    "Use 2-3x more spacing than feels comfortable.",
+    "NEVER use AI assistant Emoji characters for icons.",
+    "Every interaction needs micro-animations - hover states, transitions.",
+    "Use predefined CSS variables like var(--brand-forest) exactly as written."
+  ]
+}
