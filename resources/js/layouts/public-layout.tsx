@@ -14,6 +14,7 @@ import type { PublicLayoutProps as PublicLayoutBaseProps } from '@/types';
 
 export type PublicMenuItem = {
     label: string;
+    caption?: string | null;
     url?: string;
     children?: PublicMenuItem[];
 };
@@ -112,7 +113,7 @@ export default function PublicLayout(props: PublicLayoutProps) {
             <TopBar
                 phone={props.footer.phone}
                 email={props.footer.email}
-                address={props.footer.address}
+                serviceHours={props.footer.service_hours}
             />
 
             <AnnouncementTicker text={props.announcementTicker} />
@@ -179,6 +180,7 @@ export default function PublicLayout(props: PublicLayoutProps) {
                 widgets={region?.widgets?.footer}
                 siteName={siteName}
                 currentPath={currentPath}
+                ecourtUrl={props.ecourtUrl}
             />
 
             <WhatsappFloat />

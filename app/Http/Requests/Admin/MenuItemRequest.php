@@ -31,6 +31,7 @@ class MenuItemRequest extends FormRequest
             'translations' => ['required', 'array', 'min:1'],
             'translations.*.language_id' => ['required', 'integer', Rule::exists('languages', 'id')],
             'translations.*.label' => ['required', 'string', 'max:255'],
+            'translations.*.caption' => ['nullable', 'string', 'max:80'],
         ];
     }
 

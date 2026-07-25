@@ -72,6 +72,7 @@ Route::prefix('menus')->name('menus.')->middleware('permission:admin.access-appe
     Route::delete('/{menu}', [MenuController::class, 'destroy'])->name('destroy');
     Route::post('/{menu}/items', [MenuItemController::class, 'store'])->name('items.store');
     Route::put('/{menu}/items/sync', [MenuItemController::class, 'sync'])->name('items.sync');
+    Route::delete('/{menu}/items/{item}', [MenuItemController::class, 'destroy'])->name('items.destroy');
 });
 Route::resource('widgets', WidgetController::class)
     ->only(['index', 'store', 'update', 'destroy'])

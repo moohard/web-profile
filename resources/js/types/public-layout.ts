@@ -10,6 +10,8 @@ export type PublicLayoutProps = {
         phone: string;
         email: string | null;
         social_links: Record<string, string>;
+        maps_embed?: string | null;
+        service_hours?: { label: string; hours: string }[];
     };
     rating: {
         totalRespondents: number;

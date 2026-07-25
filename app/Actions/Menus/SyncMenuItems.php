@@ -63,7 +63,12 @@ class SyncMenuItems
                 foreach ($item['translations'] as $translation) {
                     $menuItem->translations()->updateOrCreate(
                         ['language_id' => (int) $translation['language_id']],
-                        ['label' => (string) $translation['label']],
+                        [
+                            'label' => (string) $translation['label'],
+                            'caption' => ($translation['caption'] ?? null) !== null
+                                ? (string) $translation['caption']
+                                : null,
+                        ],
                     );
                 }
             }

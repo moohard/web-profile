@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $menu_item_id
  * @property int $language_id
  * @property string $label
+ * @property ?string $caption
  */
 class MenuItemTranslation extends Model
 {
@@ -19,6 +20,7 @@ class MenuItemTranslation extends Model
         'menu_item_id',
         'language_id',
         'label',
+        'caption',
     ];
 
     /** @return BelongsTo<MenuItem, $this> */

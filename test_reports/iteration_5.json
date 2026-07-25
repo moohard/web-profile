@@ -1,0 +1,48 @@
+{
+  "summary": "Verified new gold sub-label (NavCaption) feature on public site-header and its management in Admin /admin/menus. All 7 header items show correct captions on desktop (1920 & 1280) and mobile (390). Hover changes caption bg (mix of gold+orange) and mega-menu still opens. Only Beranda has aria-current=page on homepage. Admin caption inline editor (menu-caption-{id}) persists on blur, and updated caption immediately appears on public nav (verified with Header Berita 30 flow: 'Kabar & Pengumuman' -> 'Info Terkini' -> reverted). Added dialog contains data-testid=menu-item-caption; created 'Uji QA' with sub-label 'Tes Sub' -> visible in public nav-uji-qa with gold pita and no horizontal scroll. Reorder (Naik/Turun) still works and was reverted. No horizontal scroll at 1920/1280/390.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "verified_flows": [
+    "Desktop 1920/1280: 7 main nav items show gold pita with exact expected captions (Beranda->Halaman Utama, Profil->PA Penajam, Layanan Publik->Prosedur & Bantuan Hukum, Informasi Perkara->SIPP & Jadwal Sidang, Transparansi->Keterbukaan Informasi, Berita->Kabar & Pengumuman, Hubungi Kami->Alamat & Kontak)",
+    "Caption background: oklch(0.82 0.12 82) (gold). On hover: oklab(0.82 0.017 0.119) which is gold mixed with orange (per NavCaption class using color-mix accent-gold + accent-orange)",
+    "Only nav-beranda has aria-current=page on / (single active item)",
+    "Hover on nav-profil opens data-testid=mega-menu-panel; existing mega menu still functional",
+    "Mobile 390: sheet menu shows sub-label under each group label with lighter gold text; accordion toggles (mobile-nav-profil data-state=open); no hscroll",
+    "Admin caption edit: menu-caption-30 (Header Berita) blur-saves via sync request; reload keeps new value; public nav-berita reflects new caption immediately; revert works",
+    "Admin Tambah item dialog exposes data-testid=menu-item-caption; created Header item 'Uji QA' with sub-label 'Tes Sub' url=/kontak; appears on public desktop-nav as nav-uji-qa with gold pita 'Tes Sub'; nav still fits without hscroll @1920",
+    "Menu reordering Naik/Turun still works (Turun on first Header item -> reload verified new order; Naik reverts)"
+  ],
+  "observations": [
+    "Newly added menu items receive sort_order = items.length+1 in the client (see saveOrder logic), but 'Uji QA' rendered as the FIRST header item after creation (before Beranda). Reordering via Naik/Turun works, but default insertion position is not visually 'last'. Likely the sort_order sent by client conflicts with existing values or backend normalizes differently. Minor / cosmetic; can be improved by inserting at max(sort_order)+1.",
+    "There is NO Hapus (delete) button on individual menu items in /admin/menus (only Naik/Turun/Tambah sub-item). Consequently the test item 'Uji QA' (link_type=Url, url=/kontak, caption='Tes Sub') added to the Header menu could not be removed after the test — it remains in the Header nav until the main agent removes it via DB/seeder or adds a delete button. Reporting per task instructions ('jika tidak ada tombol hapus item, cukup laporkan').",
+    "ItemDialog requires filling BOTH language tabs (menu-item-name-1 AND menu-item-name-2); submitting with only one language filled silently keeps the dialog open (no visible error toast). This isn't broken (validation is expected) but the UX lacks an inline error highlight when only one tab is filled."
+  ],
+  "test_report_links": [
+    "/app/test_reports/nav_1920.png",
+    "/app/test_reports/nav_1280.png",
+    "/app/test_reports/mobile_menu.png",
+    "/app/test_reports/nav_with_uji.png",
+    "/app/test_reports/admin_menus.png"
+  ],
+  "action_items": [
+    "Main agent: delete/rollback the test-created Header menu item 'Uji QA' (label 'Uji QA', caption 'Tes Sub', url '/kontak'). Since admin/menus UI has no delete-item button, remove via seeder rerun or a DB command / add Hapus button per item.",
+    "(Minor UX) When adding a menu item, if only one language tab is filled, show inline validation error / auto-mirror the label instead of silently keeping the dialog open.",
+    "(Minor) Ensure newly created items append at the visual end of the menu (compute sort_order server-side as max+1, or ensure Header items in seed use dense sort_order 1..N)."
+  ],
+  "critical_code_review_comments": [
+    "site-header.tsx still 650+ lines with 4 sub-components (SearchForm, MegaPanel, DesktopNav, MobileNav, NavCaption). Consider splitting into per-file modules (previously raised in iteration_4).",
+    "admin/menus/index.tsx saveCaption() re-syncs the ENTIRE menu on every blur — even a single caption edit sends full items[] payload. For a large menu this is wasteful; a dedicated PATCH endpoint /admin/menus/items/{id}/caption would be cleaner.",
+    "MenusIndex renders items with defaultValue and onBlur — since it uses defaultValue, if the parent re-renders after sync response, the input keeps stale user-typed value (currently OK because reload=full page). Fine for now."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "n/a (frontend-only)", "frontend": "100% of requested checks passed"},
+  "test_credentials": "admin@papenajam.test / password123 (from /app/memory/test_credentials.md) — login worked over HTTPS preview URL (trustProxies fix confirmed).",
+  "seed_data_creation": "Left one test-created menu item in DB: Header 'Uji QA' (url /kontak, caption 'Tes Sub'). Unable to delete via UI (no Hapus per-item button). All other changes were reverted.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Gold sub-label feature verified end-to-end (public + admin). If main agent removes 'Uji QA' via seeder rerun (php artisan db:seed --class=PublicNavigationSeeder), re-run the /admin/menus flow to confirm reseeded captions. Login to admin works via /login (email+password); tests should fill BOTH menu-item-name-1 and menu-item-name-2 in the ItemDialog to submit successfully."
+}

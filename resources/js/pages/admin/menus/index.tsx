@@ -23,7 +23,11 @@ import {
 import { dashboard } from '@/routes/admin';
 import menusRoutes, { index as menusIndex } from '@/routes/admin/menus';
 
-type Translation = { language_id: number; label: string };
+type Translation = {
+    language_id: number;
+    label: string;
+    caption?: string | null;
+};
 
 type MenuItem = {
     id: number;
@@ -51,6 +55,7 @@ type ItemFormData = {
     link_ref: string;
     url: string;
     sort_order: number;
+    caption: string;
     translations: Record<number, string>;
 };
 
@@ -169,6 +174,7 @@ function ItemDialog({
         link_ref: '',
         url: '',
         sort_order: parent ? parent.children.length + 1 : menu.items.length + 1,
+        caption: '',
         translations: translationValues(languages),
     });
 
@@ -188,6 +194,7 @@ function ItemDialog({
             translations: languages.map((language) => ({
                 language_id: language.id,
                 label: data.translations[language.id] ?? '',
+                caption: data.caption || null,
             })),
         }));
         form.post(menusRoutes.items.store.url(menu.id), {
@@ -219,6 +226,21 @@ function ItemDialog({
                         }
                         idPrefix="menu-item"
                     />
+                    <div className="space-y-1">
+                        <Label htmlFor="item-caption">
+                            Sub-label (tampil sebagai pita emas di bawah menu)
+                        </Label>
+                        <Input
+                            id="item-caption"
+                            data-testid="menu-item-caption"
+                            value={form.data.caption}
+                            onChange={(event) =>
+                                form.setData('caption', event.target.value)
+                            }
+                            placeholder="Mis. Prosedur & Bantuan Hukum"
+                        />
+                        <InputError message={form.errors.caption} />
+                    </div>
                     <div className="space-y-1">
                         <Label htmlFor="link-type">Jenis tautan</Label>
                         <Select
@@ -322,6 +344,36 @@ export default function MenusIndex({
         );
     }
 
+    function saveCaption(menu: Menu, item: MenuItem, caption: string) {
+        const current = item.translations[0]?.caption ?? '';
+
+        if (current === caption) {
+            return;
+        }
+
+        router.put(
+            menusRoutes.items.sync.url(menu.id),
+            {
+                items: flattenedItems(menu.items).map((entry) => ({
+                    id: entry.id,
+                    parent_id: entry.parent_id,
+                    link_type: entry.link_type,
+                    link_ref: entry.link_ref,
+                    url: entry.url,
+                    sort_order: entry.sort_order,
+                    translations: entry.translations.map((translation) => ({
+                        ...translation,
+                        caption:
+                            entry.id === item.id
+                                ? caption || null
+                                : (translation.caption ?? null),
+                    })),
+                })),
+            },
+            { preserveScroll: true },
+        );
+    }
+
     function move(
         menu: Menu,
         parent: MenuItem | undefined,
@@ -356,6 +408,18 @@ export default function MenusIndex({
             : reordered;
 
         saveOrder(menu, items);
+    }
+
+    function deleteItem(menu: Menu, item: MenuItem) {
+        if (
+            confirm(
+                `Hapus item "${labelFor(item, languages)}" beserta sub-itemnya?`,
+            )
+        ) {
+            router.delete(menusRoutes.items.destroy.url([menu.id, item.id]), {
+                preserveScroll: true,
+            });
+        }
     }
 
     function deleteMenu(menu: Menu) {
@@ -443,6 +507,33 @@ export default function MenusIndex({
                                                         ? item.url
                                                         : item.link_ref}
                                                 </p>
+                                                <div className="mt-2 flex items-center gap-2">
+                                                    <Label
+                                                        htmlFor={`caption-${item.id}`}
+                                                        className="text-xs text-muted-foreground"
+                                                    >
+                                                        Sub-label
+                                                    </Label>
+                                                    <Input
+                                                        id={`caption-${item.id}`}
+                                                        data-testid={`menu-caption-${item.id}`}
+                                                        defaultValue={
+                                                            item
+                                                                .translations[0]
+                                                                ?.caption ?? ''
+                                                        }
+                                                        placeholder="Kosongkan bila tidak dipakai"
+                                                        className="h-8 w-64 text-xs"
+                                                        onBlur={(event) =>
+                                                            saveCaption(
+                                                                menu,
+                                                                item,
+                                                                event.target
+                                                                    .value,
+                                                            )
+                                                        }
+                                                    />
+                                                </div>
                                             </div>
                                             <div className="flex gap-2">
                                                 <Button
@@ -489,6 +580,16 @@ export default function MenusIndex({
                                                     }
                                                 >
                                                     Tambah sub-item
+                                                </Button>
+                                                <Button
+                                                    size="sm"
+                                                    variant="destructive"
+                                                    data-testid={`menu-item-delete-${item.id}`}
+                                                    onClick={() =>
+                                                        deleteItem(menu, item)
+                                                    }
+                                                >
+                                                    Hapus
                                                 </Button>
                                             </div>
                                         </div>
@@ -557,6 +658,19 @@ export default function MenusIndex({
                                                                     }
                                                                 >
                                                                     Turun
+                                                                </Button>
+                                                                <Button
+                                                                    size="sm"
+                                                                    variant="destructive"
+                                                                    data-testid={`menu-item-delete-${child.id}`}
+                                                                    onClick={() =>
+                                                                        deleteItem(
+                                                                            menu,
+                                                                            child,
+                                                                        )
+                                                                    }
+                                                                >
+                                                                    Hapus
                                                                 </Button>
                                                             </div>
                                                         </li>

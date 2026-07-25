@@ -95,6 +95,7 @@ class MenuController extends Controller
             'translations' => $item->translations->map(fn (MenuItemTranslation $translation): array => [
                 'language_id' => $translation->language_id,
                 'label' => $translation->label,
+                'caption' => $translation->caption,
             ])->all(),
             'children' => $item->children->map(fn (MenuItem $child): array => $this->itemData($child))->all(),
         ];
