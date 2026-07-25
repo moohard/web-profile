@@ -21,7 +21,18 @@ Laravel 13 + Inertia 3 + React 19 + TypeScript + Tailwind v4 + Vite, spatie (set
 5. Hijau/gold/orange hanya jadi aksen tipis; tidak ada blok warna dominan.
 6. Berita = 3 kartu setara, tanpa sorotan; agenda pakai tabel.
 
-## Yang sudah dikerjakan (2026-06-25)
+## Yang sudah dikerjakan (2026-06-25, sesi 2)
+- **Header/TopBar/Ticker/Footer** disamakan dengan bahasa visual homepage:
+  - TopBar: hijau paling gelap, tanggal berbahasa Indonesia + kontak, aksen gold.
+  - Ticker pengumuman: band gold lembut, pil "INFO", **fade gradient di kedua sisi** sehingga teks tidak tampak terpotong (bug yang dilaporkan → terverifikasi fixed oleh testing agent).
+  - Header: sticky blur, wordmark display serif + baris "Mahkamah Agung Republik Indonesia", nav pil, CTA E-Court gold, sheet mobile bergaya baru.
+  - Footer: hijau paling gelap + motif, rule gold, kolom kontak/menu/tautan/sosial, ikon sosial bulat, kartu penilaian terang agar kontras.
+- **Halaman dalam** (post-archive, post-show, page-show) memakai token & tipografi yang sama: eyebrow gold, judul display serif, kartu hairline + hover lift, pagination pil, prose dengan tautan hijau & blockquote gold.
+- **Zona Integritas** tanpa gambar kini menampilkan ikon area perubahan + label "AREA n" (fallback yang terlihat sengaja), gambar tetap dipakai bila diunggah.
+- **Media picker** admin: `data-testid` (`media-picker-trigger`, `media-item-{id}`) + petunjuk "Unggah gambar melalui menu Media" saat pustaka masih kosong.
+- Test iteration 2: 100% pass (ticker fix terverifikasi, tanpa console error, tanpa horizontal scroll, admin form Penghargaan & Zona Integritas tetap tersimpan normal).
+
+## Yang sudah dikerjakan (2026-06-25, sesi 1)
 - Token brand baru: `--brand-forest`, `--brand-forest-deep`, `--brand-forest-ink`, `--paper`, `--hairline`; utilitas `.motif-geometric`, `.motif-geometric-gold`, `.rule-gold`, `.mask-fade-*`, `.underline-gold`.
 - Tipografi: display **Newsreader** (serif) + body **Plus Jakarta Sans** (via bunny fonts di vite.config.ts).
 - Hero baru berlapis (motif geometris islami, glow gold/orange, media ter-mask), judul display + sorotan gold, 2 CTA, panel "Status hari ini" (buka/tutup otomatis + jadwal sidang + lokasi). Varian `home` vs `page`.
@@ -39,8 +50,7 @@ Laravel 13 + Inertia 3 + React 19 + TypeScript + Tailwind v4 + Vite, spatie (set
 - Jalankan: `npm run build` lalu `php artisan serve --host 0.0.0.0 --port 3000`.
 
 ## Backlog
-- P1: Terapkan bahasa visual baru ke halaman dalam (berita, profil, kontak) agar konsisten dengan homepage.
-- P1: Header/topbar/footer belum disentuh — masih gaya lama (ticker terpotong di kanan).
+- P1: Pustaka media masih kosong di DB lokal → unggah gambar penghargaan & Zona Integritas via Admin → Media, lalu pilih di form Penghargaan/Zona Integritas.
 - P2: Section berita butuh minimal 6 konten agar layout editorial optimal; pertimbangkan gambar unggulan pada post.
-- P2: Zona Integritas & penghargaan tanpa gambar → tampil placeholder motif; unggah gambar via admin.
+- P2: Halaman admin (dashboard/CRUD) masih memakai tema default shadcn — belum diselaraskan dengan brand.
 - P2: Code-splitting bundle homepage (>500 kB).
