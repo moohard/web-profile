@@ -53,8 +53,14 @@ class PublicNavigationSeeder extends Seeder
             );
 
             $existing = $model->translations()->where('language_id', $langId)->first();
+            $html = $this->pageHtml($page['title'], $page['intro'], $page['points']);
 
             if ($existing !== null) {
+                // Perbarui hanya konten yang masih berupa kerangka bawaan seeder.
+                if (str_contains((string) ($existing->content['html'] ?? ''), 'diperbarui melalui menu Admin')) {
+                    $existing->update(['content' => ['html' => $html]]);
+                }
+
                 continue;
             }
 
@@ -62,7 +68,7 @@ class PublicNavigationSeeder extends Seeder
                 'language_id' => $langId,
                 'slug' => $page['slug'],
                 'title' => $page['title'],
-                'content' => ['html' => $this->pageHtml($page['title'], $page['intro'], $page['points'])],
+                'content' => ['html' => $html],
                 'hero_heading' => $page['title'],
                 'hero_subheading' => $page['intro'],
                 'status' => 'Published',
@@ -84,10 +90,17 @@ class PublicNavigationSeeder extends Seeder
             $points,
         ));
 
-        return '<p>'.e($intro).'</p>'
+        return '<h2>Ringkasan</h2>'
+            .'<p>'.e($intro).'</p>'
             .'<h2>Poin penting</h2>'
             .'<ul>'.$items.'</ul>'
-            .'<p>Halaman <strong>'.e($title).'</strong> ini dapat diperbarui melalui menu Admin → Halaman.</p>';
+            .'<h2>Dasar layanan</h2>'
+            .'<p>Layanan ini diselenggarakan mengacu pada peraturan perundang-undangan dan '
+            .'Standar Pelayanan Peradilan yang berlaku di lingkungan peradilan agama.</p>'
+            .'<h2>Butuh bantuan?</h2>'
+            .'<p>Hubungi petugas Pelayanan Terpadu Satu Pintu (PTSP) pada jam layanan, atau kirim pertanyaan '
+            .'melalui halaman <a href="/kontak">Hubungi Kami</a>.</p>'
+            .'<p><em>Halaman <strong>'.e($title).'</strong> ini dapat diperbarui melalui menu Admin → Halaman.</em></p>';
     }
 
     /**

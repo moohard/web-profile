@@ -1,4 +1,6 @@
+import { BreadcrumbTrail } from '@/components/public/breadcrumb-trail';
 import ContactForm from '@/components/public/contact-form';
+import { TableOfContents } from '@/components/public/table-of-contents';
 import { TestimonialForm } from '@/components/public/testimonial-form';
 import { Testimonials } from '@/components/public/testimonials';
 import type { SeoProps } from '@/components/seo/meta-head';
@@ -33,7 +35,7 @@ type PageShowProps = PublicLayoutSharedProps & {
 };
 
 const PROSE =
-    'prose prose-neutral dark:prose-invert prose-headings:font-display prose-headings:font-semibold prose-a:text-[var(--brand-forest)] prose-blockquote:border-l-[var(--color-accent-gold)] prose-img:rounded-2xl max-w-none';
+    'prose prose-neutral dark:prose-invert prose-headings:font-display prose-headings:font-semibold prose-headings:scroll-mt-44 prose-a:text-[var(--brand-forest)] prose-blockquote:border-l-[var(--color-accent-gold)] prose-img:rounded-2xl max-w-none';
 
 export default function PageShow(props: PageShowProps) {
     const { page, seo, templateKey, ...layoutProps } = props;
@@ -43,8 +45,9 @@ export default function PageShow(props: PageShowProps) {
     const heroProvidesHeading = Boolean(
         layoutProps.region?.hero?.enabled && layoutProps.region.hero.heading,
     );
+    const withToc = templateKey === 'default';
     const templateClasses = {
-        default: 'mx-auto max-w-3xl px-1 py-10 md:py-14',
+        default: 'mx-auto max-w-5xl px-1 py-10 md:py-14',
         'full-width': 'w-full px-1 py-10 md:py-14',
         landing: 'mx-auto max-w-5xl px-1 py-12 md:py-16',
         contact: 'mx-auto max-w-3xl px-1 py-10 md:py-14',
@@ -58,6 +61,12 @@ export default function PageShow(props: PageShowProps) {
                 data-testid="page-show"
                 className={cn(templateClasses[templateKey])}
             >
+                <BreadcrumbTrail
+                    menu={layoutProps.headerMenu}
+                    title={page.title}
+                    homeUrl={layoutProps.homeUrl}
+                />
+
                 {heroProvidesHeading ? (
                     <p className="sr-only">{page.title}</p>
                 ) : (
@@ -95,6 +104,19 @@ export default function PageShow(props: PageShowProps) {
                             </h2>
                             <TestimonialForm />
                         </section>
+                    </div>
+                ) : withToc ? (
+                    <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_17rem] lg:gap-14">
+                        <div
+                            id="page-content"
+                            className={PROSE}
+                            dangerouslySetInnerHTML={{
+                                __html: page.content?.html ?? '',
+                            }}
+                        />
+                        <aside className="order-first lg:order-last">
+                            <TableOfContents containerId="page-content" />
+                        </aside>
                     </div>
                 ) : (
                     <div

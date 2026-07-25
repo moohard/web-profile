@@ -1,0 +1,43 @@
+{
+  "summary": "Frontend-only verification of breadcrumb, auto table-of-contents (with scroll-spy), active submenu marker on mega-menu (desktop + mobile), and typography/layout regression across 1920/1280/390. All acceptance criteria satisfied. One minor issue: on /berita archive breadcrumb duplicates 'Berita' (renders 'Beranda | Berita | Berita Terkini | Berita').",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "BreadcrumbTrail on /berita", "issue": "Breadcrumb text becomes 'Beranda > Berita > Berita Terkini > Berita' — the parent label 'Berita' is repeated because trailFromMenu returns [parent Berita, child 'Berita Terkini'] then the page title 'Berita' is appended again since last.label !== title. Suggest: skip appending title when title equals any parent label, or when parent.url === current path treat child as final.", "selector": "[data-testid=breadcrumb]", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "verified_flows": [
+    "HOMEPAGE (/): no breadcrumb rendered (correct).",
+    "STATIC pages /prosedur-berperkara, /visi-misi, /zona-integritas: breadcrumb 'Beranda > <Menu Induk> > <Judul>' rendered; breadcrumb-home href=/, breadcrumb-current is a <span> (not link) with aria-current=page; parent link ('Layanan Publik', 'Profil', 'Transparansi') is clickable <a>.",
+    "TOC on /prosedur-berperkara: data-testid=table-of-contents present with 4 links (Ringkasan, Poin penting, Dasar layanan, Butuh bantuan?). Clicking toc-link-dasar-layanan-3 scrolled and URL became #dasar-layanan-3. Scrolling to bottom updated active link (font-semibold + gold border on toc-link-dasar-layanan-3) — scroll-spy works.",
+    "Pages without enough headings do NOT render TOC (kontak, testimoni, berita archive, post detail, pencarian): confirmed table-of-contents absent, no JS errors.",
+    "Mega-menu active marker (desktop): on /prosedur-berperkara hovering nav-layanan-publik opens mega-menu-panel; mega-link-prosedur-berperkara has aria-current='page', distinct background, and 'DIBUKA' badge visible (screenshot mega_active.png). No other mega-link has aria-current=page.",
+    "Mega-menu active marker (mobile 390x844): mobile-menu-trigger opens sheet; the submenu link 'Prosedur Berperkara' inside Layanan Publik group carries aria-current='page' (verified via document.querySelectorAll).",
+    "Breadcrumb also appears on /berita, /berita/selamat-datang (post detail), /pencarian?q=perkara, /kontak and /testimoni.",
+    "Kontak & Testimoni (template khusus): TOC is NOT rendered (correct).",
+    "No horizontal scroll at 1920, 1280, 390 on / and /prosedur-berperkara.",
+    "Typography (@tailwindcss/typography): static & post detail render cleanly with bold headings, bullet lists, colored links; no overlapping text or layout break observed."
+  ],
+  "test_report_links": [
+    "/app/test_reports/prosedur_desktop.png",
+    "/app/test_reports/mega_active.png",
+    "/app/test_reports/mobile_menu_active.png"
+  ],
+  "action_items": [
+    "(Minor) Fix duplicated breadcrumb label on /berita — either skip pushing title when title equals any crumb label, or when parent.url === currentPath treat as terminal so title isn't appended again. Currently produces 'Beranda > Berita > Berita Terkini > Berita'."
+  ],
+  "critical_code_review_comments": [
+    "breadcrumb-trail.tsx: the fallback `trail.push({ label: title })` compares only against the LAST crumb label. For an archive page whose parent label equals the page title (e.g., Berita), a duplicate is produced. Compare against every crumb (`trail.some(c => c.label === title)`) before pushing.",
+    "table-of-contents.tsx: slugify uses `${base}-${index+1}` so heading ids always carry an index suffix — deep links copied by users won't survive content reordering. Consider using base slug and only appending index on collision.",
+    "site-header.tsx still ~660 lines with 4+ sub-components (raised in iteration 4/5) — worth splitting for maintainability."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "n/a (frontend-only)", "frontend": "~95% (all critical checks pass; 1 minor breadcrumb duplication on /berita)"},
+  "test_credentials": "Not required — public pages only.",
+  "seed_data_creation": "None. No admin changes made.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Breadcrumb/TOC/mega-menu active-marker feature verified. Only outstanding issue is duplicate 'Berita' in the /berita archive breadcrumb. If E1 fixes trailFromMenu to dedupe titles against all crumbs, retest /berita only."
+}

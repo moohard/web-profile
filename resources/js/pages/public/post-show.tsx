@@ -1,3 +1,4 @@
+import { BreadcrumbTrail } from '@/components/public/breadcrumb-trail';
 import PublicLayout from '@/layouts/public-layout';
 import type { PublicLayoutSharedProps } from '@/layouts/public-layout';
 
@@ -56,6 +57,11 @@ export default function PostShow(props: PostShowProps) {
                 className="mx-auto max-w-3xl py-10 md:py-14"
                 data-testid="post-show"
             >
+                <BreadcrumbTrail
+                    menu={layoutProps.headerMenu}
+                    title={post.title}
+                    homeUrl={layoutProps.homeUrl}
+                />
                 <header>
                     <p className="flex flex-wrap items-center gap-3 text-[0.7rem] font-bold tracking-[0.22em] text-[color-mix(in_oklab,var(--accent-gold)_78%,var(--foreground))] uppercase">
                         <span

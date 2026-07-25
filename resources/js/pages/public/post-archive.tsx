@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react';
 import { ArrowUpRight, Calendar } from 'lucide-react';
 import { useState } from 'react';
+import { BreadcrumbTrail } from '@/components/public/breadcrumb-trail';
 import { Reveal } from '@/components/public/reveal';
 import type { SeoProps } from '@/components/seo/meta-head';
 import PublicLayout from '@/layouts/public-layout';
@@ -77,6 +78,11 @@ export default function PostArchive(props: PostArchiveProps) {
                 aria-live="polite"
                 data-testid="post-archive"
             >
+                <BreadcrumbTrail
+                    menu={layoutProps.headerMenu}
+                    title={contentType.name}
+                    homeUrl={layoutProps.homeUrl}
+                />
                 <header className="max-w-3xl">
                     <p className="flex items-center gap-3 text-[0.7rem] font-bold tracking-[0.22em] text-[color-mix(in_oklab,var(--accent-gold)_78%,var(--foreground))] uppercase">
                         <span
