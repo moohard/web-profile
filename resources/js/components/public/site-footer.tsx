@@ -1,17 +1,27 @@
 import {
+    ArrowUpRight,
+    Clock,
     ExternalLink,
     Facebook,
     Globe,
     Instagram,
     Mail,
     MapPin,
+    MessageSquareWarning,
     Phone,
-    Twitter,
-    Youtube,
+    Scale,
+    Star,
 } from 'lucide-react';
 import { RatingSummary } from '@/components/public/rating-summary';
 import { WidgetRenderer } from '@/components/public/widget-renderer';
 import type { WidgetItem } from '@/components/public/widget-renderer';
+import {
+    Dialog,
+    DialogContent,
+    DialogHeader,
+    DialogTitle,
+    DialogTrigger,
+} from '@/components/ui/dialog';
 import type { PublicMenuItem } from '@/layouts/public-layout';
 import { cn } from '@/lib/utils';
 
@@ -27,6 +37,8 @@ export type SiteFooterProps = {
         phone: string;
         email: string | null;
         social_links: Record<string, string>;
+        maps_embed?: string | null;
+        service_hours?: { label: string; hours: string }[];
     };
     footerMenu?: PublicMenuItem[];
     relatedLinks?: RelatedLink[];
@@ -42,8 +54,11 @@ export type SiteFooterProps = {
     widgets?: WidgetItem[];
     siteName?: string;
     currentPath: string;
+    ecourtUrl?: string;
     className?: string;
 };
+
+const SIWAS_URL = 'https://siwas.mahkamahagung.go.id';
 
 function socialIcon(key: string) {
     const name = key.toLowerCase();
@@ -57,11 +72,7 @@ function socialIcon(key: string) {
     }
 
     if (name === 'youtube') {
-        return <Youtube className="size-4" />;
-    }
-
-    if (name === 'twitter' || name === 'x') {
-        return <Twitter className="size-4" />;
+        return <Globe className="size-4" />;
     }
 
     return <Globe className="size-4" />;
@@ -76,8 +87,107 @@ function ColumnTitle({ children }: { children: string }) {
     );
 }
 
+function CtaBand({ ecourtUrl }: { ecourtUrl: string }) {
+    return (
+        <div className="mx-auto -mt-16 max-w-7xl px-5 sm:px-8 lg:px-10">
+            <div
+                data-testid="footer-cta-band"
+                className="relative isolate overflow-hidden rounded-[1.5rem] bg-[var(--brand-forest)] px-7 py-8 shadow-[0_30px_60px_-40px_rgba(16,40,24,0.9)] md:px-12 md:py-10"
+            >
+                <span
+                    aria-hidden
+                    className="motif-geometric-gold pointer-events-none absolute inset-0 opacity-[0.1]"
+                />
+                <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+                    <div className="max-w-xl">
+                        <p className="text-[0.65rem] font-bold tracking-[0.2em] text-[var(--color-accent-gold)] uppercase">
+                            Mulai layanan
+                        </p>
+                        <h2 className="mt-2 font-display text-2xl leading-tight font-semibold text-white md:text-3xl">
+                            Ajukan perkara secara elektronik, awasi prosesnya
+                            secara terbuka.
+                        </h2>
+                    </div>
+                    <div className="flex flex-wrap gap-3">
+                        <a
+                            href={ecourtUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            data-testid="footer-cta-ecourt"
+                            className="inline-flex min-h-12 items-center gap-2 rounded-full bg-[var(--color-accent-gold)] px-6 text-sm font-bold text-[var(--color-accent-gold-foreground)] transition-transform duration-300 hover:-translate-y-0.5"
+                        >
+                            <Scale className="size-4" aria-hidden />
+                            Daftar via E-Court
+                        </a>
+                        <a
+                            href={SIWAS_URL}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            data-testid="footer-cta-siwas"
+                            className="inline-flex min-h-12 items-center gap-2 rounded-full border border-white/25 px-6 text-sm font-semibold text-white transition-colors duration-300 hover:border-white/60 hover:bg-white/10"
+                        >
+                            <MessageSquareWarning
+                                className="size-4"
+                                aria-hidden
+                            />
+                            Sampaikan Pengaduan
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    );
+}
+
+function RatingCard({ rating }: { rating: SiteFooterProps['rating'] }) {
+    const average =
+        rating.criteria.length > 0
+            ? rating.criteria.reduce(
+                  (total, criterion) => total + criterion.average,
+                  0,
+              ) / rating.criteria.length
+            : 0;
+
+    return (
+        <div
+            data-testid="footer-rating"
+            className="mt-6 rounded-2xl border border-white/12 bg-white/[0.05] p-5"
+        >
+            <p className="text-[0.65rem] font-bold tracking-[0.18em] text-[var(--color-accent-gold)] uppercase">
+                Penilaian pengunjung
+            </p>
+            <div className="mt-3 flex items-baseline gap-2">
+                <span className="font-display text-3xl font-semibold text-white tabular-nums">
+                    {average.toFixed(1)}
+                </span>
+                <span className="text-sm text-white/50">/ 5.0</span>
+            </div>
+            <p className="mt-1 text-xs text-white/50">
+                {rating.totalRespondents} penilai telah memberi masukan.
+            </p>
+            <Dialog>
+                <DialogTrigger
+                    data-testid="footer-rating-trigger"
+                    className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-full border border-white/20 px-4 text-xs font-semibold text-white transition-colors hover:border-[var(--color-accent-gold)]/60 hover:text-[var(--color-accent-gold)]"
+                >
+                    <Star className="size-3.5" aria-hidden />
+                    Beri penilaian
+                </DialogTrigger>
+                <DialogContent className="max-h-[85vh] overflow-y-auto bg-[var(--paper)] sm:max-w-lg">
+                    <DialogHeader>
+                        <DialogTitle className="font-display text-xl">
+                            Penilaian layanan
+                        </DialogTitle>
+                    </DialogHeader>
+                    <RatingSummary {...rating} />
+                </DialogContent>
+            </Dialog>
+        </div>
+    );
+}
+
 /**
- * Footer portal: latar hijau paling gelap + motif, kolom kontak/menu/tautan/sosial.
+ * Footer portal: pita CTA melayang, kolom kontak/jam/menu/tautan, peta, dan penilaian.
  */
 export function SiteFooter({
     footer,
@@ -87,14 +197,18 @@ export function SiteFooter({
     widgets = [],
     siteName = 'Pengadilan Agama Penajam',
     currentPath,
+    ecourtUrl = 'https://ecourt.mahkamahagung.go.id',
     className,
 }: SiteFooterProps) {
+    const serviceHours = footer.service_hours ?? [];
+    const mapsEmbed = footer.maps_embed;
+
     return (
         <footer
             id="kontak"
             data-testid="site-footer"
             className={cn(
-                'relative isolate overflow-hidden bg-[var(--brand-forest-ink)] text-white',
+                'relative isolate overflow-hidden bg-[var(--brand-forest-ink)] pt-16 text-white',
                 className,
             )}
         >
@@ -102,20 +216,24 @@ export function SiteFooter({
                 aria-hidden
                 className="motif-geometric pointer-events-none absolute inset-0 -z-10 opacity-[0.05]"
             />
-            <div aria-hidden className="rule-gold absolute inset-x-0 top-0 h-px" />
             <div
                 aria-hidden
                 className="pointer-events-none absolute -top-28 left-1/4 -z-10 size-80 rounded-full bg-[var(--color-accent-gold)]/10 blur-[100px]"
             />
 
-            <div className="mx-auto max-w-7xl px-5 py-16 sm:px-8 md:py-20 lg:px-10">
-                <div className="grid gap-12 md:grid-cols-2 lg:grid-cols-[1.2fr_0.8fr_0.9fr_1.1fr]">
+            <CtaBand ecourtUrl={ecourtUrl} />
+
+            <div className="mx-auto max-w-7xl px-5 pt-16 pb-12 sm:px-8 md:pt-20 lg:px-10">
+                <div className="grid gap-12 md:grid-cols-2 lg:grid-cols-[1.15fr_0.85fr_0.85fr_1.15fr]">
                     <div>
                         <h2 className="font-display text-xl leading-tight font-semibold">
                             {siteName}
                         </h2>
+                        <p className="mt-1 text-[0.65rem] font-semibold tracking-[0.18em] text-[var(--color-accent-gold)] uppercase">
+                            Mahkamah Agung Republik Indonesia
+                        </p>
                         {footer.text && (
-                            <p className="mt-3 max-w-xs text-sm leading-relaxed text-white/60">
+                            <p className="mt-4 max-w-xs text-sm leading-relaxed text-white/60">
                                 {footer.text}
                             </p>
                         )}
@@ -133,6 +251,7 @@ export function SiteFooter({
                                 <li>
                                     <a
                                         href={`tel:${footer.phone.replace(/\s/g, '')}`}
+                                        data-testid="footer-phone"
                                         className="inline-flex min-h-9 items-center gap-3 transition-colors hover:text-[var(--color-accent-gold)]"
                                     >
                                         <Phone
@@ -147,6 +266,7 @@ export function SiteFooter({
                                 <li>
                                     <a
                                         href={`mailto:${footer.email}`}
+                                        data-testid="footer-email"
                                         className="inline-flex min-h-9 items-center gap-3 transition-colors hover:text-[var(--color-accent-gold)]"
                                     >
                                         <Mail
@@ -156,6 +276,28 @@ export function SiteFooter({
                                         {footer.email}
                                     </a>
                                 </li>
+                            )}
+                        </ul>
+
+                        <ul
+                            className="mt-7 flex flex-wrap gap-2"
+                            aria-label="Media sosial"
+                        >
+                            {Object.entries(footer.social_links).map(
+                                ([name, url]) => (
+                                    <li key={name}>
+                                        <a
+                                            href={url}
+                                            target="_blank"
+                                            rel="noreferrer"
+                                            aria-label={name}
+                                            data-testid={`footer-social-${name}`}
+                                            className="inline-flex size-10 items-center justify-center rounded-full border border-white/12 bg-white/5 text-white transition-all duration-300 hover:-translate-y-0.5 hover:border-[var(--color-accent-gold)]/50 hover:text-[var(--color-accent-gold)]"
+                                        >
+                                            {socialIcon(name)}
+                                        </a>
+                                    </li>
+                                ),
                             )}
                         </ul>
                     </div>
@@ -188,60 +330,102 @@ export function SiteFooter({
                                 </li>
                             )}
                         </ul>
-                    </div>
 
-                    <div>
-                        <ColumnTitle>Tautan Terkait</ColumnTitle>
-                        <ul className="mt-5 space-y-1">
-                            {relatedLinks.map((link) => (
-                                <li key={link.url}>
-                                    <a
-                                        href={link.url}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="inline-flex min-h-9 items-center gap-1.5 text-sm text-white/70 transition-colors hover:text-[var(--color-accent-gold)]"
-                                    >
-                                        {link.label}
-                                        <ExternalLink
-                                            className="size-3.5 opacity-60"
-                                            aria-hidden
-                                        />
-                                    </a>
-                                </li>
-                            ))}
-                        </ul>
-                    </div>
-
-                    <div>
-                        <ColumnTitle>Media Sosial</ColumnTitle>
-                        <ul
-                            className="mt-5 flex flex-wrap gap-2"
-                            aria-label="Media sosial"
-                        >
-                            {Object.entries(footer.social_links).map(
-                                ([name, url]) => (
-                                    <li key={name}>
+                        <div className="mt-8">
+                            <ColumnTitle>Tautan Terkait</ColumnTitle>
+                            <ul className="mt-5 space-y-1">
+                                {relatedLinks.map((link) => (
+                                    <li key={link.url}>
                                         <a
-                                            href={url}
+                                            href={link.url}
                                             target="_blank"
-                                            rel="noreferrer"
-                                            aria-label={name}
-                                            className="inline-flex size-10 items-center justify-center rounded-full border border-white/12 bg-white/5 text-white transition-all duration-300 hover:-translate-y-0.5 hover:border-[var(--color-accent-gold)]/50 hover:text-[var(--color-accent-gold)]"
+                                            rel="noopener noreferrer"
+                                            className="inline-flex min-h-9 items-center gap-1.5 text-sm text-white/70 transition-colors hover:text-[var(--color-accent-gold)]"
                                         >
-                                            {socialIcon(name)}
+                                            {link.label}
+                                            <ExternalLink
+                                                className="size-3.5 opacity-60"
+                                                aria-hidden
+                                            />
                                         </a>
                                     </li>
-                                ),
-                            )}
-                            {Object.keys(footer.social_links).length === 0 && (
+                                ))}
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div>
+                        <ColumnTitle>Jam Pelayanan</ColumnTitle>
+                        <ul
+                            className="mt-5 space-y-2.5"
+                            data-testid="footer-service-hours"
+                        >
+                            {serviceHours.map((row) => {
+                                const closed =
+                                    row.hours.trim().toLowerCase() === 'tutup';
+
+                                return (
+                                    <li
+                                        key={row.label}
+                                        className="flex items-baseline justify-between gap-3 border-b border-white/8 pb-2 text-sm"
+                                    >
+                                        <span className="text-white/60">
+                                            {row.label}
+                                        </span>
+                                        <span
+                                            className={cn(
+                                                'font-semibold tabular-nums',
+                                                closed
+                                                    ? 'text-white/40'
+                                                    : 'text-[var(--color-accent-gold)]',
+                                            )}
+                                        >
+                                            {row.hours}
+                                        </span>
+                                    </li>
+                                );
+                            })}
+                            {serviceHours.length === 0 && (
                                 <li className="text-sm text-white/40">
-                                    Belum ada tautan sosial.
+                                    Jadwal belum diatur.
                                 </li>
                             )}
                         </ul>
-                        <div className="mt-7 rounded-2xl border border-[var(--hairline)] bg-card p-5 text-card-foreground shadow-[0_18px_40px_-30px_rgba(0,0,0,0.6)]">
-                            <RatingSummary {...rating} />
-                        </div>
+                        <p className="mt-4 inline-flex items-center gap-2 text-xs text-white/45">
+                            <Clock className="size-3.5" aria-hidden />
+                            Waktu Indonesia Tengah (WITA)
+                        </p>
+                    </div>
+
+                    <div>
+                        <ColumnTitle>Lokasi Kantor</ColumnTitle>
+                        {mapsEmbed ? (
+                            <iframe
+                                src={mapsEmbed}
+                                title="Peta lokasi kantor"
+                                loading="lazy"
+                                referrerPolicy="no-referrer-when-downgrade"
+                                data-testid="footer-map"
+                                className="mt-5 h-44 w-full rounded-2xl border border-white/10 grayscale-[35%]"
+                            />
+                        ) : (
+                            <p className="mt-5 text-sm text-white/40">
+                                Peta belum diatur.
+                            </p>
+                        )}
+                        {footer.address && (
+                            <a
+                                href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(footer.address)}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                data-testid="footer-directions"
+                                className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--color-accent-gold)] transition-transform duration-300 hover:translate-x-0.5"
+                            >
+                                Buka petunjuk arah
+                                <ArrowUpRight className="size-3.5" aria-hidden />
+                            </a>
+                        )}
+                        <RatingCard rating={rating} />
                     </div>
                 </div>
 

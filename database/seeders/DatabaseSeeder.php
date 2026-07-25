@@ -22,6 +22,7 @@ class DatabaseSeeder extends Seeder
             ContactPageSeeder::class,
             TestimonialPageSeeder::class,
             HomepageContentSeeder::class,
+            PublicNavigationSeeder::class,
         ]);
     }
 }

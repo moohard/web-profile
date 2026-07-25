@@ -94,6 +94,8 @@ class PublicLayoutProps
                     'phone' => $site->phone,
                     'email' => $site->email,
                     'social_links' => $site->social_links,
+                    'maps_embed' => $site->maps_embed,
+                    'service_hours' => self::serviceHours($site),
                 ],
                 'rating' => $rating,
             ];
@@ -103,6 +105,30 @@ class PublicLayoutProps
             ...$cached,
             'localeLinks' => $localeLinks,
         ];
+    }
+
+    /**
+     * Ringkasan jam pelayanan untuk footer (dari SiteSettings).
+     *
+     * @return list<array{label: string, hours: string}>
+     */
+    private static function serviceHours(SiteSettings $site): array
+    {
+        $decoded = json_decode($site->service_hours_json, true);
+
+        if (! is_array($decoded)) {
+            return [];
+        }
+
+        return collect($decoded)
+            ->filter(fn (mixed $row): bool => is_array($row))
+            ->map(fn (array $row): array => [
+                'label' => (string) ($row['label'] ?? ''),
+                'hours' => (string) ($row['hours'] ?? ''),
+            ])
+            ->filter(fn (array $row): bool => $row['label'] !== '' && $row['hours'] !== '')
+            ->values()
+            ->all();
     }
 
     /**

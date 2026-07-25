@@ -1,17 +1,23 @@
-import { Link } from '@inertiajs/react';
-import { ChevronDown, ExternalLink, Menu, Scale } from 'lucide-react';
-import { useState } from 'react';
+import { Link, router } from '@inertiajs/react';
+import {
+    ArrowUpRight,
+    ChevronDown,
+    ExternalLink,
+    Menu,
+    Scale,
+    Search,
+    X,
+} from 'lucide-react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { useEffect, useRef, useState } from 'react';
 import { LocaleSwitcher } from '@/components/locale-switcher';
 import { Button } from '@/components/ui/button';
 import {
-    NavigationMenu,
-    NavigationMenuContent,
-    NavigationMenuItem,
-    NavigationMenuLink,
-    NavigationMenuList,
-    NavigationMenuTrigger,
-    navigationMenuTriggerStyle,
-} from '@/components/ui/navigation-menu';
+    Collapsible,
+    CollapsibleContent,
+    CollapsibleTrigger,
+} from '@/components/ui/collapsible';
+import { Input } from '@/components/ui/input';
 import {
     Sheet,
     SheetContent,
@@ -38,146 +44,368 @@ export type SiteHeaderProps = {
     ecourtUrl?: string;
 };
 
-function isActivePath(url: string | undefined, currentPath: string): boolean {
-    if (!url) {
-        return false;
+/** Path internal untuk penanda halaman aktif; tautan eksternal tidak pernah aktif. */
+function pathOf(url: string | undefined): string | null {
+    if (!url || url.startsWith('http')) {
+        return null;
     }
 
-    try {
-        const path = url.startsWith('http')
-            ? new URL(url).pathname
-            : url.split('?')[0];
-
-        return path === currentPath;
-    } catch {
-        return url === currentPath;
-    }
+    return url.split('?')[0];
 }
 
-function DesktopMenu({
+function isActive(item: PublicMenuItem, currentPath: string): boolean {
+    if (pathOf(item.url) === currentPath) {
+        return true;
+    }
+
+    return (item.children ?? []).some(
+        (child) => pathOf(child.url) === currentPath,
+    );
+}
+
+function isExternal(url?: string): boolean {
+    return Boolean(url && url.startsWith('http'));
+}
+
+function slug(label: string): string {
+    return label.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+}
+
+function SearchForm({
+    onDone,
+    autoFocus,
+    className,
+}: {
+    onDone?: () => void;
+    autoFocus?: boolean;
+    className?: string;
+}) {
+    const [term, setTerm] = useState('');
+
+    return (
+        <form
+            role="search"
+            className={cn('flex items-center gap-2', className)}
+            onSubmit={(event) => {
+                event.preventDefault();
+
+                if (term.trim() === '') {
+                    return;
+                }
+
+                router.get('/pencarian', { q: term.trim() });
+                onDone?.();
+            }}
+        >
+            <Input
+                autoFocus={autoFocus}
+                value={term}
+                onChange={(event) => setTerm(event.target.value)}
+                placeholder="Cari layanan, berita, atau halaman…"
+                aria-label="Kata kunci pencarian"
+                data-testid="header-search-input"
+                className="h-11 rounded-full border-[var(--hairline)] bg-card px-5 text-sm"
+            />
+            <Button
+                type="submit"
+                size="icon"
+                data-testid="header-search-submit"
+                className="size-11 shrink-0 rounded-full bg-[var(--brand-forest)] text-white hover:bg-[var(--brand-forest-deep)]"
+                aria-label="Cari"
+            >
+                <Search className="size-4" />
+            </Button>
+        </form>
+    );
+}
+
+function MegaPanel({
+    item,
+    currentPath,
+    onNavigate,
+}: {
+    item: PublicMenuItem;
+    currentPath: string;
+    onNavigate: () => void;
+}) {
+    const children = item.children ?? [];
+
+    return (
+        <div className="mx-auto grid max-w-7xl gap-8 px-5 py-8 sm:px-8 lg:grid-cols-[0.85fr_1.15fr] lg:px-10">
+            <div className="relative flex flex-col justify-between overflow-hidden rounded-[1.25rem] bg-[var(--brand-forest-ink)] p-7 text-white">
+                <span
+                    aria-hidden
+                    className="motif-geometric pointer-events-none absolute inset-0 opacity-[0.08]"
+                />
+                <span
+                    aria-hidden
+                    className="rule-gold absolute inset-x-7 top-0 h-px"
+                />
+                <div className="relative">
+                    <p className="text-[0.65rem] font-bold tracking-[0.2em] text-[var(--color-accent-gold)] uppercase">
+                        {children.length} kanal informasi
+                    </p>
+                    <h3 className="mt-3 font-display text-2xl leading-tight font-semibold">
+                        {item.label}
+                    </h3>
+                    <p className="mt-3 max-w-xs text-sm leading-relaxed text-white/60">
+                        Informasi resmi Pengadilan Agama Penajam yang terbuka
+                        untuk masyarakat pencari keadilan.
+                    </p>
+                </div>
+                {item.url && (
+                    <a
+                        href={item.url}
+                        onClick={onNavigate}
+                        className="relative mt-8 inline-flex w-fit items-center gap-2 rounded-full border border-white/20 px-4 py-2 text-xs font-semibold transition-colors hover:border-[var(--color-accent-gold)]/60 hover:text-[var(--color-accent-gold)]"
+                    >
+                        Buka halaman utama
+                        <ArrowUpRight className="size-3.5" aria-hidden />
+                    </a>
+                )}
+            </div>
+
+            <ul className="grid gap-1.5 sm:grid-cols-2">
+                {children.map((child) => {
+                    const active = pathOf(child.url) === currentPath;
+
+                    return (
+                        <li key={child.label}>
+                            <a
+                                href={child.url ?? '#'}
+                                target={
+                                    isExternal(child.url) ? '_blank' : undefined
+                                }
+                                rel={
+                                    isExternal(child.url)
+                                        ? 'noopener noreferrer'
+                                        : undefined
+                                }
+                                onClick={onNavigate}
+                                data-testid={`mega-link-${slug(child.label)}`}
+                                className={cn(
+                                    'group flex items-center gap-3 rounded-xl px-4 py-3 text-sm transition-colors hover:bg-[var(--brand-forest)]/8',
+                                    active &&
+                                        'bg-[var(--brand-forest)]/10 font-semibold text-[var(--brand-forest)]',
+                                )}
+                            >
+                                <span
+                                    aria-hidden
+                                    className="size-1.5 shrink-0 rotate-45 bg-[var(--color-accent-gold)] transition-transform duration-300 group-hover:rotate-[135deg]"
+                                />
+                                <span className="min-w-0 flex-1">
+                                    {child.label}
+                                </span>
+                                {isExternal(child.url) && (
+                                    <ExternalLink
+                                        className="size-3.5 shrink-0 opacity-40"
+                                        aria-hidden
+                                    />
+                                )}
+                            </a>
+                        </li>
+                    );
+                })}
+            </ul>
+        </div>
+    );
+}
+
+function DesktopNav({
     items,
     currentPath,
 }: {
     items: PublicMenuItem[];
     currentPath: string;
 }) {
-    return (
-        <NavigationMenu viewport={false} className="hidden lg:flex">
-            <NavigationMenuList className="gap-0.5">
-                {items.map((item, index) => {
-                    const hasChildren =
-                        item.children && item.children.length > 0;
-                    const active = isActivePath(item.url, currentPath);
+    const [openLabel, setOpenLabel] = useState<string | null>(null);
+    const reduce = useReducedMotion();
+    const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-                    if (hasChildren) {
-                        return (
-                            <NavigationMenuItem key={`${item.label}-${index}`}>
-                                <NavigationMenuTrigger
+    useEffect(() => () => {
+        if (timer.current) {
+            clearTimeout(timer.current);
+        }
+    }, []);
+
+    const openItem = items.find(
+        (item) => item.label === openLabel && (item.children ?? []).length > 0,
+    );
+
+    function scheduleClose() {
+        timer.current = setTimeout(() => setOpenLabel(null), 140);
+    }
+
+    function cancelClose() {
+        if (timer.current) {
+            clearTimeout(timer.current);
+        }
+    }
+
+    return (
+        <nav
+            aria-label="Navigasi utama"
+            className="hidden border-t border-white/10 bg-[var(--brand-forest-deep)] lg:block"
+            data-testid="desktop-nav"
+            onMouseLeave={scheduleClose}
+            onMouseEnter={cancelClose}
+        >
+            <ul className="mx-auto flex max-w-7xl items-center gap-0.5 px-5 sm:px-8 lg:px-10">
+                {items.map((item) => {
+                    const hasChildren = (item.children ?? []).length > 0;
+                    const active = isActive(item, currentPath);
+                    const expanded = openLabel === item.label;
+
+                    return (
+                        <li
+                            key={item.label}
+                            onMouseEnter={() => {
+                                cancelClose();
+                                setOpenLabel(hasChildren ? item.label : null);
+                            }}
+                        >
+                            {hasChildren ? (
+                                <button
+                                    type="button"
+                                    aria-expanded={expanded}
+                                    data-testid={`nav-${slug(item.label)}`}
+                                    onClick={() =>
+                                        setOpenLabel(
+                                            expanded ? null : item.label,
+                                        )
+                                    }
                                     className={cn(
-                                        'h-10 rounded-full bg-transparent px-4 text-sm font-medium transition-colors hover:bg-[var(--brand-forest)]/8',
-                                        active &&
-                                            'bg-[var(--brand-forest)]/10 text-[var(--brand-forest)]',
+                                        'relative inline-flex h-12 items-center gap-1.5 px-3.5 text-[0.82rem] font-medium whitespace-nowrap text-white/80 transition-colors hover:bg-white/8 hover:text-white focus-visible:ring-2 focus-visible:ring-[var(--color-accent-gold)] focus-visible:outline-none focus-visible:ring-inset xl:px-4 xl:text-sm',
+                                        (active || expanded) &&
+                                            'bg-white/8 font-semibold text-white after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:bg-[var(--color-accent-gold)]',
                                     )}
                                 >
                                     {item.label}
-                                </NavigationMenuTrigger>
-                                <NavigationMenuContent>
-                                    <ul className="grid w-[240px] gap-1 rounded-2xl p-2">
-                                        {item.children!.map((child, cIndex) => (
-                                            <li
-                                                key={`${child.label}-${cIndex}`}
-                                            >
-                                                <NavigationMenuLink asChild>
-                                                    <a
-                                                        href={child.url ?? '#'}
-                                                        className={cn(
-                                                            'block rounded-xl px-3 py-2.5 text-sm transition-colors hover:bg-[var(--brand-forest)]/8',
-                                                            isActivePath(
-                                                                child.url,
-                                                                currentPath,
-                                                            ) &&
-                                                                'bg-[var(--brand-forest)]/10 font-semibold text-[var(--brand-forest)]',
-                                                        )}
-                                                    >
-                                                        {child.label}
-                                                    </a>
-                                                </NavigationMenuLink>
-                                            </li>
-                                        ))}
-                                    </ul>
-                                </NavigationMenuContent>
-                            </NavigationMenuItem>
-                        );
-                    }
-
-                    return (
-                        <NavigationMenuItem key={`${item.label}-${index}`}>
-                            <NavigationMenuLink asChild>
+                                    <ChevronDown
+                                        className={cn(
+                                            'size-3.5 opacity-60 transition-transform duration-300',
+                                            expanded && 'rotate-180',
+                                        )}
+                                        aria-hidden
+                                    />
+                                </button>
+                            ) : (
                                 <a
                                     href={item.url ?? '#'}
                                     aria-current={active ? 'page' : undefined}
+                                    data-testid={`nav-${slug(item.label)}`}
                                     className={cn(
-                                        navigationMenuTriggerStyle(),
-                                        'h-10 rounded-full bg-transparent px-4 transition-colors hover:bg-[var(--brand-forest)]/8',
+                                        'relative inline-flex h-12 items-center px-3.5 text-[0.82rem] font-medium whitespace-nowrap text-white/80 transition-colors hover:bg-white/8 hover:text-white focus-visible:ring-2 focus-visible:ring-[var(--color-accent-gold)] focus-visible:outline-none focus-visible:ring-inset xl:px-4 xl:text-sm',
                                         active &&
-                                            'bg-[var(--brand-forest)]/10 font-semibold text-[var(--brand-forest)]',
+                                            'bg-white/8 font-semibold text-white after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:bg-[var(--color-accent-gold)]',
                                     )}
                                 >
                                     {item.label}
                                 </a>
-                            </NavigationMenuLink>
-                        </NavigationMenuItem>
+                            )}
+                        </li>
                     );
                 })}
-            </NavigationMenuList>
-        </NavigationMenu>
+            </ul>
+
+            <AnimatePresence>
+                {openItem && (
+                    <motion.div
+                        key={openItem.label}
+                        initial={reduce ? false : { opacity: 0, y: -8 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={reduce ? { opacity: 0 } : { opacity: 0, y: -8 }}
+                        transition={{ duration: 0.2, ease: 'easeOut' }}
+                        data-testid="mega-menu-panel"
+                        className="absolute inset-x-0 top-full border-b border-[var(--hairline)] bg-[var(--paper)] shadow-[0_24px_48px_-12px_rgba(16,40,24,0.18)]"
+                    >
+                        <MegaPanel
+                            item={openItem}
+                            currentPath={currentPath}
+                            onNavigate={() => setOpenLabel(null)}
+                        />
+                    </motion.div>
+                )}
+            </AnimatePresence>
+        </nav>
     );
 }
 
-function MobileMenuTree({
+function MobileNav({
     items,
     currentPath,
-    depth = 0,
+    onNavigate,
 }: {
     items: PublicMenuItem[];
     currentPath: string;
-    depth?: number;
+    onNavigate: () => void;
 }) {
     return (
-        <ul
-            className={cn(
-                'space-y-1',
-                depth > 0 &&
-                    'mt-1 ml-3 border-l border-[var(--hairline)] pl-3',
-            )}
-        >
-            {items.map((item, index) => {
-                const active = isActivePath(item.url, currentPath);
-                const hasChildren = item.children && item.children.length > 0;
+        <ul className="space-y-1">
+            {items.map((item) => {
+                const children = item.children ?? [];
+                const active = isActive(item, currentPath);
+
+                if (children.length === 0) {
+                    return (
+                        <li key={item.label}>
+                            <a
+                                href={item.url ?? '#'}
+                                onClick={onNavigate}
+                                data-testid={`mobile-nav-${slug(item.label)}`}
+                                className={cn(
+                                    'flex min-h-12 items-center rounded-xl px-3 text-sm font-medium transition-colors hover:bg-[var(--brand-forest)]/8',
+                                    active &&
+                                        'bg-[var(--brand-forest)]/10 font-semibold text-[var(--brand-forest)]',
+                                )}
+                            >
+                                {item.label}
+                            </a>
+                        </li>
+                    );
+                }
 
                 return (
-                    <li key={`${item.label}-${index}`}>
-                        <a
-                            href={item.url ?? '#'}
-                            aria-current={active ? 'page' : undefined}
-                            className={cn(
-                                'flex min-h-11 items-center rounded-xl px-3 py-2 text-sm font-medium transition-colors hover:bg-[var(--brand-forest)]/8',
-                                active &&
-                                    'bg-[var(--brand-forest)]/10 text-[var(--brand-forest)]',
-                            )}
-                        >
-                            {item.label}
-                            {hasChildren && (
-                                <ChevronDown className="ml-auto size-4 opacity-50" />
-                            )}
-                        </a>
-                        {hasChildren && (
-                            <MobileMenuTree
-                                items={item.children!}
-                                currentPath={currentPath}
-                                depth={depth + 1}
-                            />
-                        )}
+                    <li key={item.label}>
+                        <Collapsible defaultOpen={active}>
+                            <CollapsibleTrigger
+                                data-testid={`mobile-nav-${slug(item.label)}`}
+                                className="group flex min-h-12 w-full items-center justify-between rounded-xl px-3 text-sm font-semibold transition-colors hover:bg-[var(--brand-forest)]/8"
+                            >
+                                {item.label}
+                                <ChevronDown className="size-4 opacity-50 transition-transform duration-300 group-data-[state=open]:rotate-180" />
+                            </CollapsibleTrigger>
+                            <CollapsibleContent>
+                                <ul className="mt-1 ml-3 space-y-0.5 border-l border-[var(--hairline)] pl-3">
+                                    {children.map((child) => (
+                                        <li key={child.label}>
+                                            <a
+                                                href={child.url ?? '#'}
+                                                target={
+                                                    isExternal(child.url)
+                                                        ? '_blank'
+                                                        : undefined
+                                                }
+                                                rel={
+                                                    isExternal(child.url)
+                                                        ? 'noopener noreferrer'
+                                                        : undefined
+                                                }
+                                                onClick={onNavigate}
+                                                className={cn(
+                                                    'flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm text-muted-foreground transition-colors hover:bg-[var(--brand-forest)]/8 hover:text-foreground',
+                                                    pathOf(child.url) ===
+                                                        currentPath &&
+                                                        'font-semibold text-[var(--brand-forest)]',
+                                                )}
+                                            >
+                                                {child.label}
+                                            </a>
+                                        </li>
+                                    ))}
+                                </ul>
+                            </CollapsibleContent>
+                        </Collapsible>
                     </li>
                 );
             })}
@@ -186,7 +414,7 @@ function MobileMenuTree({
 }
 
 /**
- * Header sticky: wordmark display serif, nav pil, CTA e-Court gold.
+ * Header sticky: wordmark serif, mega-menu, pencarian, pengalih bahasa, CTA e-Court.
  */
 export function SiteHeader({
     homeUrl,
@@ -198,49 +426,93 @@ export function SiteHeader({
     ecourtUrl = 'https://ecourt.mahkamahagung.go.id',
 }: SiteHeaderProps) {
     const [open, setOpen] = useState(false);
+    const [searchOpen, setSearchOpen] = useState(false);
+    const [scrolled, setScrolled] = useState(false);
+
+    useEffect(() => {
+        const onScroll = () => setScrolled(window.scrollY > 24);
+
+        onScroll();
+        window.addEventListener('scroll', onScroll, { passive: true });
+
+        return () => window.removeEventListener('scroll', onScroll);
+    }, []);
 
     return (
         <header
-            className="sticky top-0 z-40 border-b border-[var(--hairline)] bg-[color-mix(in_oklab,var(--paper)_88%,transparent)] backdrop-blur-md"
+            className={cn(
+                'sticky top-0 z-40 border-b border-[var(--hairline)] bg-[color-mix(in_oklab,var(--paper)_92%,transparent)] backdrop-blur-md transition-shadow duration-300',
+                scrolled && 'shadow-[0_10px_30px_-24px_rgba(16,40,24,0.6)]',
+            )}
             data-testid="site-header"
         >
-            <div className="mx-auto flex h-18 max-w-7xl items-center justify-between gap-4 px-5 sm:px-8 lg:px-10">
+            <div
+                className={cn(
+                    'mx-auto flex max-w-7xl items-center justify-between gap-3 px-5 transition-[height] duration-300 sm:px-8 lg:gap-5 lg:px-10',
+                    scrolled ? 'h-16' : 'h-[4.5rem]',
+                )}
+            >
                 <Link
                     href={homeUrl}
                     data-testid="site-logo"
-                    className="group flex min-w-0 items-center gap-3 rounded-xl focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                    className="group flex shrink-0 items-center gap-3 rounded-xl focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                 >
                     {logoPath ? (
                         <img
                             src={logoPath}
                             alt=""
-                            className="size-11 shrink-0 object-contain"
+                            className={cn(
+                                'shrink-0 object-contain transition-all duration-300',
+                                scrolled ? 'size-10' : 'size-12',
+                            )}
                         />
                     ) : (
-                        <span className="relative flex size-11 shrink-0 items-center justify-center rounded-xl bg-[var(--brand-forest-deep)] text-[var(--color-accent-gold)] ring-1 ring-[var(--color-accent-gold)]/40 transition-transform duration-500 group-hover:rotate-[-6deg]">
+                        <span
+                            className={cn(
+                                'relative flex shrink-0 items-center justify-center rounded-xl bg-[var(--brand-forest-deep)] text-[var(--color-accent-gold)] ring-1 ring-[var(--color-accent-gold)]/40 transition-all duration-500 group-hover:rotate-[-6deg]',
+                                scrolled ? 'size-10' : 'size-12',
+                            )}
+                        >
                             <Scale className="size-5" aria-hidden />
                         </span>
                     )}
-                    <span className="min-w-0">
-                        <span className="block truncate font-display text-base leading-tight font-semibold tracking-tight text-foreground sm:text-lg">
+                    <span className="hidden sm:block">
+                        <span className="block font-display text-base leading-tight font-semibold tracking-tight whitespace-nowrap text-foreground lg:text-[1.05rem]">
                             {siteName}
                         </span>
-                        <span className="hidden text-[0.65rem] font-semibold tracking-[0.18em] text-muted-foreground uppercase sm:block">
+                        <span className="block text-[0.6rem] font-semibold tracking-[0.16em] whitespace-nowrap text-muted-foreground uppercase">
                             Mahkamah Agung Republik Indonesia
                         </span>
                     </span>
                 </Link>
 
-                <DesktopMenu items={headerMenu} currentPath={currentPath} />
-
                 <div className="flex items-center gap-2">
-                    <div className="hidden sm:block">
+                    <Button
+                        variant="ghost"
+                        size="icon"
+                        data-testid="header-search-toggle"
+                        aria-label={
+                            searchOpen ? 'Tutup pencarian' : 'Buka pencarian'
+                        }
+                        aria-expanded={searchOpen}
+                        onClick={() => setSearchOpen((value) => !value)}
+                        className="size-11 rounded-full text-foreground hover:bg-[var(--brand-forest)]/8"
+                    >
+                        {searchOpen ? (
+                            <X className="size-5" />
+                        ) : (
+                            <Search className="size-5" />
+                        )}
+                    </Button>
+
+                    <div className="hidden md:block">
                         <LocaleSwitcher localeLinks={localeLinks} />
                     </div>
+
                     <Button
                         asChild
                         size="sm"
-                        className="hidden h-11 rounded-full bg-[var(--color-accent-gold)] px-5 font-bold text-[var(--color-accent-gold-foreground)] transition-all duration-300 hover:bg-[color-mix(in_oklab,var(--accent-gold)_82%,var(--accent-orange))] hover:shadow-[0_14px_30px_-16px_rgba(200,145,47,0.9)] md:inline-flex"
+                        className="hidden h-11 rounded-full bg-[var(--color-accent-gold)] px-5 font-bold text-[var(--color-accent-gold-foreground)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-[color-mix(in_oklab,var(--accent-gold)_82%,var(--accent-orange))] hover:shadow-[0_14px_30px_-16px_rgba(200,145,47,0.9)] md:inline-flex"
                     >
                         <a
                             href={ecourtUrl}
@@ -267,7 +539,7 @@ export function SiteHeader({
                         </SheetTrigger>
                         <SheetContent
                             side="right"
-                            className="w-[min(100%,20rem)] bg-[var(--paper)]"
+                            className="w-[min(100%,22rem)] overflow-y-auto bg-[var(--paper)]"
                         >
                             <SheetHeader>
                                 <SheetTitle className="font-display text-lg">
@@ -276,11 +548,13 @@ export function SiteHeader({
                             </SheetHeader>
                             <nav
                                 aria-label="Navigasi mobile"
-                                className="mt-4 flex flex-col gap-4 px-2"
+                                className="mt-2 flex flex-col gap-4 px-4 pb-8"
                             >
-                                <MobileMenuTree
+                                <SearchForm onDone={() => setOpen(false)} />
+                                <MobileNav
                                     items={headerMenu}
                                     currentPath={currentPath}
+                                    onNavigate={() => setOpen(false)}
                                 />
                                 <div className="border-t border-[var(--hairline)] pt-4">
                                     <LocaleSwitcher localeLinks={localeLinks} />
@@ -306,6 +580,29 @@ export function SiteHeader({
                     </Sheet>
                 </div>
             </div>
+
+            <DesktopNav items={headerMenu} currentPath={currentPath} />
+
+            <AnimatePresence>
+                {searchOpen && (
+                    <motion.div
+                        initial={{ opacity: 0, height: 0 }}
+                        animate={{ opacity: 1, height: 'auto' }}
+                        exit={{ opacity: 0, height: 0 }}
+                        transition={{ duration: 0.22, ease: 'easeOut' }}
+                        className="overflow-hidden border-t border-[var(--hairline)] bg-[var(--paper)]"
+                        data-testid="header-search-panel"
+                    >
+                        <div className="mx-auto max-w-7xl px-5 py-4 sm:px-8 lg:px-10">
+                            <SearchForm
+                                autoFocus
+                                onDone={() => setSearchOpen(false)}
+                                className="max-w-2xl"
+                            />
+                        </div>
+                    </motion.div>
+                )}
+            </AnimatePresence>
         </header>
     );
 }
