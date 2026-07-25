@@ -1,11 +1,11 @@
 import { ArrowUpRight, Check } from 'lucide-react';
 import { SectionHeading } from '@/components/public/home/section-heading';
 import { Reveal } from '@/components/public/reveal';
+import { DynamicIcon } from '@/lib/lucide-icon';
 import { cn } from '@/lib/utils';
 import {
     getPrimaryQuickAccess,
     getSecondaryQuickAccess,
-    QUICK_ACCESS_ITEMS,
 } from './quick-access-items';
 import type { QuickAccessItem } from './quick-access-items';
 
@@ -34,8 +34,6 @@ function PrimaryCard({
     item: QuickAccessItem;
     featured?: boolean;
 }) {
-    const Icon = item.IconComponent;
-
     return (
         <a
             href={item.href}
@@ -72,9 +70,9 @@ function PrimaryCard({
                         accentRing(item.accent),
                     )}
                 >
-                    <Icon
+                    <DynamicIcon
+                        name={item.icon}
                         className={featured ? 'size-7' : 'size-6'}
-                        aria-hidden
                     />
                 </span>
                 <h3
@@ -120,8 +118,6 @@ function PrimaryCard({
 }
 
 function SecondaryLink({ item }: { item: QuickAccessItem }) {
-    const Icon = item.IconComponent;
-
     return (
         <a
             href={item.href}
@@ -131,7 +127,7 @@ function SecondaryLink({ item }: { item: QuickAccessItem }) {
             className="group flex items-center gap-3 rounded-full border border-[var(--hairline)] bg-card/70 py-2.5 pr-4 pl-2.5 transition-all duration-300 hover:border-[var(--brand-forest)]/35 hover:bg-card hover:shadow-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
         >
             <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[var(--brand-forest)]/8 text-[var(--brand-forest)] transition-colors group-hover:bg-[var(--brand-forest)] group-hover:text-white dark:text-[var(--color-accent-gold)]">
-                <Icon className="size-4" aria-hidden />
+                <DynamicIcon name={item.icon} className="size-4" />
             </span>
             <span className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">
                 {item.label}
@@ -146,7 +142,7 @@ function SecondaryLink({ item }: { item: QuickAccessItem }) {
  * Ditarik naik agar bertumpuk dengan hero (menghilangkan kesan blok bertumpuk kaku).
  */
 export function QuickAccess({
-    items = QUICK_ACCESS_ITEMS,
+    items = [],
     title = 'Mulai dari layanan yang paling sering dicari',
     subtitle = 'Empat kanal utama untuk pencari keadilan, ditambah tautan cepat ke layanan lainnya.',
     className,
@@ -154,6 +150,10 @@ export function QuickAccess({
     const primary = getPrimaryQuickAccess(items);
     const secondary = getSecondaryQuickAccess(items);
     const [first, ...rest] = primary;
+
+    if (items.length === 0) {
+        return null;
+    }
 
     return (
         <section

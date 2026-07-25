@@ -70,6 +70,11 @@ class SiteSettings extends Settings
 
     public ?string $direktori_putusan_url = null;
 
+    public ?string $ecourt_url = null;
+
+    /** JSON string: list of label pita layanan berjalan */
+    public string $marquee_items_json = '[]';
+
     public static function group(): string
     {
         return 'site';

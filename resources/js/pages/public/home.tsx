@@ -10,6 +10,7 @@ import { LiveInfoCards } from '@/components/public/home/live-info-cards';
 import type { LiveInfoItem } from '@/components/public/home/live-info-cards';
 import { NewsSection } from '@/components/public/home/news-section';
 import { QuickAccess } from '@/components/public/home/quick-access';
+import type { QuickAccessItem } from '@/components/public/home/quick-access-items';
 import { Section } from '@/components/public/home/section';
 import { SectionHeading } from '@/components/public/home/section-heading';
 import type { ServiceHourRow } from '@/components/public/home/service-hours';
@@ -70,6 +71,8 @@ type HomeProps = PublicLayoutSharedProps & {
     integrityZones: IntegrityZoneItem[];
     documents: DocumentItem[];
     liveInfo: LiveInfoItem[];
+    quickAccess: QuickAccessItem[];
+    marqueeItems: string[];
     agenda: AgendaItem[];
     serviceHours: ServiceHourRow[];
     serviceHoursNote?: string | null;
@@ -90,6 +93,8 @@ export default function PublicHome(props: HomeProps) {
         integrityZones,
         documents,
         liveInfo,
+        quickAccess,
+        marqueeItems,
         agenda,
         serviceHours,
         serviceHoursNote,
@@ -103,10 +108,10 @@ export default function PublicHome(props: HomeProps) {
     return (
         <PublicLayout {...layoutProps} {...seo} jsonLd={jsonLd} fullBleed>
             {/* 1. Layanan prioritas — bertumpuk di atas hero */}
-            <QuickAccess />
+            <QuickAccess items={quickAccess} />
 
             {/* 2. Pita ragam layanan sebagai transisi */}
-            <ServiceMarquee />
+            <ServiceMarquee items={marqueeItems} />
 
             {/* 3. Ruang informasi editorial */}
             <Section tone="paper" space="md" labelledBy="news-heading">

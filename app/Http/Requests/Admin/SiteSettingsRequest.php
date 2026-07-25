@@ -147,6 +147,26 @@ class SiteSettingsRequest extends FormRequest
                     $fail('URL direktori putusan harus berupa URL HTTPS yang valid.');
                 },
             ],
+            'ecourt_url' => [
+                'nullable',
+                'string',
+                'max:2048',
+                function (string $attribute, mixed $value, Closure $fail): void {
+                    if ($value === null || ! is_string($value) || $value === '') {
+                        return;
+                    }
+
+                    $link = strtolower($value);
+
+                    if (str_starts_with($link, 'https://') && filter_var($value, FILTER_VALIDATE_URL) !== false) {
+                        return;
+                    }
+
+                    $fail('URL e-Court harus berupa URL HTTPS yang valid.');
+                },
+            ],
+            'marquee_items' => ['nullable', 'array', 'max:30'],
+            'marquee_items.*' => ['nullable', 'string', 'max:120'],
         ];
     }
 }

@@ -1,0 +1,27 @@
+{
+  "summary": "Frontend-only end-to-end verification of the new 'Konten Beranda' (homepage-links) admin CRUD + Settings (ecourt_url, marquee_items). All acceptance criteria in the review request pass: homepage renders required data-testids on desktop 1920x900 and mobile 390x844 without horizontal scroll, admin index /admin/homepage-links shows all four homepage-group-{quick_access,document,live_info,related_link} cards, create -> edit -> deactivate -> delete flow works and each state is reflected on the public homepage, validation blocks empty title and javascript: URL with proper Indonesian/English error messages, Pengaturan page exposes #ecourt_url and #marquee_items and the marquee text 'Layanan Uji QA' propagates to [data-testid=service-marquee] then reverts after restoring the original value, and the footer 'TAUTAN TERKAIT' section lists the related_link group entries (Mahkamah Agung RI, Direktorat Jenderal Badilag, e-Court MA RI, SIWAS MA RI). No real console errors were observed.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "HomepageLinkRequest.safeLink correctly blocks javascript:/data: schemes and allows either absolute URLs or relative paths beginning with /. Validation message localized: 'Tautan tidak menggunakan skema yang diizinkan.'.",
+    "HomepageLinkController flushes PublicLayoutProps cache on store/update/destroy so the public homepage reflects changes immediately without stale cache.",
+    "PublicLayoutProps.base caches per-language for 1 hour and now includes ecourtUrl + relatedLinks pulled from HomepageLink activeGroup('related_link'); cache invalidation via flushCache() iterates Language ids -- OK.",
+    "form.tsx correctly transforms payload to strip icon/cta_label/tier for non-quick_access groups and badge/accent for non-live_info groups before submission, which keeps request payload clean.",
+    "The 'title required' validation message on the create form is displayed in English ('The title field is required.'). Consider providing an Indonesian translation via resources/lang/id/validation.php or a custom attribute mapping for consistency with the rest of the Indonesian UI (the URL scheme error is already localized).",
+    "Non-blocking: the preview environment logs 'Mixed Content' warnings because some client-side XHR requests are issued against http:// while the page is loaded over https://. Not caused by this change set, but worth flagging so no future admin XHR breaks under strict browsers."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A (skipped)", "frontend": "100% (all 9 acceptance items pass)"},
+  "test_credentials": "admin@papenajam.test / password123 - verified working",
+  "seed_data_creation": "Test created HomepageLink id=23 titled 'QA Uji Coba Item' -> edited -> deactivated -> deleted. Also temporarily appended 'Layanan Uji QA' to SiteSettings.marquee_items then restored the original value. DB verified via `php artisan tinker` that id=23 was removed after the delete action.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Homepage links admin CRUD (/admin/homepage-links) + Settings (ecourt_url, marquee_items) are fully wired. Selectors used: homepage-link-{create,group,title,description,url,icon,cta,tier,accent,sort,external,active,submit}, homepage-link-edit-{id}, homepage-link-delete-{id}, homepage-group-{quick_access|document|live_info|related_link}, homepage-links-page. Note: post-DELETE the admin list occasionally still renders the old row in the same tick due to Inertia async transition -- reload /admin/homepage-links to see the fresh list. Login sometimes reports staying on /login in playwright's page.url immediately after submit, but subsequent /admin/* requests succeed (Inertia XHR sets session cookie before nav completes) -- rely on wait_for_selector on an admin page element rather than URL matching.",
+  "rca of the issue": "No bugs found. Verified end-to-end: create form persists, cache flush propagates changes to public homepage immediately, edit reflects new title, deactivation removes item from public view, delete removes it from DB and homepage, validation blocks empty title and javascript: URL scheme, settings page's ecourt_url and marquee_items are persisted, marquee value flows to [data-testid=service-marquee] and related_link group feeds the footer 'TAUTAN TERKAIT' list."
+}

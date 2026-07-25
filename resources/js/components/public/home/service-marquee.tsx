@@ -32,7 +32,12 @@ export function ServiceMarquee({
     pauseOnHover = true,
     repeat = 4,
 }: ServiceMarqueeProps) {
-    const displayServices = services || items || DEFAULT_SERVICE_LABELS;
+    const displayServices =
+        services?.length
+            ? services
+            : items?.length
+              ? items
+              : DEFAULT_SERVICE_LABELS;
 
     return (
         <section

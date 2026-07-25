@@ -4,6 +4,7 @@ import {
     Files,
     FolderTree,
     GalleryVerticalEnd,
+    Home,
     Image,
     Languages,
     LayoutDashboard,
@@ -27,6 +28,7 @@ import categories from '@/routes/admin/categories';
 import contactMessages from '@/routes/admin/contact-messages';
 import contentTypes from '@/routes/admin/content-types';
 import galleries from '@/routes/admin/galleries';
+import homepageLinksRoutes from '@/routes/admin/homepage-links';
 import innovations from '@/routes/admin/innovations';
 import integrityZones from '@/routes/admin/integrity-zones';
 import media from '@/routes/admin/media';
@@ -125,6 +127,13 @@ export const NAV_ITEMS: NavItem[] = [
         label: 'Widget',
         href: widgets.index.url(),
         icon: LayoutTemplate,
+        group: 'appearance',
+        permission: 'admin.access-appearance',
+    },
+    {
+        label: 'Konten Beranda',
+        href: homepageLinksRoutes.index.url(),
+        icon: Home,
         group: 'appearance',
         permission: 'admin.access-appearance',
     },
