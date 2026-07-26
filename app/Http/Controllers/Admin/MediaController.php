@@ -104,6 +104,30 @@ class MediaController extends Controller
     }
 
     /**
+     * Upload gambar inline langsung dari editor Tiptap ("Unggah dari PC") —
+     * selalu balas JSON (dipakai via useHttp, bukan visit Inertia biasa).
+     * Hanya untuk Post/Page yang SUDAH tersimpan (model_id ada).
+     */
+    public function quickUpload(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'file' => ['required', 'file', 'mimes:jpg,jpeg,png,webp', 'max:10240'],
+            'model_type' => ['required', 'in:Post,Page'],
+            'model_id' => ['required', 'integer'],
+        ]);
+
+        $model = $this->resolveModel($validated['model_type'], (int) $validated['model_id']);
+        $this->authorize('update', $model);
+        $file = $request->file('file');
+
+        abort_unless($file instanceof UploadedFile, 422, 'File upload tidak valid.');
+
+        $media = $model->addMedia($file)->toMediaCollection('content');
+
+        return response()->json(['data' => $this->serializeMedia($media)]);
+    }
+
+    /**
      * Perbarui alt-text media: satu alt default + override opsional per bahasa
      * (baseline ramping PRD Lampiran A.2). Otorisasi via model induk.
      */

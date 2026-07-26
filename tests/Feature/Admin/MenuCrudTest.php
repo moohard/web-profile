@@ -193,3 +193,86 @@ test('Editor dan Author tidak dapat mengakses menu', function () {
         $this->actingAs($user)->delete("/admin/menus/{$menu->id}")->assertForbidden();
     }
 });
+
+
+test('item menu boleh dibuat hanya dengan bahasa default (EN opsional, tidak silent-fail)', function () {
+    $admin = menuAdmin();
+    $idLang = Language::idFor('id');
+    $enLang = Language::idFor('en');
+    $menu = Menu::factory()->create(['location' => 'Header']);
+
+    $this->actingAs($admin)
+        ->post("/admin/menus/{$menu->id}/items", [
+            'parent_id' => null,
+            'link_type' => LinkType::Url->value,
+            'link_ref' => null,
+            'url' => '/kontak',
+            'sort_order' => 1,
+            'translations' => [
+                ['language_id' => $idLang, 'label' => 'Kontak'],
+                ['language_id' => $enLang, 'label' => ''],
+            ],
+        ])
+        ->assertRedirect();
+
+    $item = MenuItem::query()->where('menu_id', $menu->id)->firstOrFail();
+
+    expect($item->translations()->count())->toBe(1)
+        ->and($item->translations()->where('language_id', $idLang)->value('label'))->toBe('Kontak');
+});
+
+test('item menu ditolak bila bahasa default kosong', function () {
+    $admin = menuAdmin();
+    $idLang = Language::idFor('id');
+    $menu = Menu::factory()->create();
+
+    $this->actingAs($admin)
+        ->post("/admin/menus/{$menu->id}/items", [
+            'parent_id' => null,
+            'link_type' => LinkType::Url->value,
+            'link_ref' => null,
+            'url' => '/kontak',
+            'sort_order' => 1,
+            'translations' => [
+                ['language_id' => $idLang, 'label' => ''],
+            ],
+        ])
+        ->assertSessionHasErrors('translations');
+});
+
+test('item menu link_type Page ditolak bila link_ref tidak ada di tabel pages', function () {
+    $admin = menuAdmin();
+    $idLang = Language::idFor('id');
+    $menu = Menu::factory()->create();
+
+    $this->actingAs($admin)
+        ->post("/admin/menus/{$menu->id}/items", [
+            'parent_id' => null,
+            'link_type' => LinkType::Page->value,
+            'link_ref' => '999999',
+            'url' => null,
+            'sort_order' => 1,
+            'translations' => [
+                ['language_id' => $idLang, 'label' => 'Halaman Hantu'],
+            ],
+        ])
+        ->assertSessionHasErrors('link_ref');
+});
+
+test('admin/menus mengurutkan menu Header sebelum Footer dan mengirim opsi picker', function () {
+    $admin = menuAdmin();
+    Menu::query()->delete();
+    Menu::factory()->create(['name' => 'Footer Z', 'location' => 'Footer']);
+    Menu::factory()->create(['name' => 'Header A', 'location' => 'Header']);
+
+    $this->actingAs($admin)
+        ->get('/admin/menus')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('menus.0.location', 'Header')
+            ->where('menus.1.location', 'Footer')
+            ->has('pageOptions')
+            ->has('contentTypeOptions')
+            ->has('postOptions')
+        );
+});

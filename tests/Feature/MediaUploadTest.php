@@ -188,3 +188,46 @@ it('Non-admin tidak bisa POST /admin/media', function () {
 
     $response->assertRedirect('/login');
 });
+
+
+it('POST /admin/media/quick-upload balas JSON dan menyimpan ke collection content', function () {
+    $admin = User::where('email', env('ADMIN_EMAIL', 'admin@papenajam.test'))->first();
+    $type = ContentType::where('slug', 'berita')->first();
+    $post = Post::factory()->create(['type_id' => $type->id]);
+
+    $response = $this->actingAs($admin)->postJson('/admin/media/quick-upload', [
+        'file' => UploadedFile::fake()->image('inline.jpg', 800, 600),
+        'model_type' => 'Post',
+        'model_id' => $post->id,
+    ]);
+
+    $response->assertOk()
+        ->assertJsonStructure(['data' => ['id', 'url']])
+        ->assertHeaderMissing('X-Inertia');
+
+    expect($post->fresh()->getMedia('content'))->toHaveCount(1);
+});
+
+it('POST /admin/media/quick-upload menolak MIME tidak valid', function () {
+    $admin = User::where('email', env('ADMIN_EMAIL', 'admin@papenajam.test'))->first();
+    $type = ContentType::where('slug', 'berita')->first();
+    $post = Post::factory()->create(['type_id' => $type->id]);
+
+    $this->actingAs($admin)->postJson('/admin/media/quick-upload', [
+        'file' => UploadedFile::fake()->create('a.txt', 100, 'text/plain'),
+        'model_type' => 'Post',
+        'model_id' => $post->id,
+    ])->assertUnprocessable();
+});
+
+it('Author ditolak quick-upload ke post yang bukan miliknya', function () {
+    $author = User::factory()->create()->assignRole(UserRole::Author->value);
+    $type = ContentType::where('slug', 'berita')->first();
+    $post = Post::factory()->create(['type_id' => $type->id]);
+
+    $this->actingAs($author)->postJson('/admin/media/quick-upload', [
+        'file' => UploadedFile::fake()->image('a.jpg'),
+        'model_type' => 'Post',
+        'model_id' => $post->id,
+    ])->assertForbidden();
+});

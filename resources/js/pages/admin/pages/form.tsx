@@ -1,5 +1,5 @@
 import { Head, useForm } from '@inertiajs/react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { AiSuggestButton } from '@/components/admin/ai-suggest-button';
 import LanguageTabs from '@/components/admin/language-tabs';
@@ -144,6 +144,21 @@ export default function PageForm({
     // seluruh bahasa yang judulnya terisi, sesuai urutan `languages`).
     const errorsAt = form.errors as Record<string, string | undefined>;
     const translationsError = errorsAt.translations;
+
+    // Bila validasi gagal pada bahasa yang sedang TIDAK aktif, loncat otomatis
+    // ke tab tersebut supaya error tidak "diam-diam" tersembunyi di tab lain.
+    useEffect(() => {
+        const erroredLanguage = languages.find((lang, idx) =>
+            Object.keys(errorsAt).some((key) =>
+                key.startsWith(`translations.${idx}.`),
+            ),
+        );
+
+        if (erroredLanguage && erroredLanguage.id !== activeLanguageId) {
+            setActiveLanguageId(erroredLanguage.id);
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [form.errors]);
 
     function updateTranslation(
         languageId: number,
@@ -411,6 +426,12 @@ export default function PageForm({
                                                             )
                                                         }
                                                         ariaLabel={`Konten halaman dalam ${lang.name}`}
+                                                        uploadContext={{
+                                                            modelType: 'Page',
+                                                            modelId:
+                                                                page?.id ??
+                                                                null,
+                                                        }}
                                                     />
                                                     <InputError
                                                         message={fieldError(

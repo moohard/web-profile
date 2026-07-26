@@ -222,3 +222,34 @@ it('quick-create mengunci baris bahasa stabil dan mengulang transaksi saat deadl
         ->toContain('->lockForUpdate()')
         ->toContain('attempts: 3');
 });
+
+
+it('POST /admin/tags boleh hanya bahasa default, EN kosong tidak silent-fail', function () {
+    $idLang = Language::idFor('id');
+    $enLang = Language::idFor('en');
+
+    $this->actingAs(tagAdmin())
+        ->post('/admin/tags', [
+            'translations' => [
+                ['language_id' => $idLang, 'name' => 'Hanya ID'],
+                ['language_id' => $enLang, 'name' => ''],
+            ],
+        ])
+        ->assertRedirect();
+
+    $tag = Tag::query()->where('slug', 'hanya-id')->firstOrFail();
+
+    expect($tag->translations()->count())->toBe(1);
+});
+
+it('POST /admin/tags ditolak bila bahasa default kosong', function () {
+    $idLang = Language::idFor('id');
+
+    $this->actingAs(tagAdmin())
+        ->post('/admin/tags', [
+            'translations' => [
+                ['language_id' => $idLang, 'name' => ''],
+            ],
+        ])
+        ->assertSessionHasErrors('translations');
+});

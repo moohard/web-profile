@@ -1,5 +1,5 @@
 import { Head, useForm, useHttp } from '@inertiajs/react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { AiSuggestButton } from '@/components/admin/ai-suggest-button';
 import LanguageTabs from '@/components/admin/language-tabs';
@@ -155,6 +155,9 @@ export default function PostForm({
 
     /** Backend selalu mengurutkan bahasa default sebagai opsi pertama. */
     const defaultLanguage = languages[0];
+    const [activeLanguageId, setActiveLanguageId] = useState<number>(
+        languages[0]?.id ?? 0,
+    );
     const [availableTags, setAvailableTags] = useState(tags);
     const [featuredPreview, setFeaturedPreview] =
         useState<FeaturedMedia | null>(post?.featured_media ?? null);
@@ -176,6 +179,24 @@ export default function PostForm({
     // seluruh bahasa yang judulnya terisi, sesuai urutan `languages`).
     const errorsAt = form.errors as Record<string, string | undefined>;
     const translationsError = errorsAt.translations;
+
+    // Bila validasi gagal pada bahasa yang sedang TIDAK aktif, loncat otomatis
+    // ke tab tersebut supaya error tidak "diam-diam" tersembunyi di tab lain.
+    useEffect(() => {
+        const erroredLanguage = languages.find((lang, idx) =>
+            Object.keys(errorsAt).some((key) =>
+                key.startsWith(`translations.${idx}.`),
+            ),
+        );
+
+        if (
+            erroredLanguage &&
+            erroredLanguage.id !== activeLanguageId
+        ) {
+            setActiveLanguageId(erroredLanguage.id);
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [form.errors]);
 
     // Gaya bahasa dari jenis konten yang dipilih — dipakai sebagai konteks "Koreksi dengan AI".
     const selectedWritingStyleId =
@@ -274,6 +295,8 @@ export default function PostForm({
                             <LanguageTabs
                                 languages={languages}
                                 idPrefix="post"
+                                active={activeLanguageId}
+                                onActiveChange={setActiveLanguageId}
                                 renderPanel={(lang) => {
                                     const t = form.data.translations[lang.id];
                                     const idx = languages.findIndex(
@@ -429,6 +452,11 @@ export default function PostForm({
                                                         )
                                                     }
                                                     ariaLabel={`Konten dalam ${lang.name}`}
+                                                    uploadContext={{
+                                                        modelType: 'Post',
+                                                        modelId:
+                                                            post?.id ?? null,
+                                                    }}
                                                 />
                                                 <InputError
                                                     message={fieldError('body')}

@@ -63,13 +63,14 @@ class TagController extends Controller
         $data = $request->validated();
 
         DB::transaction(function () use ($data): void {
-            $slugSource = $data['slug'] ?? $data['translations'][0]['name'];
+            $translations = $this->filledTranslations($data['translations']);
+            $slugSource = $data['slug'] ?? $translations[0]['name'];
 
             $tag = Tag::create([
                 'slug' => ContentSlug::unique(Tag::class, $slugSource),
             ]);
 
-            $this->syncTranslations($tag, $data['translations']);
+            $this->syncTranslations($tag, $translations);
         });
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Tag berhasil dibuat.']);
@@ -103,13 +104,14 @@ class TagController extends Controller
         $data = $request->validated();
 
         DB::transaction(function () use ($data, $tag): void {
-            $slugSource = $data['slug'] ?? $data['translations'][0]['name'];
+            $translations = $this->filledTranslations($data['translations']);
+            $slugSource = $data['slug'] ?? $translations[0]['name'];
 
             $tag->update([
                 'slug' => ContentSlug::unique(Tag::class, $slugSource, $tag->id),
             ]);
 
-            $this->syncTranslations($tag, $data['translations']);
+            $this->syncTranslations($tag, $translations);
         });
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Tag berhasil diperbarui.']);
@@ -137,6 +139,20 @@ class TagController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Tag berhasil dihapus.']);
 
         return back();
+    }
+
+    /**
+     * Buang translation dengan name kosong — bahasa non-default opsional.
+     *
+     * @param  list<array{language_id: int|string, name: ?string}>  $translations
+     * @return list<array{language_id: int, name: string}>
+     */
+    private function filledTranslations(array $translations): array
+    {
+        return array_values(array_filter(
+            $translations,
+            fn (array $translation): bool => filled($translation['name'] ?? null),
+        ));
     }
 
     /**

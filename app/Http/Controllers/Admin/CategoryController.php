@@ -64,7 +64,7 @@ class CategoryController extends Controller
      */
     public function store(CategoryRequest $request): RedirectResponse
     {
-        $data = $request->validated();
+        $data = $request->validatedCategoryData();
 
         DB::transaction(function () use ($data): void {
             $slugSource = $data['slug'] ?? $data['translations'][0]['name'];

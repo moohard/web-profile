@@ -48,6 +48,9 @@ class Post extends Model implements HasMedia
         $this->addMediaCollection('featured')
             ->singleFile()
             ->withResponsiveImages();
+
+        // Gambar inline di konten body — dipakai tombol "Unggah dari PC" di editor.
+        $this->addMediaCollection('content');
     }
 
     /** @return BelongsTo<ContentType, $this> */

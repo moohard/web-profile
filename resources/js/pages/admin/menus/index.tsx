@@ -1,5 +1,5 @@
 import { Head, router, useForm } from '@inertiajs/react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import LanguageTabs from '@/components/admin/language-tabs';
 import type { LanguageOption } from '@/components/admin/language-tabs';
 import InputError from '@/components/input-error';
@@ -46,6 +46,10 @@ type Menu = {
     location: 'Header' | 'Footer';
     items: MenuItem[];
 };
+
+type PageOption = { id: number; title: string };
+type ContentTypeOption = { id: number; name: string };
+type PostOption = { id: number; title: string; typeName: string };
 
 type MenuFormData = { name: string; location: 'Header' | 'Footer' };
 
@@ -161,11 +165,17 @@ function ItemDialog({
     menu,
     parent,
     languages,
+    pageOptions,
+    contentTypeOptions,
+    postOptions,
     onClose,
 }: {
     menu: Menu;
     parent?: MenuItem;
     languages: LanguageOption[];
+    pageOptions: PageOption[];
+    contentTypeOptions: ContentTypeOption[];
+    postOptions: PostOption[];
     onClose: () => void;
 }) {
     const form = useForm<ItemFormData>({
@@ -177,13 +187,28 @@ function ItemDialog({
         caption: '',
         translations: translationValues(languages),
     });
+    const [activeLanguageId, setActiveLanguageId] = useState<number>(
+        languages[0]?.id ?? 0,
+    );
 
+    const errorsAt = form.errors as Record<string, string | undefined>;
     const translationErrors: Record<number, string | undefined> = {};
     languages.forEach((language, index) => {
-        translationErrors[language.id] = (
-            form.errors as Record<string, string>
-        )[`translations.${index}.label`];
+        translationErrors[language.id] = errorsAt[`translations.${index}.label`];
     });
+
+    // Bila validasi gagal pada bahasa yang sedang TIDAK aktif, loncat otomatis
+    // ke tab tersebut supaya error tidak "diam-diam" tersembunyi di tab lain.
+    useEffect(() => {
+        const erroredLanguage = languages.find(
+            (lang) => translationErrors[lang.id] !== undefined,
+        );
+
+        if (erroredLanguage && erroredLanguage.id !== activeLanguageId) {
+            setActiveLanguageId(erroredLanguage.id);
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [form.errors]);
 
     function submit(event: React.FormEvent) {
         event.preventDefault();
@@ -191,17 +216,40 @@ function ItemDialog({
             ...data,
             link_ref: data.link_type === 'Url' ? null : data.link_ref || null,
             url: data.link_type === 'Url' ? data.url || null : null,
-            translations: languages.map((language) => ({
-                language_id: language.id,
-                label: data.translations[language.id] ?? '',
-                caption: data.caption || null,
-            })),
+            translations: languages
+                .filter(
+                    (language) =>
+                        data.translations[language.id]?.trim() !== '',
+                )
+                .map((language) => ({
+                    language_id: language.id,
+                    label: data.translations[language.id] ?? '',
+                    caption: data.caption || null,
+                })),
         }));
         form.post(menusRoutes.items.store.url(menu.id), {
             preserveScroll: true,
             onSuccess: onClose,
         });
     }
+
+    const targetOptions: { value: string; label: string }[] =
+        form.data.link_type === 'Page'
+            ? pageOptions.map((p) => ({
+                  value: String(p.id),
+                  label: p.title,
+              }))
+            : form.data.link_type === 'ContentArchive'
+              ? contentTypeOptions.map((c) => ({
+                    value: String(c.id),
+                    label: c.name,
+                }))
+              : form.data.link_type === 'ContentSingle'
+                ? postOptions.map((p) => ({
+                      value: String(p.id),
+                      label: `${p.title} (${p.typeName})`,
+                  }))
+                : [];
 
     return (
         <Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -214,6 +262,7 @@ function ItemDialog({
                     </DialogTitle>
                 </DialogHeader>
                 <form onSubmit={submit} className="space-y-4">
+                    <InputError message={errorsAt.translations} />
                     <LanguageTabs
                         languages={languages}
                         values={form.data.translations}
@@ -225,6 +274,8 @@ function ItemDialog({
                             })
                         }
                         idPrefix="menu-item"
+                        active={activeLanguageId}
+                        onActiveChange={setActiveLanguageId}
                     />
                     <div className="space-y-1">
                         <Label htmlFor="item-caption">
@@ -245,11 +296,16 @@ function ItemDialog({
                         <Label htmlFor="link-type">Jenis tautan</Label>
                         <Select
                             value={form.data.link_type}
-                            onValueChange={(value: MenuItem['link_type']) =>
-                                form.setData('link_type', value)
-                            }
+                            onValueChange={(value: MenuItem['link_type']) => {
+                                form.setData('link_type', value);
+                                form.setData('link_ref', '');
+                            }}
                         >
-                            <SelectTrigger id="link-type" className="w-full">
+                            <SelectTrigger
+                                id="link-type"
+                                className="w-full"
+                                data-testid="menu-item-link-type"
+                            >
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
@@ -279,15 +335,37 @@ function ItemDialog({
                         </div>
                     ) : (
                         <div className="space-y-1">
-                            <Label htmlFor="link-ref">ID target</Label>
-                            <Input
-                                id="link-ref"
-                                value={form.data.link_ref}
-                                onChange={(event) =>
-                                    form.setData('link_ref', event.target.value)
+                            <Label htmlFor="link-ref">Target</Label>
+                            <Select
+                                value={form.data.link_ref || undefined}
+                                onValueChange={(value) =>
+                                    form.setData('link_ref', value)
                                 }
-                                placeholder="ID halaman atau konten"
-                            />
+                            >
+                                <SelectTrigger
+                                    id="link-ref"
+                                    className="w-full"
+                                    data-testid="menu-item-target-select"
+                                >
+                                    <SelectValue placeholder="Pilih target" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {targetOptions.length === 0 ? (
+                                        <div className="px-3 py-2 text-sm text-muted-foreground">
+                                            Tidak ada opsi tersedia.
+                                        </div>
+                                    ) : (
+                                        targetOptions.map((option) => (
+                                            <SelectItem
+                                                key={option.value}
+                                                value={option.value}
+                                            >
+                                                {option.label}
+                                            </SelectItem>
+                                        ))
+                                    )}
+                                </SelectContent>
+                            </Select>
                             <InputError message={form.errors.link_ref} />
                         </div>
                     )}
@@ -316,9 +394,15 @@ function flattenedItems(items: MenuItem[]): MenuItem[] {
 export default function MenusIndex({
     menus,
     languages,
+    pageOptions,
+    contentTypeOptions,
+    postOptions,
 }: {
     menus: Menu[];
     languages: LanguageOption[];
+    pageOptions: PageOption[];
+    contentTypeOptions: ContentTypeOption[];
+    postOptions: PostOption[];
 }) {
     const [menuDialog, setMenuDialog] = useState<number | 'new' | null>(null);
     const [itemDialog, setItemDialog] = useState<{
@@ -696,6 +780,9 @@ export default function MenusIndex({
                     menu={itemDialog.menu}
                     parent={itemDialog.parent}
                     languages={languages}
+                    pageOptions={pageOptions}
+                    contentTypeOptions={contentTypeOptions}
+                    postOptions={postOptions}
                     onClose={() => setItemDialog(null)}
                 />
             )}
