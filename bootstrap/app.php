@@ -32,7 +32,10 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // Aplikasi berjalan di belakang reverse proxy (Coolify/Kubernetes ingress):
         // percayai header X-Forwarded-* agar URL yang dihasilkan tetap HTTPS.
-        $middleware->trustProxies(at: env('TRUSTED_PROXIES'));
+        $middleware->trustProxies(at: array_values(array_filter(array_map(
+            'trim',
+            explode(',', (string) env('TRUSTED_PROXIES')),
+        ))));
         $middleware->trustHosts(at: fn (): array => [
             '^'.preg_quote((string) parse_url((string) config('app.url'), PHP_URL_HOST), '/').'$',
         ]);

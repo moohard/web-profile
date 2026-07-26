@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-# Entrypoint container Coolify — papenajam-web
+# Entrypoint container production — papenajam-web
 # Menjalankan 4 proses secara paralel dengan trap & logging:
 #   1. node bootstrap/ssr/ssr.js      (Inertia SSR server, port 13714)
 #   2. php-fpm / octane /artisan serve (web server utama, port 8000)
@@ -15,6 +15,12 @@
 
 set -e
 set -u
+
+# Derive trusted proxy dari network container dan validasi semua environment
+# production sebelum Laravel membaca/cache konfigurasi.
+# shellcheck source=deploy/security/prepare-runtime-env.sh
+source /app/deploy/security/prepare-runtime-env.sh
+prepare_runtime_environment || exit 1
 
 # ---------- Log helper ----------
 log() { printf '[%s] [start.sh] %s\n' "$(date '+%Y-%m-%dT%H:%M:%S%z')" "$*"; }
@@ -39,7 +45,7 @@ trap cleanup SIGTERM SIGINT SIGQUIT
 
 # ---------- 0. Sanity checks ----------
 [ -z "${APP_KEY:-}" ] && log "WARNING: APP_KEY belum di-set. Jalankan 'php artisan key:generate'."
-[ -z "${DB_HOST:-}" ] && log "WARNING: DB_HOST belum di-set — koneksi database akan gagal."
+[ -z "${DB_HOST:-}" ] && [ -z "${DB_URL:-}" ] && log "WARNING: DB_HOST/DB_URL belum di-set — koneksi database akan gagal."
 
 # ---------- 1. Pastikan storage/bootstrap writable ----------
 mkdir -p storage/framework/{sessions,views,cache,data}

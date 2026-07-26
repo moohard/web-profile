@@ -11,7 +11,7 @@ Project sudah memiliki fondasi keamanan yang baik: CSRF bawaan Laravel, Fortify 
 
 | Severity | Temuan | Status |
 |---|---|---|
-| High | URL provider AI dapat diarahkan ke host lokal/private sehingga admin yang disusupi dapat memicu SSRF | Diperbaiki: endpoint wajib HTTPS, DNS/IP private dan reserved ditolak |
+| High | URL provider AI dapat diarahkan ke host lokal/private sehingga admin yang disusupi dapat memicu SSRF | Diperbaiki berlapis: HTTPS + exact-host allowlist, DNS/IP private ditolak, redirect dimatikan, dan nftables egress allowlist tersedia |
 | Medium | Validasi tautan CMS tidak konsisten; beberapa skema non-web dapat lolos dan menjadi tautan berbahaya | Diperbaiki: aturan `SafeUrl` terpusat hanya menerima path relatif atau HTTP/HTTPS |
 | Medium | Proxy dipercaya secara global sehingga header forwarded dapat dipalsukan bila aplikasi dapat diakses tanpa ingress | Diperbaiki: proxy kini wajib diatur eksplisit lewat `TRUSTED_PROXIES` |
 | Medium | Host header belum dibatasi | Diperbaiki: host dibatasi sesuai host `APP_URL` |
@@ -35,8 +35,16 @@ Project sudah memiliki fondasi keamanan yang baik: CSRF bawaan Laravel, Fortify 
 - Isi `BACKUP_ARCHIVE_PASSWORD` dengan secret kuat agar arsip database terenkripsi.
 - Aktifkan Cloudflare Turnstile untuk form publik bila trafik spam meningkat.
 
+Status implementasi production:
+
+- Template aman: `/app/deploy/production.env.example`.
+- Fail-fast startup dan trusted proxy auto-detection: `/app/deploy/security/prepare-runtime-env.sh`.
+- Generator secret tanpa menyimpan secret ke Git: `/app/deploy/security/generate-production-secrets.sh`.
+- Network egress control nftables + DNS refresh timer: `/app/deploy/security/install-egress-control.sh`.
+- Panduan VPS/Nginx/Caddy: `/app/deploy/PRODUCTION_SECURITY.md`.
+
 ## Risiko Residual
 
-- Pemeriksaan SSRF berbasis DNS mengurangi akses private network, tetapi kontrol egress jaringan tetap direkomendasikan untuk pertahanan terhadap DNS rebinding.
+- Egress nftables harus diaktifkan pada VPS agar pertahanan DNS rebinding berlaku di lapisan jaringan; kode repository tidak dapat mengubah firewall host tanpa akses root VPS.
 - Dokumen DOC/XLS yang diunggah dapat membawa macro bagi pengguna yang mengunduhnya. File tidak dieksekusi server, tetapi antivirus/CDR eksternal disarankan bila sumber dokumen tidak sepenuhnya tepercaya.
 - Backup dibuat sinkron dari request admin dan dapat membebani worker. Pindahkan ke queue terisolasi bila ukuran data membesar.

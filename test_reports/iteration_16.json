@@ -1,0 +1,55 @@
+{
+  "summary": "Backend-only security regression executed for production hardening checklist: targeted Pest suite ran (145 assertions, warning-only), startup fail-closed matrix validated, trusted proxy auto-detect reviewed, egress firewall dry-run validated, and production secret/template checks completed.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {
+        "endpoint": "tests bootstrap/runtime",
+        "issue": "All targeted Pest tests emit warning `file_get_contents(/app/.env)` in this pod (assertions still pass). Test environment intentionally lacks /app/.env; keep this known-noise documented to avoid false alarm."
+      },
+      {
+        "endpoint": "deploy/security/prepare-runtime-env.sh::detect_trusted_proxy_cidr",
+        "issue": "Auto-detection currently treats `169.254.0.0/16` as acceptable (`is_private_ipv4`), observed output `169.254.4.6/32`. This is non-public, but not strict RFC1918 bridge range; may conflict with stricter interpretation of 'private bridge gateway/subnet only'."
+      }
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/tests/Unit/OutboundRequestGuardTest.php",
+    "/app/tests/Feature/Admin/AiConfigSettingsTest.php",
+    "/app/tests/Feature/SecurityHeadersTest.php",
+    "/app/tests/Feature/MediaUploadTest.php",
+    "/app/tests/Feature/RateLimiterTest.php",
+    "/app/tests/Feature/AiClientTest.php",
+    "/app/tests/Feature/ArkTranslationClientTest.php",
+    "/app/test_reports/pytest/iteration_16_pest.xml"
+  ],
+  "action_items": [
+    "Decide policy for trusted proxy auto-detection: if only RFC1918 bridge ranges are allowed, remove/guard 169.254.* acceptance in `is_private_ipv4()`.",
+    "Optionally suppress or guard `/app/.env` read warning in test bootstrap to keep CI output clean.",
+    "If required by release gate, run frontend build regression separately (not executed in this backend-only run)."
+  ],
+  "critical_code_review_comments": [
+    "Fail-closed startup validations are implemented and verified for APP_KEY format/size, canonical APP_URL, APP_DEBUG=false, secure cookie/2FA/CSP/HSTS=true, minimum backup password length, trusted proxy wildcard rejection, DB/SMTP placeholder rejection, and outbound host gate.",
+    "OutboundRequestGuard enforces exact-host HTTPS allowlist, rejects URL credentials, non-allowlisted hosts, DNS failures, and private/reserved destination IPs.",
+    "AI and Turnstile outbound paths are guarded (`AiConfigRequest`, `AiClient`, `ArkTranslationClient`, `Turnstile`) and redirect following is disabled via `Http::globalOptions(allow_redirects=false)` plus per-request `withoutRedirecting()`.",
+    "Egress dry-run generates valid nftables structure with separate HTTPS/SMTP/DB/DNS sets, app-source-only drop rules, and table replacement flow designed for atomic update in single nft transaction.",
+    "Secret generator outputs APP_KEY as base64 32-byte key and backup password from 48 random bytes; production env template contains placeholders only (no committed real secrets detected)."
+  ],
+  "updated_files": [
+    "/app/test_reports/iteration_16.json"
+  ],
+  "success_rate": {
+    "backend": "95%",
+    "frontend": "N/A (skipped by request)"
+  },
+  "seed_data_creation": "None",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Executed backend-only. Pest subset passed with warning-only noise due missing /app/.env in this pod. Added shell-level fail-closed matrix and egress negative-case checks (private target + DNS failure). No frontend/UI automation performed per scope.",
+  "rca of the issue": "Primary discrepancy is policy interpretation risk: trusted proxy auto-detection accepts 169.254.* link-local as 'private' and may select it (observed). If production policy demands RFC1918 bridge-only or loopback fallback, this can over-trust unexpected network segments. Mitigation: constrain detection to RFC1918 gateway/subnet patterns or explicit docker bridge interfaces before fallback to 127.0.0.1/32."
+}
