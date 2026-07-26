@@ -23,6 +23,7 @@ class DatabaseSeeder extends Seeder
             TestimonialPageSeeder::class,
             HomepageContentSeeder::class,
             PublicNavigationSeeder::class,
+            WidgetSeeder::class,
         ]);
     }
 }

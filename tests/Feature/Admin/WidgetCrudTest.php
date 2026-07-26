@@ -57,7 +57,8 @@ it('Admin dapat melihat daftar widget', function () {
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('admin/widgets/index')
-            ->has('widgets', 1)
+            // +2 widget contoh dari WidgetSeeder (bagian baseline seed data)
+            ->has('widgets', 3)
             ->where('widgets.0.id', $widget->id)
         );
 });
@@ -79,7 +80,9 @@ it('Admin dapat membuat HtmlWidget dengan terjemahan dan placement target', func
         ]))
         ->assertRedirect('/admin/widgets');
 
-    $widget = Widget::query()->with(['translations', 'placements.targets'])->firstOrFail();
+    // Ambil widget terbaru (id tertinggi) — bukan firstOrFail(), karena
+    // WidgetSeeder sudah menyisipkan 2 widget contoh sebagai baseline seed data.
+    $widget = Widget::query()->with(['translations', 'placements.targets'])->latest('id')->firstOrFail();
 
     expect($widget->type)->toBe('HtmlWidget')
         ->and($widget->is_active)->toBeTrue()
