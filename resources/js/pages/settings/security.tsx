@@ -14,6 +14,7 @@ import { edit } from '@/routes/security';
 
 type Props = {
     passwordRules: string;
+    mustEnableTwoFactor?: boolean;
 } & ManagePasskeysProps &
     ManageTwoFactorProps;
 
@@ -28,6 +29,24 @@ export default function Security(props: Props) {
             <h1 className="sr-only">Security settings</h1>
 
             <div className="space-y-6">
+                {props.mustEnableTwoFactor && (
+                    <div
+                        data-testid="admin-2fa-required-banner"
+                        role="alert"
+                        className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900"
+                    >
+                        <p className="font-semibold">
+                            Autentikasi dua langkah (2FA) wajib untuk akun
+                            Admin
+                        </p>
+                        <p className="mt-1">
+                            Demi keamanan situs pengadilan, akses ke dashboard
+                            admin dikunci sampai Anda mengaktifkan dan
+                            mengonfirmasi 2FA pada bagian{' '}
+                            <strong>Two-factor authentication</strong> di bawah.
+                        </p>
+                    </div>
+                )}
                 <Heading
                     variant="small"
                     title="Update password"
