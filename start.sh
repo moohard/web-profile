@@ -2,7 +2,7 @@
 # =============================================================================
 # Entrypoint container Coolify — papenajam-web
 # Menjalankan 4 proses secara paralel dengan trap & logging:
-#   1. node bootstrap/ssr/ssr.mjs     (Inertia SSR server, port 13714)
+#   1. node bootstrap/ssr/ssr.js      (Inertia SSR server, port 13714)
 #   2. php-fpm / octane /artisan serve (web server utama, port 8000)
 #   3. php artisan queue:work           (worker queue database)
 #   4. php artisan schedule:work        (scheduler harian)
@@ -83,7 +83,7 @@ php artisan view:clear 2>/dev/null || true
 # ---------- 7. Jalankan SSR Node server (background) ----------
 # Inertia SSR default listen di 127.0.0.1:13714 (lihat config/inertia.php).
 # Pastikan file bundle ada sebelum start.
-SSR_BUNDLE="bootstrap/ssr/ssr.mjs"
+SSR_BUNDLE="bootstrap/ssr/ssr.js"
 if [ -f "$SSR_BUNDLE" ]; then
     log "Memulai Inertia SSR server (node $SSR_BUNDLE)..."
     (

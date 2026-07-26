@@ -210,7 +210,7 @@ Environment pod di-rebuild: php8.4 (sury.org) + composer + vendor + node_modules
 - **Unduh CSV statistik kunjungan** (2026-07-27): `ExportController::visits` + route `admin.visits.export` (`/admin/visits/export`, dalam grup admin) → CSV bulanan (Bulan;Nama bulan;Pengunjung;Tayangan + baris TOTAL, BOM UTF-8 delimiter `;`). Tombol "Unduh CSV" di header kartu Statistik Kunjungan dashboard (data-testid `visit-export-button`, wayfinder `exportMethod as visitsExport` — ingat regenerate pakai `--with-form`). Test CSV di VisitTrackingTest lulus; e2e download diverifikasi browser.
 
 ## Backlog
-- P0 (temuan analisa 2026-07-27): fix `start.sh` SSR_BUNDLE `ssr.mjs` → `ssr.js` (SSR mati diam-diam di produksi) — menunggu persetujuan user.
+- ✅ SELESAI (2026-07-27): fix `start.sh` SSR_BUNDLE `ssr.mjs` → `ssr.js` (P1 dari analisa PRD; nixpacks sudah menjalankan `npm run build:ssr` sehingga bundle tersedia — SSR kini aktif kembali di produksi pada deploy berikutnya).
 - P1: Isi konten asli 18 halaman hasil seeder + data kontak & sosial resmi (menunggu data resmi dari user/pengadilan — tidak boleh dikarang).
 - P1: Pustaka media masih kosong di DB lokal → unggah gambar penghargaan & Zona Integritas via Admin → Media, lalu pilih di form Penghargaan/Zona Integritas.
 - P2: Section berita butuh minimal 6 konten agar layout editorial optimal; pertimbangkan gambar unggulan pada post.
