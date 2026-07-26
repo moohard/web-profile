@@ -11,9 +11,10 @@ import {
     emptyServiceHour,
     mediaPathFromUrl,
     nonNegativeInteger,
-    nonNegativeNumber,
 } from '@/components/admin/settings/helpers';
 import { SeoCard } from '@/components/admin/settings/seo-card';
+import { StatsCard } from '@/components/admin/settings/stats-card';
+import { SurveyCard } from '@/components/admin/settings/survey-card';
 import type {
     FooterText,
     SeoSettings,
@@ -268,93 +269,7 @@ export default function SiteSettingsIndex({
                         </CardContent>
                     </Card>
 
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>Statistik beranda</CardTitle>
-                        </CardHeader>
-                        <CardContent className="grid gap-4 md:grid-cols-2">
-                            <Field
-                                label="Perkara masuk"
-                                id="stats_perkara_masuk"
-                                error={form.errors.stats_perkara_masuk}
-                            >
-                                <Input
-                                    id="stats_perkara_masuk"
-                                    type="number"
-                                    min="0"
-                                    value={form.data.stats_perkara_masuk}
-                                    onChange={(event) =>
-                                        form.setData(
-                                            'stats_perkara_masuk',
-                                            nonNegativeInteger(
-                                                event.target.value,
-                                            ),
-                                        )
-                                    }
-                                />
-                            </Field>
-                            <Field
-                                label="Perkara putus"
-                                id="stats_perkara_putus"
-                                error={form.errors.stats_perkara_putus}
-                            >
-                                <Input
-                                    id="stats_perkara_putus"
-                                    type="number"
-                                    min="0"
-                                    value={form.data.stats_perkara_putus}
-                                    onChange={(event) =>
-                                        form.setData(
-                                            'stats_perkara_putus',
-                                            nonNegativeInteger(
-                                                event.target.value,
-                                            ),
-                                        )
-                                    }
-                                />
-                            </Field>
-                            <Field
-                                label="Sidang hari ini"
-                                id="stats_sidang_hari_ini"
-                                error={form.errors.stats_sidang_hari_ini}
-                            >
-                                <Input
-                                    id="stats_sidang_hari_ini"
-                                    type="number"
-                                    min="0"
-                                    value={form.data.stats_sidang_hari_ini}
-                                    onChange={(event) =>
-                                        form.setData(
-                                            'stats_sidang_hari_ini',
-                                            nonNegativeInteger(
-                                                event.target.value,
-                                            ),
-                                        )
-                                    }
-                                />
-                            </Field>
-                            <Field
-                                label="Kunjungan"
-                                id="stats_kunjungan"
-                                error={form.errors.stats_kunjungan}
-                            >
-                                <Input
-                                    id="stats_kunjungan"
-                                    type="number"
-                                    min="0"
-                                    value={form.data.stats_kunjungan}
-                                    onChange={(event) =>
-                                        form.setData(
-                                            'stats_kunjungan',
-                                            nonNegativeInteger(
-                                                event.target.value,
-                                            ),
-                                        )
-                                    }
-                                />
-                            </Field>
-                        </CardContent>
-                    </Card>
+                    <StatsCard form={form} />
 
                     <Card>
                         <CardHeader>
@@ -613,134 +528,7 @@ export default function SiteSettingsIndex({
                         </CardContent>
                     </Card>
 
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>Survei layanan</CardTitle>
-                        </CardHeader>
-                        <CardContent className="grid gap-4 md:grid-cols-2">
-                            <Field
-                                label="SKM (0–4)"
-                                id="survey_skm"
-                                error={form.errors.survey_skm}
-                            >
-                                <Input
-                                    id="survey_skm"
-                                    type="number"
-                                    min="0"
-                                    max="4"
-                                    step="0.01"
-                                    value={form.data.survey_skm}
-                                    onChange={(event) =>
-                                        form.setData(
-                                            'survey_skm',
-                                            nonNegativeNumber(
-                                                event.target.value,
-                                            ),
-                                        )
-                                    }
-                                />
-                            </Field>
-                            <Field
-                                label="SPAK (0–100)"
-                                id="survey_spak"
-                                error={form.errors.survey_spak}
-                            >
-                                <Input
-                                    id="survey_spak"
-                                    type="number"
-                                    min="0"
-                                    max="100"
-                                    step="0.01"
-                                    value={form.data.survey_spak}
-                                    onChange={(event) =>
-                                        form.setData(
-                                            'survey_spak',
-                                            nonNegativeNumber(
-                                                event.target.value,
-                                            ),
-                                        )
-                                    }
-                                />
-                            </Field>
-                            <Field
-                                label="SPKP (0–100)"
-                                id="survey_spkp"
-                                error={form.errors.survey_spkp}
-                            >
-                                <Input
-                                    id="survey_spkp"
-                                    type="number"
-                                    min="0"
-                                    max="100"
-                                    step="0.01"
-                                    value={form.data.survey_spkp}
-                                    onChange={(event) =>
-                                        form.setData(
-                                            'survey_spkp',
-                                            nonNegativeNumber(
-                                                event.target.value,
-                                            ),
-                                        )
-                                    }
-                                />
-                            </Field>
-                            <Field
-                                label="Jumlah responden"
-                                id="survey_respondents"
-                                error={form.errors.survey_respondents}
-                            >
-                                <Input
-                                    id="survey_respondents"
-                                    type="number"
-                                    min="0"
-                                    value={form.data.survey_respondents}
-                                    onChange={(event) =>
-                                        form.setData(
-                                            'survey_respondents',
-                                            nonNegativeInteger(
-                                                event.target.value,
-                                            ),
-                                        )
-                                    }
-                                />
-                            </Field>
-                            <Field
-                                label="Periode survei"
-                                id="survey_period"
-                                error={form.errors.survey_period}
-                            >
-                                <Input
-                                    id="survey_period"
-                                    value={form.data.survey_period ?? ''}
-                                    onChange={(event) =>
-                                        form.setData(
-                                            'survey_period',
-                                            event.target.value || null,
-                                        )
-                                    }
-                                    placeholder="Triwulan II Tahun 2026"
-                                />
-                            </Field>
-                            <Field
-                                label="URL isi survei"
-                                id="survey_url"
-                                error={form.errors.survey_url}
-                            >
-                                <Input
-                                    id="survey_url"
-                                    type="url"
-                                    value={form.data.survey_url ?? ''}
-                                    onChange={(event) =>
-                                        form.setData(
-                                            'survey_url',
-                                            event.target.value || null,
-                                        )
-                                    }
-                                    placeholder="https://survei.badilag.net/..."
-                                />
-                            </Field>
-                        </CardContent>
-                    </Card>
+                    <SurveyCard form={form} />
 
                     <Card>
                         <CardHeader>
