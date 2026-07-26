@@ -19,6 +19,22 @@
             })();
         </script>
 
+        {{-- Terapkan preferensi aksesibilitas (ukuran teks & kontras tinggi) sebelum paint --}}
+        <script>
+            (function() {
+                try {
+                    const prefs = JSON.parse(localStorage.getItem('a11y-prefs') || 'null');
+                    if (!prefs) return;
+                    if (prefs.scale && prefs.scale !== 100) {
+                        document.documentElement.style.fontSize = prefs.scale + '%';
+                    }
+                    if (prefs.contrast) {
+                        document.documentElement.classList.add('hc');
+                    }
+                } catch (e) {}
+            })();
+        </script>
+
         {{-- Inline style to set the HTML background color based on our theme in app.css --}}
         <style>
             html {

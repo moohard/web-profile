@@ -148,6 +148,11 @@ Gap utama:
 - P2: sitemap tanpa `xhtml:link` alternate; belum ada audit aksesibilitas; `lang/id/validation.php` belum ada; code-splitting bundle; tema admin belum brand.
 Ide tambahan (SEO/perf, analitik & lead-gen, keamanan/audit) terdaftar di §4 laporan — a.l. audit log, backup terjadwal, security headers, analitik privasi-ramah, log query pencarian, OG image otomatis, redirect manager.
 
+## Mode Aksesibilitas (2026-07-26, sesi lanjutan)
+- Komponen `resources/js/components/public/accessibility-toolbar.tsx`: tombol mengambang kiri-bawah (ikon Accessibility, WhatsApp tetap kanan-bawah) membuka panel: **Ukuran teks** A−/A+ (100/112.5/125% via `html{font-size}`, semua ikut karena Tailwind rem), **Kontras tinggi** (class `hc` pada `<html>`), **Atur ulang**. Preferensi di localStorage `a11y-prefs`; diterapkan sebelum paint via inline script di `app.blade.php` (anti-flash). Escape menutup panel; aria-expanded/aria-pressed/aria-live lengkap.
+- CSS `html.hc` di app.css: foreground/muted digelapkan, border/hairline dipertegas, paper/secondary → putih murni, teks `text-white/40..85` → putih penuh, link prose bergaris bawah. PENTING: JANGAN override `--accent-gold`/`--accent-orange` di hc — menggelapkan gold global merusak kontras area gelap (hero/footer forest), sempat +25 pelanggaran axe sebelum di-revert.
+- Verifikasi playwright: panel buka/tutup, A+ → font-size 112.5%, hc class aktif, persist setelah reload penuh, reset bersih; **axe WCAG A/AA mode hc: 0 pelanggaran** di /, /berita, /kontak (mode normal juga tetap 0). SSR/SEO test tetap lulus. data-testid: accessibility-toggle, accessibility-panel, a11y-text-{increase,decrease}, a11y-contrast-toggle, a11y-reset, a11y-close.
+
 ## Backup Terjadwal (2026-07-26, sesi lanjutan)
 - **spatie/laravel-backup v10**: cadangan = dump database (env DB_CONNECTION; sqlite lokal via binary `sqlite3`, PgSQL produksi via `pg_dump` — paket nix `postgresql_16` ditambahkan ke `nixpacks.toml`) + seluruh media `storage/app/public`. Disimpan di disk `local` (`storage/app/private/PA Penajam/*.zip`), retensi default spatie (harian 16 hari, mingguan 8 minggu, dst).
 - Jadwal `routes/console.php`: `backup:clean` 01.30 + `backup:run` 02.00 setiap hari (scheduler produksi via `schedule:work` di start.sh). Notifikasi gagal ke `BACKUP_MAIL_TO` (default admin@papenajam.test).

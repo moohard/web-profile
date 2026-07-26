@@ -265,6 +265,40 @@ footer .widget-eyebrow {
     color: var(--accent-gold);
 }
 
+/* ===== Mode aksesibilitas: kontras tinggi (class `hc` pada <html>) ===== */
+html.hc {
+    --background: oklch(1 0 0);
+    --foreground: oklch(0.08 0.01 145);
+    --card-foreground: oklch(0.08 0.01 145);
+    --muted-foreground: oklch(0.22 0.02 145);
+    --secondary-foreground: oklch(0.12 0.03 142);
+    --primary: oklch(0.28 0.1 142);
+    --border: oklch(0.55 0.02 145);
+    --input: oklch(0.45 0.02 145);
+    --hairline: color-mix(in oklab, var(--foreground) 45%, transparent);
+    --paper: oklch(1 0 0);
+    --secondary: oklch(1 0 0);
+}
+
+html.hc .text-white\/40,
+html.hc .text-white\/45,
+html.hc .text-white\/50,
+html.hc .text-white\/55,
+html.hc .text-white\/60,
+html.hc .text-white\/65,
+html.hc .text-white\/70,
+html.hc .text-white\/75,
+html.hc .text-white\/80,
+html.hc .text-white\/85 {
+    color: #fff;
+}
+
+html.hc main a:not([class]),
+html.hc .prose a {
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
 /* Ornamen geometris islami (bintang 8 + belah ketupat) */
 .motif-geometric {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96'%3E%3Cg fill='none' stroke='%23ffffff' stroke-width='1'%3E%3Cpath d='M48 4 92 48 48 92 4 48Z'/%3E%3Crect x='20' y='20' width='56' height='56'/%3E%3Ccircle cx='48' cy='48' r='14'/%3E%3Cpath d='M0 0h96v96H0z'/%3E%3C/g%3E%3C/svg%3E");
