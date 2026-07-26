@@ -209,6 +209,10 @@ Environment pod di-rebuild: php8.4 (sury.org) + composer + vendor + node_modules
 
 - **Unduh CSV statistik kunjungan** (2026-07-27): `ExportController::visits` + route `admin.visits.export` (`/admin/visits/export`, dalam grup admin) → CSV bulanan (Bulan;Nama bulan;Pengunjung;Tayangan + baris TOTAL, BOM UTF-8 delimiter `;`). Tombol "Unduh CSV" di header kartu Statistik Kunjungan dashboard (data-testid `visit-export-button`, wayfinder `exportMethod as visitsExport` — ingat regenerate pakai `--with-form`). Test CSV di VisitTrackingTest lulus; e2e download diverifikasi browser.
 
+## Review "CMS pada umumnya" (2026-07-27, sesi lanjutan)
+testing_agent iterasi 13 menjalankan alur editorial lengkap via UI admin: **4/4 lulus 100%** — (1) create page → publik `/prosedur-uji-cms`; (2) menu item Header → navbar publik & bisa diklik; (3) kategori "Pengumuman Uji" + tag quick-create "uji-cms" + post Berita → tampil di /berita, /kategori/pengumuman-uji, /tag/uji-cms; (4) Draft tidak tampil publik, trash → restore OK. Konten demo dibiarkan (page id=21, post 'Pengumuman Uji Layanan', post 'Draft Uji CMS').
+**UX friction dicatat (belum diperbaiki, bukan bug fungsional):** (a) dialog menu item gagal diam-diam bila label EN kosong (hanya titik merah di tab, tanpa banner error); (b) menu item tipe Page minta "ID target" numerik manual — perlu picker/combobox halaman; (c) tidak ada toast sukses setelah simpan Page/Post; (d) urutan section /admin/menus: Footer tampil di atas Header; (e) link_ref tidak divalidasi exists → bisa broken link bila page target dihapus. Catatan teknis testing agent: TipTap pakai selector `.ProseMirror`; content type 'Berita' id=2; wajib isi label kedua bahasa aktif di menu item.
+
 ## Backlog
 - ✅ SELESAI (2026-07-27): fix `start.sh` SSR_BUNDLE `ssr.mjs` → `ssr.js` (P1 dari analisa PRD; nixpacks sudah menjalankan `npm run build:ssr` sehingga bundle tersedia — SSR kini aktif kembali di produksi pada deploy berikutnya).
 - P1: Isi konten asli 18 halaman hasil seeder + data kontak & sosial resmi (menunggu data resmi dari user/pengadilan — tidak boleh dikarang).
