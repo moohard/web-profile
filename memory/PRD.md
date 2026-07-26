@@ -131,6 +131,15 @@ Kesimpulan: baseline "kaku" lama sudah banyak diperbaiki (hero berlapis, editori
 5. P3: Empty state tidak seragam antar komponen homepage.
 6. P3: Bug minor BreadcrumbList JSON-LD dari testing iterasi 7 belum diperbaiki.
 
+## Analisa kesesuaian PRD v1.1 (2026-07-27) — report only, tanpa perubahan kode
+Laporan: `docs/plans/2026-07-27-analisa-kesesuaian-prd-v1.1.md`. Kesimpulan: ±90% PRD v1.1 terimplementasi; tech stack §10 sesuai 100%.
+Gap utama:
+- P0: **Galeri belum punya sisi publik** (admin CRUD ada, route/controller/halaman publik tidak ada).
+- P0: **Widget efektif hanya 1 tipe** (`HtmlWidget`), belum ada `WidgetType` enum / tipe bawaan lain.
+- P1: pratinjau **mobile** di editor belum ada (diminta eksplisit PRD §7.5); anti-spam form kontak hanya rate-limit (tanpa honeypot/captcha); arsip/filter per kategori & tag belum ada.
+- P2: sitemap tanpa `xhtml:link` alternate; belum ada audit aksesibilitas; `lang/id/validation.php` belum ada; code-splitting bundle; tema admin belum brand.
+Ide tambahan (SEO/perf, analitik & lead-gen, keamanan/audit) terdaftar di §4 laporan — a.l. audit log, backup terjadwal, security headers, analitik privasi-ramah, log query pencarian, OG image otomatis, redirect manager.
+
 ## Backlog
 - P1: Pustaka media masih kosong di DB lokal → unggah gambar penghargaan & Zona Integritas via Admin → Media, lalu pilih di form Penghargaan/Zona Integritas.
 - P2: Section berita butuh minimal 6 konten agar layout editorial optimal; pertimbangkan gambar unggulan pada post.
