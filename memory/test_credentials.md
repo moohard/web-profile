@@ -3,7 +3,7 @@
 ## Admin CMS
 - URL: `/login`
 - Email: `admin@papenajam.test`
-- Password: `password123`
+- Password: `password`
 - Sumber: `ADMIN_EMAIL` / `ADMIN_PASSWORD` di `/app/.env`, di-seed oleh `AdminUserSeeder`
 
 ## Database lokal
