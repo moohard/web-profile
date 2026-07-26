@@ -242,6 +242,21 @@ Environment pod di-rebuild total (fork baru): php8.4-cli + composer + node_modul
 
 **Next tasks:** validasi environment production terhadap checklist audit; masukkan Composer/npm audit dan test keamanan ke CI; review role admin dan 2FA per kuartal.
 
+### Production Hardening & Network Egress (2026-07-27)
+
+**Problem statement asli:** "Terapkan checklist environment production di laporan. Potensi peningkatan: tambahkan network egress control untuk perlindungan SSRF berlapis."
+
+**Keputusan:** target adalah VPS dengan Nginx/Caddy di host dan container aplikasi Laravel/PostgreSQL; canonical origin dikunci ke `https://pa-penajam.go.id`; reverse proxy dideteksi otomatis hanya dari RFC1918/loopback; secret nyata tidak disimpan di repository.
+
+**Selesai:** startup production fail-closed, APP_KEY 256-bit validation, trusted proxy auto-detection, exact-host HTTPS allowlist, private/reserved DNS rejection, redirect outbound disabled, AI/Turnstile guard, nftables egress policy per-IP container, SMTP/DB/DNS sets terpisah, DNS refresh timer 60 detik, secret generator, template environment, dan runbook VPS di `deploy/PRODUCTION_SECURITY.md`. Test security/AI/header lulus bersih 59 assertions; broader regression 143 assertions; Pint, ShellCheck, frontend build, Composer audit, dan npm production audit lulus. Warning test `.env` sudah dihilangkan melalui bootstrap test sementara tanpa meninggalkan file secret.
+
+**Backlog audit terbaru:**
+- P0 operasional: isi placeholder `/etc/pa-penajam/production.env` di VPS dan jalankan `deploy/security/install-egress-control.sh` sebagai root. Firewall host belum dapat diaktifkan dari workspace tanpa akses root VPS.
+- P1: antivirus/CDR dokumen Office dan queue terisolasi untuk backup besar.
+- P2: update dependency tooling `brace-expansion` saat fixed branch kompatibel tersedia; lanjutkan code-splitting bundle vendor.
+
+**Next tasks:** verifikasi deny log `pa-egress-deny` di VPS, uji metadata endpoint `169.254.169.254` terblokir dari container, dan tambahkan audit security ke CI.
+
 ## Backlog
 - ✅ SELESAI (2026-07-27, sesi ini): Validasi inline menu item hanya satu bahasa terisi (item #229 lama) — lihat "Perbaikan 7 UX Friction" di atas.
 - ✅ SELESAI (2026-07-27): fix `start.sh` SSR_BUNDLE `ssr.mjs` → `ssr.js` (P1 dari analisa PRD; nixpacks sudah menjalankan `npm run build:ssr` sehingga bundle tersedia — SSR kini aktif kembali di produksi pada deploy berikutnya).
