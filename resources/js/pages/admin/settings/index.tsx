@@ -1,7 +1,24 @@
 import { Head, useForm } from '@inertiajs/react';
-import type { ReactNode } from 'react';
 import LanguageTabs from '@/components/admin/language-tabs';
 import type { LanguageOption } from '@/components/admin/language-tabs';
+import {
+    SECTION_TEXT_LABELS,
+    SECTION_TEXT_ORDER,
+} from '@/components/admin/settings/constants';
+import { Field } from '@/components/admin/settings/field';
+import {
+    emptyServiceHour,
+    mediaPathFromUrl,
+    nonNegativeInteger,
+    nonNegativeNumber,
+} from '@/components/admin/settings/helpers';
+import type {
+    FooterText,
+    SeoSettings,
+    SiteSettings,
+    SiteSettingsForm,
+    WhatsappSettings,
+} from '@/components/admin/settings/types';
 import InputError from '@/components/input-error';
 import { MediaPicker } from '@/components/media/media-picker';
 import { Button } from '@/components/ui/button';
@@ -12,123 +29,7 @@ import { Label } from '@/components/ui/label';
 import { dashboard } from '@/routes/admin';
 import { update } from '@/routes/admin/settings';
 
-type ServiceHourRow = {
-    label: string;
-    hours: string;
-    note: string | null;
-};
-
-type SectionTextRow = {
-    key: string;
-    eyebrow: string | null;
-    title: string | null;
-    subtitle: string | null;
-};
-
-const SECTION_TEXT_LABELS: Record<string, string> = {
-    quick_access: 'Akses cepat (atas hero)',
-    news: 'Kabar & informasi (berita)',
-    stats: 'Statistik kinerja',
-    live_info: 'Transparansi perkara & sidang',
-    hours_agenda: 'Jam pelayanan & agenda',
-    documents: 'Unduh format berkas',
-    innovations: 'Inovasi & aplikasi',
-    integrity: 'Zona Integritas',
-    awards: 'Predikat & penghargaan',
-    survey: 'Survei layanan',
-};
-
-const SECTION_TEXT_ORDER = Object.keys(SECTION_TEXT_LABELS);
-
-type SiteSettings = {
-    site_name: string;
-    logo_path: string | null;
-    favicon_path: string | null;
-    address: string | null;
-    phone: string;
-    email: string | null;
-    social_links: Record<string, string>;
-    maps_embed: string | null;
-    contact_notification_email: string | null;
-    hero_enabled: boolean;
-    hero_media_type: 'image' | 'video';
-    hero_media_path: string | null;
-    hero_heading: string | null;
-    hero_subheading: string | null;
-    hero_cta_text: string | null;
-    hero_cta_link: string | null;
-    stats_perkara_masuk: number;
-    stats_perkara_putus: number;
-    stats_sidang_hari_ini: number;
-    stats_kunjungan: number;
-    announcement_ticker: string | null;
-    service_hours: ServiceHourRow[];
-    service_hours_note: string | null;
-    survey_skm: number;
-    survey_spak: number;
-    survey_spkp: number;
-    survey_respondents: number;
-    survey_period: string | null;
-    survey_url: string | null;
-    direktori_putusan_url: string | null;
-    ecourt_url: string | null;
-    marquee_items: string[];
-    homepage_section_texts: SectionTextRow[];
-    retention_contact_months: number;
-    retention_rating_months: number;
-};
-
-type SeoSettings = {
-    default_meta_title: string | null;
-    default_meta_description: string | null;
-    og_default_image_path: string | null;
-    default_og_type: 'website' | 'article' | 'profile';
-};
-
-type WhatsappSettings = {
-    number: string;
-    enabled: boolean;
-    default_message: string;
-};
-
-type FooterText = {
-    language_id: number;
-    value: string;
-};
-
-type SiteSettingsForm = SiteSettings &
-    SeoSettings & {
-        footer_text: Record<number, string>;
-        whatsapp_number: string;
-        whatsapp_enabled: boolean;
-        whatsapp_default_message: string;
-    };
-
 const socialPlatforms = ['instagram', 'facebook', 'x', 'youtube', 'linkedin'];
-
-function mediaPathFromUrl(url: string): string {
-    try {
-        return new URL(url, window.location.origin).pathname;
-    } catch {
-        return url;
-    }
-}
-
-function nonNegativeInteger(value: string): number {
-    const parsedValue = Number.parseInt(value, 10);
-
-    return Number.isFinite(parsedValue) && parsedValue >= 0 ? parsedValue : 0;
-}
-
-function nonNegativeNumber(value: string): number {
-    const parsedValue = Number.parseFloat(value);
-
-    return Number.isFinite(parsedValue) && parsedValue >= 0 ? parsedValue : 0;
-}
-
-function emptyServiceHour(): ServiceHourRow {
-    return { label: '', hours: '', note: null };
-}
 
 export default function SiteSettingsIndex({
     site,
@@ -647,7 +548,9 @@ export default function SiteSettingsIndex({
                                             event.target.value.split('\n'),
                                         )
                                     }
-                                    placeholder={'Pendaftaran Perkara Online (E-Court)\nPos Bantuan Hukum (Posbakum)'}
+                                    placeholder={
+                                        'Pendaftaran Perkara Online (E-Court)\nPos Bantuan Hukum (Posbakum)'
+                                    }
                                 />
                             </Field>
                             <Field
@@ -981,9 +884,9 @@ export default function SiteSettingsIndex({
                         </CardHeader>
                         <CardContent className="space-y-6">
                             <p className="text-sm text-muted-foreground">
-                                Ubah label kecil (eyebrow), judul, dan
-                                subjudul tiap bagian beranda. Kosongkan
-                                kolom untuk memakai teks bawaan.
+                                Ubah label kecil (eyebrow), judul, dan subjudul
+                                tiap bagian beranda. Kosongkan kolom untuk
+                                memakai teks bawaan.
                             </p>
                             {form.data.homepage_section_texts.map(
                                 (row, index) => (
@@ -1428,26 +1331,6 @@ export default function SiteSettingsIndex({
                 </form>
             </div>
         </>
-    );
-}
-
-function Field({
-    children,
-    label,
-    id,
-    error,
-}: {
-    children: ReactNode;
-    label: string;
-    id: string;
-    error?: string;
-}) {
-    return (
-        <div className="space-y-1">
-            <Label htmlFor={id}>{label}</Label>
-            {children}
-            <InputError message={error} />
-        </div>
     );
 }
 
