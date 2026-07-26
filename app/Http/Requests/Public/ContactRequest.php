@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Public;
 
+use App\Support\Spam\SpamGuard;
 use Illuminate\Foundation\Http\FormRequest;
 
 class ContactRequest extends FormRequest
@@ -24,7 +25,7 @@ class ContactRequest extends FormRequest
             'phone' => ['nullable', 'string', 'max:30'],
             'subject' => ['nullable', 'string', 'max:255'],
             'message' => ['required', 'string', 'max:5000'],
-            'website' => ['prohibited'],
+            ...SpamGuard::rules(),
         ];
     }
 }

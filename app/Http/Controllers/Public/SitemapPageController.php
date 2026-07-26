@@ -51,6 +51,11 @@ class SitemapPageController extends Controller
             ->values()
             ->all();
 
+        $archives[] = [
+            'label' => 'Galeri',
+            'url' => LocaleUrl::for($locale, '/'.GalleryController::SEGMENT),
+        ];
+
         $services = HomepageLink::query()
             ->activeGroup('quick_access')
             ->get()

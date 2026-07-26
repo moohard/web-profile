@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { ICON_NAMES } from '@/lib/lucide-icon';
 import homepageLinks from '@/routes/admin/homepage-links';
 import { GROUP_LABELS } from './index';
 import type { HomepageLink } from './index';
@@ -24,20 +25,7 @@ type LinkForm = {
     sort_order: number;
 };
 
-const ICON_SUGGESTIONS = [
-    'FileText',
-    'Scale',
-    'Calculator',
-    'MessageSquareWarning',
-    'Calendar',
-    'FileCheck',
-    'HandHelping',
-    'Gavel',
-    'Users',
-    'BookOpen',
-    'Landmark',
-    'ShieldCheck',
-];
+const ICON_SUGGESTIONS = ICON_NAMES;
 
 const selectClass =
     'h-9 w-full rounded-md border border-input bg-background px-3 text-sm shadow-xs';
@@ -67,7 +55,9 @@ export default function HomepageLinkForm({ link }: { link?: HomepageLink }) {
         file: null,
     });
 
-    function handleDocumentSelected(event: React.ChangeEvent<HTMLInputElement>) {
+    function handleDocumentSelected(
+        event: React.ChangeEvent<HTMLInputElement>,
+    ) {
         const file = event.target.files?.[0];
 
         if (!file) {
@@ -102,7 +92,9 @@ export default function HomepageLinkForm({ link }: { link?: HomepageLink }) {
 
     return (
         <>
-            <Head title={editing ? 'Ubah item beranda' : 'Tambah item beranda'} />
+            <Head
+                title={editing ? 'Ubah item beranda' : 'Tambah item beranda'}
+            />
             <div className="space-y-6 p-6">
                 <h1 className="text-2xl font-semibold">
                     {editing ? 'Ubah item beranda' : 'Tambah item beranda'}
@@ -177,7 +169,9 @@ export default function HomepageLinkForm({ link }: { link?: HomepageLink }) {
                                     size="sm"
                                     disabled={upload.processing}
                                     data-testid="homepage-link-document-upload"
-                                    onClick={() => fileInputRef.current?.click()}
+                                    onClick={() =>
+                                        fileInputRef.current?.click()
+                                    }
                                 >
                                     {upload.processing
                                         ? 'Mengunggah…'
@@ -194,8 +188,8 @@ export default function HomepageLinkForm({ link }: { link?: HomepageLink }) {
                                 role="alert"
                                 className="text-sm text-destructive"
                             >
-                                Unggah berkas gagal. Pastikan format dan
-                                ukuran berkas sesuai.
+                                Unggah berkas gagal. Pastikan format dan ukuran
+                                berkas sesuai.
                             </p>
                         )}
                         <Input
@@ -230,8 +224,9 @@ export default function HomepageLinkForm({ link }: { link?: HomepageLink }) {
                                     ))}
                                 </datalist>
                                 <p className="text-xs text-muted-foreground">
-                                    Nama ikon dari lucide.dev, contoh:
-                                    FileText, Scale, Calculator.
+                                    Pilih dari daftar ikon yang tersedia (klik
+                                    kolom untuk melihat saran). Nama di luar
+                                    daftar akan memakai ikon default.
                                 </p>
                                 <InputError message={form.errors.icon} />
                             </div>

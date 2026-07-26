@@ -27,7 +27,7 @@ type PostItem = {
     excerpt: string;
     featured: FeaturedImage | null;
     published_at: string | null;
-    category: { id: number; name: string } | null;
+    category: { id: number; name: string; url?: string } | null;
 };
 
 type PaginationLink = {
@@ -143,11 +143,20 @@ export default function PostArchive(props: PostArchiveProps) {
                                     )}
                                     <div className="flex flex-1 flex-col p-6">
                                         <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
-                                            {post.category && (
-                                                <span className="rounded-full bg-[var(--brand-forest)]/10 px-3 py-1 font-semibold text-[var(--brand-forest)]">
-                                                    {post.category.name}
-                                                </span>
-                                            )}
+                                            {post.category &&
+                                                (post.category.url ? (
+                                                    <Link
+                                                        href={post.category.url}
+                                                        data-testid="post-category-link"
+                                                        className="rounded-full bg-[var(--brand-forest)]/10 px-3 py-1 font-semibold text-[var(--brand-forest)] transition-colors hover:bg-[var(--brand-forest)]/20"
+                                                    >
+                                                        {post.category.name}
+                                                    </Link>
+                                                ) : (
+                                                    <span className="rounded-full bg-[var(--brand-forest)]/10 px-3 py-1 font-semibold text-[var(--brand-forest)]">
+                                                        {post.category.name}
+                                                    </span>
+                                                ))}
                                             {formatDate(post.published_at) && (
                                                 <time
                                                     dateTime={

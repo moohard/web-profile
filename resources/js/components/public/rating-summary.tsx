@@ -1,5 +1,6 @@
 import { useForm } from '@inertiajs/react';
 import InputError from '@/components/input-error';
+import { SpamGuardFields } from '@/components/public/spam-guard-fields';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { store } from '@/routes/rating';
@@ -19,6 +20,9 @@ type RatingSummaryProps = {
 type RatingForm = {
     comment: string;
     scores: { criterion_id: number; score: number }[];
+    website: string;
+    form_started_at: number;
+    turnstile_token: string;
 };
 
 function Stars({ value }: { value: number }) {
@@ -43,6 +47,9 @@ export function RatingSummary({
             criterion_id: criterion.id,
             score: 5,
         })),
+        website: '',
+        form_started_at: 0,
+        turnstile_token: '',
     });
 
     function updateScore(criterionId: number, score: number) {
@@ -170,6 +177,17 @@ export function RatingSummary({
                         }
                     />
                 </div>
+                <SpamGuardFields
+                    idPrefix="rating"
+                    website={form.data.website}
+                    onWebsiteChange={(value) => form.setData('website', value)}
+                    onTokenChange={(value) =>
+                        form.setData('turnstile_token', value)
+                    }
+                    onStartedAt={(value) =>
+                        form.setData('form_started_at', value)
+                    }
+                />
                 <Button type="submit" disabled={form.processing}>
                     {form.processing ? 'Mengirim…' : 'Kirim penilaian'}
                 </Button>

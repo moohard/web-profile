@@ -123,14 +123,14 @@
     --chart-4: oklch(0.55 0.1 200);
     --chart-5: oklch(0.5 0.08 280);
     --radius: 0.625rem;
-    --sidebar: oklch(0.985 0.005 145);
-    --sidebar-foreground: oklch(0.2 0.02 145);
-    --sidebar-primary: oklch(0.38 0.12 142);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.95 0.03 142);
-    --sidebar-accent-foreground: oklch(0.28 0.08 142);
-    --sidebar-border: oklch(0.9 0.015 145);
-    --sidebar-ring: oklch(0.45 0.1 142);
+    --sidebar: oklch(0.21 0.06 150);
+    --sidebar-foreground: oklch(0.96 0.01 145);
+    --sidebar-primary: oklch(0.82 0.12 82);
+    --sidebar-primary-foreground: oklch(0.18 0.04 150);
+    --sidebar-accent: oklch(0.29 0.07 148);
+    --sidebar-accent-foreground: oklch(0.97 0.01 145);
+    --sidebar-border: oklch(0.32 0.05 148);
+    --sidebar-ring: oklch(0.82 0.12 82);
 }
 
 .dark {
@@ -235,6 +235,25 @@
     --brand-forest-ink: oklch(0.13 0.03 152);
     --paper: oklch(0.18 0.02 145);
     --hairline: color-mix(in oklab, var(--foreground) 16%, transparent);
+}
+
+/* ============================================================
+   Area admin: selaraskan dengan bahasa visual brand publik
+   (judul display serif + garis gold di bawah H1).
+   ============================================================ */
+.admin-shell h1 {
+    font-family: var(--font-display);
+    letter-spacing: -0.01em;
+}
+
+.admin-shell h1::after {
+    content: '';
+    display: block;
+    width: 2.5rem;
+    height: 2px;
+    margin-top: 0.5rem;
+    border-radius: 999px;
+    background: var(--accent-gold);
 }
 
 /* Ornamen geometris islami (bintang 8 + belah ketupat) */

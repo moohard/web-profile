@@ -7,6 +7,7 @@ namespace App\Support;
 use App\Enums\LinkType;
 use App\Enums\MenuLocation;
 use App\Enums\PlacementScope;
+use App\Enums\WidgetType;
 use App\Models\ContentType;
 use App\Models\HomepageLink;
 use App\Models\Language;
@@ -15,9 +16,11 @@ use App\Models\MenuItem;
 use App\Models\MenuItemTranslation;
 use App\Models\PageTranslation;
 use App\Models\Post;
+use App\Models\PostTranslation;
 use App\Models\Rating;
 use App\Models\RatingCriterion;
 use App\Models\RatingCriterionTranslation;
+use App\Models\Widget;
 use App\Models\WidgetPlacement;
 use App\Models\WidgetPlacementTarget;
 use App\Services\Html\Sanitizer;
@@ -104,6 +107,8 @@ class PublicLayoutProps
         return [
             ...$cached,
             'localeLinks' => $localeLinks,
+            'turnstileSiteKey' => config('services.turnstile.site_key'),
+            'galleryUrl' => LocaleUrl::for(app()->getLocale(), '/galeri'),
         ];
     }
 
@@ -362,19 +367,98 @@ class PublicLayoutProps
             $content = $translation?->content;
 
             // Defense-in-depth: sanitasi HTML widget saat disajikan ke publik
-            if ($widget->type === 'HtmlWidget' && is_string($content) && $content !== '') {
+            if ($widget->type === WidgetType::Html->value && is_string($content) && $content !== '') {
                 $content = app(Sanitizer::class)->clean($content);
             }
 
             $byPosition[$key][] = [
                 'type' => $widget->type,
                 'config' => $widget->config,
+                'data' => self::widgetData($widget, $langId),
                 'title' => $translation?->title,
                 'content' => $content,
             ];
         }
 
         return $byPosition;
+    }
+
+    /**
+     * Data siap-render per tipe widget (menu, konten terbaru, kontak, sosial).
+     *
+     * @return array<string, mixed>
+     */
+    private static function widgetData(Widget $widget, int $langId): array
+    {
+        $config = $widget->config ?? [];
+
+        return match ($widget->type) {
+            WidgetType::Menu->value => [
+                'items' => self::resolveMenu(
+                    ($config['menu_location'] ?? 'Footer') === 'Header'
+                        ? MenuLocation::Header
+                        : MenuLocation::Footer,
+                    $langId,
+                ),
+            ],
+            WidgetType::LatestPosts->value => [
+                'posts' => self::latestPosts(
+                    isset($config['content_type_id']) ? (int) $config['content_type_id'] : null,
+                    (int) ($config['limit'] ?? 5),
+                ),
+            ],
+            WidgetType::ContactInfo->value => self::contactInfo(),
+            WidgetType::SocialLinks->value => [
+                'links' => app(SiteSettings::class)->social_links,
+            ],
+            default => [],
+        };
+    }
+
+    /**
+     * @return list<array{title: string, url: string, published_at: ?string}>
+     */
+    private static function latestPosts(?int $contentTypeId, int $limit): array
+    {
+        $limit = max(1, min($limit, 12));
+
+        return array_values(PostTranslation::query()
+            ->with('post.type')
+            ->where('language_id', Language::current()->id)
+            ->published()
+            ->when(
+                $contentTypeId !== null,
+                fn ($query) => $query->whereHas('post', fn ($q) => $q->where('type_id', $contentTypeId)),
+            )
+            ->orderByDesc('published_at')
+            ->limit($limit)
+            ->get()
+            ->filter(fn (PostTranslation $translation): bool => $translation->post?->type !== null)
+            ->map(fn (PostTranslation $translation): array => [
+                'title' => $translation->title,
+                'url' => LocaleUrl::for(
+                    app()->getLocale(),
+                    '/'.$translation->post->type->slug.'/'.$translation->slug,
+                ),
+                'published_at' => $translation->published_at?->toIso8601String(),
+            ])
+            ->values()
+            ->all());
+    }
+
+    /**
+     * @return array{address: ?string, phone: string, email: ?string, service_hours: list<array{label: string, hours: string}>}
+     */
+    private static function contactInfo(): array
+    {
+        $site = app(SiteSettings::class);
+
+        return [
+            'address' => $site->address,
+            'phone' => $site->phone,
+            'email' => $site->email,
+            'service_hours' => self::serviceHours($site),
+        ];
     }
 
     /**

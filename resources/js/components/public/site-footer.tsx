@@ -422,7 +422,10 @@ export function SiteFooter({
                                 className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--color-accent-gold)] transition-transform duration-300 hover:translate-x-0.5"
                             >
                                 Buka petunjuk arah
-                                <ArrowUpRight className="size-3.5" aria-hidden />
+                                <ArrowUpRight
+                                    className="size-3.5"
+                                    aria-hidden
+                                />
                             </a>
                         )}
                         <RatingCard rating={rating} />
@@ -443,6 +446,13 @@ export function SiteFooter({
                         dilindungi undang-undang.
                     </p>
                     <div className="flex items-center gap-4">
+                        <a
+                            href="/galeri"
+                            data-testid="footer-gallery-link"
+                            className="transition-colors hover:text-[var(--color-accent-gold)]"
+                        >
+                            Galeri
+                        </a>
                         <a
                             href="/peta-situs"
                             data-testid="footer-sitemap-link"

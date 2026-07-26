@@ -1,5 +1,6 @@
 import { useForm } from '@inertiajs/react';
 import InputError from '@/components/input-error';
+import { SpamGuardFields } from '@/components/public/spam-guard-fields';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -12,6 +13,8 @@ type ContactFormData = {
     subject: string;
     message: string;
     website: string;
+    form_started_at: number;
+    turnstile_token: string;
 };
 
 export default function ContactForm() {
@@ -22,6 +25,8 @@ export default function ContactForm() {
         subject: '',
         message: '',
         website: '',
+        form_started_at: 0,
+        turnstile_token: '',
     });
 
     function submit() {
@@ -111,18 +116,17 @@ export default function ContactForm() {
                 <InputError message={form.errors.message} />
             </div>
 
-            <div className="hidden" aria-hidden="true">
-                <Label htmlFor="contact-website">Website</Label>
-                <Input
-                    id="contact-website"
-                    tabIndex={-1}
-                    autoComplete="off"
-                    value={form.data.website}
-                    onChange={(event) =>
-                        form.setData('website', event.target.value)
-                    }
-                />
-            </div>
+            <SpamGuardFields
+                idPrefix="contact"
+                website={form.data.website}
+                onWebsiteChange={(value) => form.setData('website', value)}
+                onTokenChange={(value) =>
+                    form.setData('turnstile_token', value)
+                }
+                onStartedAt={(value) => form.setData('form_started_at', value)}
+            />
+
+            <InputError message={form.errors.turnstile_token} />
 
             <Button type="submit" disabled={form.processing}>
                 {form.processing ? 'Mengirim…' : 'Kirim pesan'}

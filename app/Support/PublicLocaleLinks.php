@@ -23,6 +23,16 @@ class PublicLocaleLinks
     }
 
     /**
+     * Path statis yang sama untuk semua locale (galeri, kategori, tag).
+     *
+     * @return list<array{code: string, name: string, url: ?string, isCurrent: bool, isAvailable: bool}>
+     */
+    public static function path(string $path): array
+    {
+        return self::build(fn (): string => $path);
+    }
+
+    /**
      * @return list<array{code: string, name: string, url: ?string, isCurrent: bool, isAvailable: bool}>
      */
     public static function archive(ContentType $contentType): array

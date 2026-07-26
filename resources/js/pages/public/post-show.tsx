@@ -1,3 +1,4 @@
+import { Link } from '@inertiajs/react';
 import { BreadcrumbTrail } from '@/components/public/breadcrumb-trail';
 import { PageActions } from '@/components/public/page-actions';
 import { PageHeader } from '@/components/public/page-header';
@@ -17,8 +18,8 @@ type PostProp = {
     body: string | null;
     published_at: string | null;
     featured: FeaturedImage | null;
-    category: { id: number; name: string } | null;
-    tags: { id: number; name: string }[];
+    category: { id: number; name: string; url?: string } | null;
+    tags: { id: number; name: string; url?: string }[];
 };
 
 type SeoProp = {
@@ -72,11 +73,20 @@ export default function PostShow(props: PostShowProps) {
                     eyebrow={
                         <>
                             {contentType.name}
-                            {post.category && (
-                                <span className="text-muted-foreground normal-case">
-                                    · {post.category.name}
-                                </span>
-                            )}
+                            {post.category &&
+                                (post.category.url ? (
+                                    <Link
+                                        href={post.category.url}
+                                        data-testid="post-category-link"
+                                        className="text-muted-foreground normal-case hover:text-[var(--brand-forest)]"
+                                    >
+                                        · {post.category.name}
+                                    </Link>
+                                ) : (
+                                    <span className="text-muted-foreground normal-case">
+                                        · {post.category.name}
+                                    </span>
+                                ))}
                         </>
                     }
                     title={post.title}
@@ -107,7 +117,7 @@ export default function PostShow(props: PostShowProps) {
                 )}
 
                 <div
-                    className="prose prose-neutral dark:prose-invert prose-headings:font-display prose-headings:font-semibold prose-headings:scroll-mt-28 prose-a:text-[var(--brand-forest)] prose-a:underline-offset-4 prose-blockquote:border-l-[var(--color-accent-gold)] prose-img:rounded-2xl mt-10 max-w-none"
+                    className="prose mt-10 max-w-none prose-neutral dark:prose-invert prose-headings:scroll-mt-28 prose-headings:font-display prose-headings:font-semibold prose-a:text-[var(--brand-forest)] prose-a:underline-offset-4 prose-blockquote:border-l-[var(--color-accent-gold)] prose-img:rounded-2xl"
                     dangerouslySetInnerHTML={{ __html: post.body ?? '' }}
                 />
 
@@ -118,11 +128,20 @@ export default function PostShow(props: PostShowProps) {
                         </p>
                         <ul className="mt-4 flex flex-wrap gap-2">
                             {post.tags.map((tag) => (
-                                <li
-                                    key={tag.id}
-                                    className="rounded-full border border-[var(--hairline)] bg-card px-4 py-1.5 text-sm text-muted-foreground"
-                                >
-                                    {tag.name}
+                                <li key={tag.id}>
+                                    {tag.url ? (
+                                        <Link
+                                            href={tag.url}
+                                            data-testid="post-tag-link"
+                                            className="inline-block rounded-full border border-[var(--hairline)] bg-card px-4 py-1.5 text-sm text-muted-foreground transition-colors hover:border-[var(--brand-forest)]/40 hover:text-[var(--brand-forest)]"
+                                        >
+                                            {tag.name}
+                                        </Link>
+                                    ) : (
+                                        <span className="inline-block rounded-full border border-[var(--hairline)] bg-card px-4 py-1.5 text-sm text-muted-foreground">
+                                            {tag.name}
+                                        </span>
+                                    )}
                                 </li>
                             ))}
                         </ul>

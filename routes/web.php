@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 use App\Http\Controllers\Public\ContactController;
 use App\Http\Controllers\Public\FeedController;
+use App\Http\Controllers\Public\GalleryController;
 use App\Http\Controllers\Public\HomeController;
 use App\Http\Controllers\Public\PageController;
 use App\Http\Controllers\Public\PostController;
 use App\Http\Controllers\Public\RatingController;
 use App\Http\Controllers\Public\SearchController;
 use App\Http\Controllers\Public\SitemapPageController;
+use App\Http\Controllers\Public\TaxonomyController;
 use App\Http\Controllers\Public\TestimonialController;
 use App\Support\PublicPathResolver;
 use Illuminate\Http\Request;
@@ -38,6 +40,10 @@ $dispatchPublicPath = function (Request $request) {
             $resolved['translation'],
         ),
         'page' => app(PageController::class)->show($resolved['translation']),
+        'galleryArchive' => app(GalleryController::class)->index(),
+        'gallerySingle' => app(GalleryController::class)->show($resolved['gallery']),
+        'category' => app(TaxonomyController::class)->category($resolved['category']),
+        'tag' => app(TaxonomyController::class)->tag($resolved['tag']),
         default => abort(404),
     };
 };

@@ -178,7 +178,7 @@ class PostController extends Controller
     }
 
     /**
-     * @return null|array{id: int, name: string}
+     * @return null|array{id: int, name: string, url: string}
      */
     private function categoryData(Post $post, int $languageId): ?array
     {
@@ -194,11 +194,15 @@ class PostController extends Controller
         return [
             'id' => $category->id,
             'name' => $translation !== null ? $translation->name : $category->slug,
+            'url' => LocaleUrl::for(
+                app()->getLocale(),
+                '/'.TaxonomyController::CATEGORY_SEGMENT.'/'.$category->slug,
+            ),
         ];
     }
 
     /**
-     * @return array<int, array{id: int, name: string}>
+     * @return array<int, array{id: int, name: string, url: string}>
      */
     private function tagData(Post $post, int $languageId): array
     {
@@ -210,6 +214,10 @@ class PostController extends Controller
                 return [
                     'id' => (int) $tag->id,
                     'name' => $translation !== null ? (string) $translation->name : $tag->slug,
+                    'url' => LocaleUrl::for(
+                        app()->getLocale(),
+                        '/'.TaxonomyController::TAG_SEGMENT.'/'.$tag->slug,
+                    ),
                 ];
             })
             ->values()
