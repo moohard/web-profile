@@ -11,6 +11,7 @@ use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\ContactMessageController;
 use App\Http\Controllers\Admin\ContentTypeController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\FaqChatLogController;
 use App\Http\Controllers\Admin\GalleryController;
 use App\Http\Controllers\Admin\HomepageLinkController;
 use App\Http\Controllers\Admin\InnovationController;
@@ -100,6 +101,9 @@ Route::resource('users', UserController::class)->middleware('permission:admin.ac
 Route::get('/activity-log', [ActivityLogController::class, 'index'])
     ->name('activity-log.index')
     ->middleware('permission:admin.access-system');
+Route::get('/faq-chats', [FaqChatLogController::class, 'index'])
+    ->name('faq-chats.index')
+    ->middleware('permission:contact-messages.viewAny');
 Route::prefix('backups')->name('backups.')->middleware('permission:admin.access-system')->group(function (): void {
     Route::get('/', [BackupController::class, 'index'])->name('index');
     Route::post('/', [BackupController::class, 'store'])->name('store');

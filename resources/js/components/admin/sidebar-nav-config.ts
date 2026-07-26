@@ -14,6 +14,7 @@ import {
     Lightbulb,
     Mail,
     Menu as MenuIcon,
+    MessageCircleQuestion,
     PenTool,
     Quote,
     Settings as SettingsIcon,
@@ -28,6 +29,7 @@ import { dashboard } from '@/routes/admin';
 import activityLog from '@/routes/admin/activity-log';
 import awards from '@/routes/admin/awards';
 import backups from '@/routes/admin/backups';
+import faqChats from '@/routes/admin/faq-chats';
 import categories from '@/routes/admin/categories';
 import contactMessages from '@/routes/admin/contact-messages';
 import contentTypes from '@/routes/admin/content-types';
@@ -184,6 +186,13 @@ export const NAV_ITEMS: NavItem[] = [
         icon: Star,
         group: 'interaction',
         permission: 'ratings.viewAny',
+    },
+    {
+        label: 'Chatbot FAQ',
+        href: faqChats.index.url(),
+        icon: MessageCircleQuestion,
+        group: 'interaction',
+        permission: 'contact-messages.viewAny',
     },
 
     // Sistem — Admin only (kecuali Media)

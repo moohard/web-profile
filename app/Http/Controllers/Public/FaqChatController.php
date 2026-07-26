@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Public;
 use App\Enums\AiTask;
 use App\Http\Controllers\Controller;
 use App\Models\AiConfig;
+use App\Models\FaqChatMessage;
 use App\Services\Ai\Tasks\FaqAnswerTask;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -28,13 +29,23 @@ class FaqChatController extends Controller
 
         try {
             $answer = $task->answer($data['message'], $data['history'] ?? []);
+            $failed = false;
         } catch (Throwable $exception) {
             report($exception);
 
-            return response()->json([
-                'answer' => 'Maaf, asisten sedang mengalami gangguan. Silakan coba lagi atau hubungi kami lewat halaman kontak.',
-                'error' => true,
-            ], 200);
+            $answer = 'Maaf, asisten sedang mengalami gangguan. Silakan coba lagi atau hubungi kami lewat halaman kontak.';
+            $failed = true;
+        }
+
+        FaqChatMessage::create([
+            'session_id' => $data['session_id'],
+            'question' => $data['message'],
+            'answer' => $answer,
+            'failed' => $failed,
+        ]);
+
+        if ($failed) {
+            return response()->json(['answer' => $answer, 'error' => true], 200);
         }
 
         return response()->json(['answer' => $answer]);

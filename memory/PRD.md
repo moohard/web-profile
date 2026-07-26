@@ -148,6 +148,11 @@ Gap utama:
 - P2: sitemap tanpa `xhtml:link` alternate; belum ada audit aksesibilitas; `lang/id/validation.php` belum ada; code-splitting bundle; tema admin belum brand.
 Ide tambahan (SEO/perf, analitik & lead-gen, keamanan/audit) terdaftar di §4 laporan — a.l. audit log, backup terjadwal, security headers, analitik privasi-ramah, log query pencarian, OG image otomatis, redirect manager.
 
+## Riwayat Chatbot FAQ (2026-07-26, sesi lanjutan)
+- Tabel `faq_chat_messages` (session_id index, question, answer, failed bool) + model `FaqChatMessage` (tanpa LogsAdminActivity — data pengunjung). `FaqChatController` menyimpan setiap tanya-jawab (termasuk failed saat provider error).
+- Halaman admin **Interaksi → Chatbot FAQ** (`/admin/faq-chats`, `FaqChatLogController`, permission `contact-messages.viewAny` — reuse, tanpa seeder baru; Author 403): kartu statistik (total/sesi unik/7 hari/gagal), **Pertanyaan sering diajukan** (group by lower(trim(question)) top 10), tabel paginated 20 dengan filter per sesi (klik id sesi) & jawaban expandable. data-testid: faq-chats-page, faq-top-questions, faq-chat-session-{id}, faq-chat-answer-{id}, faq-chat-clear-session.
+- Test `tests/Feature/Admin/FaqChatLogTest.php` (5 test, lulus): persist Q&A + session, failed flag, statistik+top questions (dedup case-insensitive), filter sesi, Author ditolak. E2E playwright: tanya "Apa itu Posbakum?" di publik → muncul di admin dengan jawaban grounded & badge Terjawab.
+
 ## Chatbot FAQ AI (2026-07-26, sesi lanjutan)
 - Task AI baru `AiTask::FaqAnswer` di infrastruktur ai_configs yang ada (kartu "Chatbot FAQ" otomatis muncul di Pengaturan → Konfigurasi AI; TASK_LABELS di AiConfigController & EnumContractTest + AiConfigSettingsTest di-update 3→4).
 - **LLM: Emergent universal key** via proxy OpenAI-compatible `https://integrations.emergentagent.com/llm` (endpoint `/chat/completions`, Bearer EMERGENT_LLM_KEY, model `gpt-4.1-mini`) — di-bootstrap AiConfigSeeder dari `services.emergent.*` (env EMERGENT_LLM_KEY/BASE_URL/CHAT_MODEL di /app/.env). Admin bisa ganti provider kapan pun lewat UI.
