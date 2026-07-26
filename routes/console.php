@@ -13,3 +13,6 @@ Schedule::command('sitemap:generate')->dailyAt('00:00');
 // Backup harian: bersihkan cadangan lama sesuai retensi, lalu buat cadangan baru (DB + media).
 Schedule::command('backup:clean')->dailyAt('01:30');
 Schedule::command('backup:run')->dailyAt('02:00');
+
+// Retensi data pribadi: pesan kontak & penilaian > N bulan + hash pengunjung harian.
+Schedule::command('retention:prune')->dailyAt('01:00');

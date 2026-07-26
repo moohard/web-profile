@@ -1,5 +1,7 @@
 # Analisa Kesesuaian PRD v1.1 vs Implementasi Project
 
+> **UPDATE:** laporan ini sudah digantikan oleh `2026-07-27-analisa-kesesuaian-prd-v1.1-update.md` — seluruh gap P0–P2 di bawah telah ditutup & diverifikasi runtime; ada 2 temuan deployment baru di laporan update.
+
 **Tanggal:** 27 Juli 2026
 **Metode:** inspeksi kode (migrations, models, enums, routes, controllers, komponen React, config paket, seeder, test suite). Runtime PHP tidak tersedia di pod ini, jadi verifikasi bersifat statis — status *data riil* mengacu pada catatan sesi sebelumnya di `memory/PRD.md`.
 **Pembanding:** `docs/PRD-Website-Company-Profile-CMS-v1.1.md`, ditambah review terdahulu `docs/plans/2026-07-26-prd-v1.1-compliance-review.md` (beberapa temuan di sana sudah ditutup, dicatat di §5).

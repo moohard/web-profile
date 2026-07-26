@@ -60,6 +60,8 @@ function validSiteSettingsPayload(array $overrides = []): array
         'stats_perkara_putus' => 98,
         'stats_sidang_hari_ini' => 12,
         'stats_kunjungan' => 2500,
+        'retention_contact_months' => 0,
+        'retention_rating_months' => 0,
         'announcement_ticker' => 'Hindari praktik percaloan. Gunakan e-Court.',
         'service_hours' => [
             [

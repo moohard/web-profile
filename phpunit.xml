@@ -31,6 +31,7 @@
              tak bergantung key nyata di .env). -->
         <env name="ARK_API_KEY" value=""/>
         <env name="MEGANOVA_API_KEY" value=""/>
+        <env name="ADMIN_REQUIRE_2FA" value="false"/>
         <env name="MAIL_MAILER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>
