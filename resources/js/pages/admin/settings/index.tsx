@@ -1,5 +1,4 @@
 import { Head, useForm } from '@inertiajs/react';
-import LanguageTabs from '@/components/admin/language-tabs';
 import type { LanguageOption } from '@/components/admin/language-tabs';
 import {
     SECTION_TEXT_LABELS,
@@ -7,6 +6,7 @@ import {
 } from '@/components/admin/settings/constants';
 import { ContactCard } from '@/components/admin/settings/contact-card';
 import { Field } from '@/components/admin/settings/field';
+import { FooterCard } from '@/components/admin/settings/footer-card';
 import { GeneralCard } from '@/components/admin/settings/general-card';
 import { emptyServiceHour } from '@/components/admin/settings/helpers';
 import { HeroCard } from '@/components/admin/settings/hero-card';
@@ -82,6 +82,9 @@ export default function SiteSettingsIndex({
         whatsapp_default_message: whatsapp.default_message,
     });
 
+    // Key error footer memakai indeks array `languages` (footer_text.N.value),
+    // urutan yang sama dipakai form.transform di bawah saat menyusun payload.
+    // Kedua sisi harus tetap konsisten — jangan pisahkan tanpa memindah keduanya.
     const footerErrors: Record<number, string | undefined> = {};
     languages.forEach((language, index) => {
         footerErrors[language.id] = (form.errors as Record<string, string>)[
@@ -538,54 +541,11 @@ export default function SiteSettingsIndex({
 
                     <ContactCard form={form} />
 
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>Footer</CardTitle>
-                        </CardHeader>
-                        <CardContent>
-                            <LanguageTabs
-                                languages={languages}
-                                values={form.data.footer_text}
-                                errors={footerErrors}
-                                onChange={(languageId, value) =>
-                                    form.setData('footer_text', {
-                                        ...form.data.footer_text,
-                                        [languageId]: value,
-                                    })
-                                }
-                                idPrefix="footer"
-                                renderPanel={(language) => (
-                                    <div className="space-y-1">
-                                        <Label
-                                            htmlFor={`footer-${language.id}`}
-                                        >
-                                            Teks footer ({language.code})
-                                        </Label>
-                                        <textarea
-                                            id={`footer-${language.id}`}
-                                            rows={4}
-                                            className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-                                            value={
-                                                form.data.footer_text[
-                                                    language.id
-                                                ] ?? ''
-                                            }
-                                            onChange={(event) =>
-                                                form.setData('footer_text', {
-                                                    ...form.data.footer_text,
-                                                    [language.id]:
-                                                        event.target.value,
-                                                })
-                                            }
-                                        />
-                                        <InputError
-                                            message={footerErrors[language.id]}
-                                        />
-                                    </div>
-                                )}
-                            />
-                        </CardContent>
-                    </Card>
+                    <FooterCard
+                        form={form}
+                        languages={languages}
+                        footerErrors={footerErrors}
+                    />
 
                     <WhatsappCard form={form} />
 
