@@ -2,10 +2,13 @@ import { Head, Link, router } from '@inertiajs/react';
 import { useState } from 'react';
 import DataTable from '@/components/admin/data-table';
 import type { DataTableColumn } from '@/components/admin/data-table';
+import { ExportCsvToolbar } from '@/components/admin/export-csv-toolbar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { dashboard } from '@/routes/admin';
-import faqChats from '@/routes/admin/faq-chats';
+import faqChats, {
+    exportMethod as faqChatsExport,
+} from '@/routes/admin/faq-chats';
 
 type MessageRow = {
     id: number;
@@ -133,12 +136,19 @@ export default function FaqChatsIndex({
         <>
             <Head title="Chatbot FAQ" />
             <div className="space-y-6 p-6" data-testid="faq-chats-page">
-                <div>
-                    <h1 className="text-2xl font-semibold">Chatbot FAQ</h1>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                        Riwayat tanya-jawab pengunjung dengan asisten AI —
-                        gunakan untuk memahami informasi yang paling dicari.
-                    </p>
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                    <div>
+                        <h1 className="text-2xl font-semibold">Chatbot FAQ</h1>
+                        <p className="mt-1 text-sm text-muted-foreground">
+                            Riwayat tanya-jawab pengunjung dengan asisten AI —
+                            gunakan untuk memahami informasi yang paling
+                            dicari.
+                        </p>
+                    </div>
+                    <ExportCsvToolbar
+                        exportUrl={faqChatsExport.url()}
+                        testIdPrefix="faq-chats"
+                    />
                 </div>
 
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

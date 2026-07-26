@@ -1,10 +1,12 @@
 import { Head, router } from '@inertiajs/react';
 import DataTable from '@/components/admin/data-table';
 import type { DataTableColumn } from '@/components/admin/data-table';
+import { ExportCsvToolbar } from '@/components/admin/export-csv-toolbar';
 import { Button } from '@/components/ui/button';
 import { dashboard } from '@/routes/admin';
 import contactMessages, {
     index as contactMessagesIndex,
+    exportMethod as contactMessagesExport,
 } from '@/routes/admin/contact-messages';
 
 type ContactMessage = {
@@ -117,11 +119,19 @@ export default function ContactMessagesIndex({
         <>
             <Head title="Pesan Kontak" />
             <div className="space-y-6 p-6">
-                <div>
-                    <h1 className="text-2xl font-semibold">Pesan Kontak</h1>
-                    <p className="text-sm text-muted-foreground">
-                        Kelola pesan yang masuk dari situs publik.
-                    </p>
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                    <div>
+                        <h1 className="text-2xl font-semibold">
+                            Pesan Kontak
+                        </h1>
+                        <p className="text-sm text-muted-foreground">
+                            Kelola pesan yang masuk dari situs publik.
+                        </p>
+                    </div>
+                    <ExportCsvToolbar
+                        exportUrl={contactMessagesExport.url()}
+                        testIdPrefix="contact-messages"
+                    />
                 </div>
                 <DataTable
                     columns={columns}

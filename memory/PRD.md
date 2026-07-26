@@ -148,6 +148,12 @@ Gap utama:
 - P2: sitemap tanpa `xhtml:link` alternate; belum ada audit aksesibilitas; `lang/id/validation.php` belum ada; code-splitting bundle; tema admin belum brand.
 Ide tambahan (SEO/perf, analitik & lead-gen, keamanan/audit) terdaftar di §4 laporan — a.l. audit log, backup terjadwal, security headers, analitik privasi-ramah, log query pencarian, OG image otomatis, redirect manager.
 
+## Ekspor Riwayat CSV (2026-07-26, sesi lanjutan)
+- `Admin/ExportController` (tanpa dependency baru): streaming CSV Excel-friendly (BOM UTF-8 + delimiter `;` untuk Excel locale Indonesia), `lazy()` hemat memori. Endpoint: GET `/admin/faq-chats/export` & `/admin/contact-messages/export` (permission `contact-messages.viewAny`), param opsional `month=YYYY-MM` (validasi regex). PENTING: route `/contact-messages/export` HARUS terdaftar sebelum `/{contactMessage}` di group (route collision).
+- Komponen reusable `components/admin/export-csv-toolbar.tsx` (input type=month default bulan berjalan + tombol Unduh CSV) dipasang di header halaman Chatbot FAQ & Pesan Kontak. data-testid: {faq-chats,contact-messages}-export-{month,button}.
+- CATATAN wayfinder: JANGAN jalankan `php artisan wayfinder:generate` polos — pakai `--with-form` (vite plugin pakai formVariants:true); tanpa flag itu file rute Fortify kehilangan `.form` dan tsc gagal. Nama method rute `export` di-generate sebagai `exportMethod` (reserved word).
+- Test `tests/Feature/Admin/ExportTest.php` (6 test, lulus): BOM+header+isi CSV chatbot, filter bulan inklusif/eksklusif, format bulan invalid ditolak, CSV pesan kontak, route show tidak tertabrak export, Author 403. E2E playwright: kedua tombol mengunduh `riwayat-chatbot-2026-07.csv` & `pesan-kontak-2026-07.csv`.
+
 ## Riwayat Chatbot FAQ (2026-07-26, sesi lanjutan)
 - Tabel `faq_chat_messages` (session_id index, question, answer, failed bool) + model `FaqChatMessage` (tanpa LogsAdminActivity — data pengunjung). `FaqChatController` menyimpan setiap tanya-jawab (termasuk failed saat provider error).
 - Halaman admin **Interaksi → Chatbot FAQ** (`/admin/faq-chats`, `FaqChatLogController`, permission `contact-messages.viewAny` — reuse, tanpa seeder baru; Author 403): kartu statistik (total/sesi unik/7 hari/gagal), **Pertanyaan sering diajukan** (group by lower(trim(question)) top 10), tabel paginated 20 dengan filter per sesi (klik id sesi) & jawaban expandable. data-testid: faq-chats-page, faq-top-questions, faq-chat-session-{id}, faq-chat-answer-{id}, faq-chat-clear-session.

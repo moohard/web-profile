@@ -11,6 +11,7 @@ use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\ContactMessageController;
 use App\Http\Controllers\Admin\ContentTypeController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\ExportController;
 use App\Http\Controllers\Admin\FaqChatLogController;
 use App\Http\Controllers\Admin\GalleryController;
 use App\Http\Controllers\Admin\HomepageLinkController;
@@ -38,6 +39,9 @@ Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
 
 Route::prefix('contact-messages')->name('contact-messages.')->group(function (): void {
     Route::get('/', [ContactMessageController::class, 'index'])->name('index');
+    Route::get('/export', [ExportController::class, 'contactMessages'])
+        ->name('export')
+        ->middleware('permission:contact-messages.viewAny');
     Route::get('/{contactMessage}', [ContactMessageController::class, 'show'])->name('show');
     Route::put('/{contactMessage}', [ContactMessageController::class, 'update'])->name('update');
     Route::delete('/{contactMessage}', [ContactMessageController::class, 'destroy'])->name('destroy');
@@ -103,6 +107,9 @@ Route::get('/activity-log', [ActivityLogController::class, 'index'])
     ->middleware('permission:admin.access-system');
 Route::get('/faq-chats', [FaqChatLogController::class, 'index'])
     ->name('faq-chats.index')
+    ->middleware('permission:contact-messages.viewAny');
+Route::get('/faq-chats/export', [ExportController::class, 'faqChats'])
+    ->name('faq-chats.export')
     ->middleware('permission:contact-messages.viewAny');
 Route::prefix('backups')->name('backups.')->middleware('permission:admin.access-system')->group(function (): void {
     Route::get('/', [BackupController::class, 'index'])->name('index');
