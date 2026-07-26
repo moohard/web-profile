@@ -259,7 +259,7 @@ export function Hero({
                             {...rise(0.32)}
                             className="mt-10 flex flex-wrap items-center gap-x-5 gap-y-3"
                         >
-                            <span className="text-[0.7rem] font-semibold tracking-[0.18em] text-white/45 uppercase">
+                            <span className="text-[0.7rem] font-semibold tracking-[0.18em] text-white/60 uppercase">
                                 Ikuti kami
                             </span>
                             <div className="flex flex-wrap items-center gap-2">
@@ -305,7 +305,7 @@ export function Hero({
                         />
                         <div className="flex items-center justify-between gap-4">
                             <div>
-                                <p className="text-[0.68rem] font-semibold tracking-[0.2em] text-white/45 uppercase">
+                                <p className="text-[0.68rem] font-semibold tracking-[0.2em] text-white/60 uppercase">
                                     Status hari ini
                                 </p>
                                 <p className="mt-2 font-display text-xl font-semibold text-white">

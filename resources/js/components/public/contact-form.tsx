@@ -1,5 +1,6 @@
 import { useForm } from '@inertiajs/react';
 import InputError from '@/components/input-error';
+import { SpamGuardErrors } from '@/components/public/spam-guard-errors';
 import { SpamGuardFields } from '@/components/public/spam-guard-fields';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -50,6 +51,7 @@ export default function ContactForm() {
                     <Label htmlFor="contact-name">Nama</Label>
                     <Input
                         id="contact-name"
+                        data-testid="contact-form-name"
                         value={form.data.name}
                         onChange={(event) =>
                             form.setData('name', event.target.value)
@@ -63,6 +65,7 @@ export default function ContactForm() {
                     <Label htmlFor="contact-email">Email</Label>
                     <Input
                         id="contact-email"
+                        data-testid="contact-form-email"
                         type="email"
                         value={form.data.email}
                         onChange={(event) =>
@@ -106,6 +109,7 @@ export default function ContactForm() {
                 <Label htmlFor="contact-message">Pesan</Label>
                 <textarea
                     id="contact-message"
+                    data-testid="contact-form-message"
                     value={form.data.message}
                     onChange={(event) =>
                         form.setData('message', event.target.value)
@@ -126,9 +130,16 @@ export default function ContactForm() {
                 onStartedAt={(value) => form.setData('form_started_at', value)}
             />
 
-            <InputError message={form.errors.turnstile_token} />
+            <SpamGuardErrors
+                errors={form.errors as Record<string, string | undefined>}
+                testId="contact-spam-guard-error"
+            />
 
-            <Button type="submit" disabled={form.processing}>
+            <Button
+                type="submit"
+                disabled={form.processing}
+                data-testid="contact-form-submit"
+            >
                 {form.processing ? 'Mengirim…' : 'Kirim pesan'}
             </Button>
         </form>

@@ -131,8 +131,16 @@ Kesimpulan: baseline "kaku" lama sudah banyak diperbaiki (hero berlapis, editori
 5. P3: Empty state tidak seragam antar komponen homepage.
 6. P3: Bug minor BreadcrumbList JSON-LD dari testing iterasi 7 belum diperbaiki.
 
-## Analisa kesesuaian PRD v1.1 (2026-07-27) — report only, tanpa perubahan kode
+## Eksekusi P0–P2 PRD v1.1 (2026-07-26/27, sesi fork lanjutan)
+Fork sebelumnya (commit dde38d1) sudah implementasi SEMUA P0–P2: Galeri publik (route/controller/arsip+detail+lightbox/sitemap), 4 tipe widget baru + WidgetType enum, pratinjau viewport mobile/tablet/desktop di PagePreviewDialog, SpamGuard (honeypot+time-trap+Turnstile opsional) di kontak/testimoni/rating, arsip kategori/tag (TaxonomyController + taxonomy-archive.tsx), sitemap xhtml:link alternate, lang/id/validation.php, manualChunks code-splitting, tema admin (.admin-shell). Test iterasi 10: 95%, 1 bug HIGH tersisa.
+Sesi ini menyelesaikan sisanya:
+- **Fix bug HIGH iterasi 10 (silent failure SpamGuard)**: komponen baru `spam-guard-errors.tsx` (banner destructive, render form.errors.form_started_at/website/turnstile_token) dipasang di `contact-form.tsx`, `testimonial-form.tsx`, `rating-summary.tsx`. Ditambah data-testid: contact-form-{name,email,message,submit}, testimonial-form-submit, rating-form-submit, {contact,testimonial,rating}-spam-guard-error. Verifikasi e2e playwright: fast-submit → banner "Formulir terkirim terlalu cepat. Silakan coba lagi." tampil; slow-submit (>4s) → toast sukses + form reset.
+- **Audit aksesibilitas (P2 terakhir yang belum jalan)**: axe-core 4.10 WCAG 2.0 A/AA pada /, /berita, /kontak, /galeri → 24 node color-contrast (serious). Semua diperbaiki: eyebrow gold di section terang `color-mix 78%→55%` (section-heading, page-header), badge quick-access 60%→52%, `text-white/45→/60` (hero "Status hari ini", "Ikuti kami", integrity-zones "Area n"), `text-white/40→/60` ("Tutup" jam layanan footer), judul widget kini class `.widget-eyebrow` (gold gelap di area terang, gold terang di footer via override CSS). Audit ulang: **0 pelanggaran** di 4 halaman.
+- Environment pod di-rebuild: php8.4-cli + composer + vendor + node_modules + `/app/.env` (SQLite, APP_URL preview) + migrate --seed + npm run build + `php artisan serve --port 3000`. `php artisan test`: 568 pass / 8 fail (semua pre-existing: SetupSmokeTest pgsql-vs-sqlite, contract test string, menu count — bukan regresi).
+
+
 Laporan: `docs/plans/2026-07-27-analisa-kesesuaian-prd-v1.1.md`. Kesimpulan: ±90% PRD v1.1 terimplementasi; tech stack §10 sesuai 100%.
+**STATUS: SEMUA gap P0–P2 di bawah SUDAH SELESAI & diverifikasi (lihat entri "Eksekusi P0–P2" di atas).**
 Gap utama:
 - P0: **Galeri belum punya sisi publik** (admin CRUD ada, route/controller/halaman publik tidak ada).
 - P0: **Widget efektif hanya 1 tipe** (`HtmlWidget`), belum ada `WidgetType` enum / tipe bawaan lain.
@@ -141,6 +149,7 @@ Gap utama:
 Ide tambahan (SEO/perf, analitik & lead-gen, keamanan/audit) terdaftar di §4 laporan — a.l. audit log, backup terjadwal, security headers, analitik privasi-ramah, log query pencarian, OG image otomatis, redirect manager.
 
 ## Backlog
+- P1: Isi konten asli 18 halaman hasil seeder + data kontak & sosial resmi (menunggu data resmi dari user/pengadilan — tidak boleh dikarang).
 - P1: Pustaka media masih kosong di DB lokal → unggah gambar penghargaan & Zona Integritas via Admin → Media, lalu pilih di form Penghargaan/Zona Integritas.
 - P2: Section berita butuh minimal 6 konten agar layout editorial optimal; pertimbangkan gambar unggulan pada post.
 - P2: Halaman admin (dashboard/CRUD) masih memakai tema default shadcn — belum diselaraskan dengan brand.

@@ -16,7 +16,7 @@ export function WidgetShell({
     return (
         <div data-testid={testId}>
             {title && (
-                <p className="text-[0.65rem] font-bold tracking-[0.2em] text-[var(--color-accent-gold)] uppercase">
+                <p className="widget-eyebrow text-[0.65rem] font-bold tracking-[0.2em] uppercase">
                     {title}
                 </p>
             )}

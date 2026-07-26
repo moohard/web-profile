@@ -376,7 +376,7 @@ export function SiteFooter({
                                             className={cn(
                                                 'font-semibold tabular-nums',
                                                 closed
-                                                    ? 'text-white/40'
+                                                    ? 'text-white/60'
                                                     : 'text-[var(--color-accent-gold)]',
                                             )}
                                         >

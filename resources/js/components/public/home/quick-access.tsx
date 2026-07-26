@@ -60,7 +60,7 @@ function PrimaryCard({
 
             <div>
                 {featured && (
-                    <span className="mb-5 flex w-fit items-center gap-2 rounded-full border border-[var(--color-accent-gold)]/40 bg-[var(--color-accent-gold)]/12 px-3 py-1 text-[0.65rem] font-bold tracking-[0.16em] text-[color-mix(in_oklab,var(--accent-gold)_60%,var(--foreground))] uppercase">
+                    <span className="mb-5 flex w-fit items-center gap-2 rounded-full border border-[var(--color-accent-gold)]/40 bg-[var(--color-accent-gold)]/12 px-3 py-1 text-[0.65rem] font-bold tracking-[0.16em] text-[color-mix(in_oklab,var(--accent-gold)_52%,var(--foreground))] uppercase">
                         Paling sering diakses
                     </span>
                 )}

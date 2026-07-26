@@ -28,7 +28,7 @@ export function PageHeader({
     return (
         <header className={className} data-testid="page-header">
             {eyebrow ? (
-                <p className="flex flex-wrap items-center gap-3 text-[0.7rem] font-bold tracking-[0.22em] text-[color-mix(in_oklab,var(--accent-gold)_78%,var(--foreground))] uppercase">
+                <p className="flex flex-wrap items-center gap-3 text-[0.7rem] font-bold tracking-[0.22em] text-[color-mix(in_oklab,var(--accent-gold)_55%,var(--foreground))] uppercase">
                     <span
                         aria-hidden
                         className="rule-gold h-px w-8 shrink-0 rounded-full"

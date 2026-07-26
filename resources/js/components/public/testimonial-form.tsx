@@ -1,4 +1,5 @@
 import { useForm } from '@inertiajs/react';
+import { SpamGuardErrors } from '@/components/public/spam-guard-errors';
 import { SpamGuardFields } from '@/components/public/spam-guard-fields';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -107,7 +108,15 @@ export function TestimonialForm() {
                 }
                 onStartedAt={(value) => form.setData('form_started_at', value)}
             />
-            <Button type="submit" disabled={form.processing}>
+            <SpamGuardErrors
+                errors={form.errors as Record<string, string | undefined>}
+                testId="testimonial-spam-guard-error"
+            />
+            <Button
+                type="submit"
+                disabled={form.processing}
+                data-testid="testimonial-form-submit"
+            >
                 {form.processing ? 'Mengirim…' : 'Kirim testimoni'}
             </Button>
         </form>

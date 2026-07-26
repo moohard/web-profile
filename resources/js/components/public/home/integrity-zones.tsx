@@ -121,7 +121,7 @@ export function IntegrityZones({
                                                         className="size-9"
                                                         aria-hidden
                                                     />
-                                                    <span className="text-[0.6rem] font-bold tracking-[0.18em] text-white/45 uppercase">
+                                                    <span className="text-[0.6rem] font-bold tracking-[0.18em] text-white/60 uppercase">
                                                         Area {index + 1}
                                                     </span>
                                                 </span>
