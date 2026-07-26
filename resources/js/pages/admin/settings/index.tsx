@@ -1,17 +1,14 @@
 import { Head, useForm } from '@inertiajs/react';
 import type { LanguageOption } from '@/components/admin/language-tabs';
-import {
-    SECTION_TEXT_LABELS,
-    SECTION_TEXT_ORDER,
-} from '@/components/admin/settings/constants';
+import { SECTION_TEXT_ORDER } from '@/components/admin/settings/constants';
 import { ContactCard } from '@/components/admin/settings/contact-card';
-import { Field } from '@/components/admin/settings/field';
 import { FooterCard } from '@/components/admin/settings/footer-card';
 import { GeneralCard } from '@/components/admin/settings/general-card';
 import { emptyServiceHour } from '@/components/admin/settings/helpers';
 import { HeroCard } from '@/components/admin/settings/hero-card';
 import { HomepagePortalCard } from '@/components/admin/settings/homepage-portal-card';
 import { RetentionCard } from '@/components/admin/settings/retention-card';
+import { SectionTextsCard } from '@/components/admin/settings/section-texts-card';
 import { SeoCard } from '@/components/admin/settings/seo-card';
 import { StatsCard } from '@/components/admin/settings/stats-card';
 import { SurveyCard } from '@/components/admin/settings/survey-card';
@@ -24,8 +21,6 @@ import type {
 } from '@/components/admin/settings/types';
 import { WhatsappCard } from '@/components/admin/settings/whatsapp-card';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
 import { dashboard } from '@/routes/admin';
 import { update } from '@/routes/admin/settings';
 
@@ -131,157 +126,7 @@ export default function SiteSettingsIndex({
 
                     <SurveyCard form={form} />
 
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>
-                                Judul & subjudul section beranda
-                            </CardTitle>
-                        </CardHeader>
-                        <CardContent className="space-y-6">
-                            <p className="text-sm text-muted-foreground">
-                                Ubah label kecil (eyebrow), judul, dan subjudul
-                                tiap bagian beranda. Kosongkan kolom untuk
-                                memakai teks bawaan.
-                            </p>
-                            {form.data.homepage_section_texts.map(
-                                (row, index) => (
-                                    <div
-                                        key={row.key}
-                                        className="space-y-3 rounded-lg border p-4"
-                                    >
-                                        <p className="text-sm font-semibold">
-                                            {SECTION_TEXT_LABELS[row.key] ??
-                                                row.key}
-                                        </p>
-                                        <div className="grid gap-3 md:grid-cols-3">
-                                            <Field
-                                                label="Label kecil (eyebrow)"
-                                                id={`section_text_${row.key}_eyebrow`}
-                                                error={
-                                                    (
-                                                        form.errors as Record<
-                                                            string,
-                                                            string
-                                                        >
-                                                    )[
-                                                        `homepage_section_texts.${index}.eyebrow`
-                                                    ]
-                                                }
-                                            >
-                                                <Input
-                                                    id={`section_text_${row.key}_eyebrow`}
-                                                    data-testid={`section-text-${row.key}-eyebrow`}
-                                                    value={row.eyebrow ?? ''}
-                                                    onChange={(event) =>
-                                                        form.setData(
-                                                            'homepage_section_texts',
-                                                            form.data.homepage_section_texts.map(
-                                                                (
-                                                                    item,
-                                                                    itemIndex,
-                                                                ) =>
-                                                                    itemIndex ===
-                                                                    index
-                                                                        ? {
-                                                                              ...item,
-                                                                              eyebrow:
-                                                                                  event
-                                                                                      .target
-                                                                                      .value,
-                                                                          }
-                                                                        : item,
-                                                            ),
-                                                        )
-                                                    }
-                                                />
-                                            </Field>
-                                            <Field
-                                                label="Judul"
-                                                id={`section_text_${row.key}_title`}
-                                                error={
-                                                    (
-                                                        form.errors as Record<
-                                                            string,
-                                                            string
-                                                        >
-                                                    )[
-                                                        `homepage_section_texts.${index}.title`
-                                                    ]
-                                                }
-                                            >
-                                                <Input
-                                                    id={`section_text_${row.key}_title`}
-                                                    data-testid={`section-text-${row.key}-title`}
-                                                    value={row.title ?? ''}
-                                                    onChange={(event) =>
-                                                        form.setData(
-                                                            'homepage_section_texts',
-                                                            form.data.homepage_section_texts.map(
-                                                                (
-                                                                    item,
-                                                                    itemIndex,
-                                                                ) =>
-                                                                    itemIndex ===
-                                                                    index
-                                                                        ? {
-                                                                              ...item,
-                                                                              title: event
-                                                                                  .target
-                                                                                  .value,
-                                                                          }
-                                                                        : item,
-                                                            ),
-                                                        )
-                                                    }
-                                                />
-                                            </Field>
-                                            <Field
-                                                label="Subjudul"
-                                                id={`section_text_${row.key}_subtitle`}
-                                                error={
-                                                    (
-                                                        form.errors as Record<
-                                                            string,
-                                                            string
-                                                        >
-                                                    )[
-                                                        `homepage_section_texts.${index}.subtitle`
-                                                    ]
-                                                }
-                                            >
-                                                <Input
-                                                    id={`section_text_${row.key}_subtitle`}
-                                                    data-testid={`section-text-${row.key}-subtitle`}
-                                                    value={row.subtitle ?? ''}
-                                                    onChange={(event) =>
-                                                        form.setData(
-                                                            'homepage_section_texts',
-                                                            form.data.homepage_section_texts.map(
-                                                                (
-                                                                    item,
-                                                                    itemIndex,
-                                                                ) =>
-                                                                    itemIndex ===
-                                                                    index
-                                                                        ? {
-                                                                              ...item,
-                                                                              subtitle:
-                                                                                  event
-                                                                                      .target
-                                                                                      .value,
-                                                                          }
-                                                                        : item,
-                                                            ),
-                                                        )
-                                                    }
-                                                />
-                                            </Field>
-                                        </div>
-                                    </div>
-                                ),
-                            )}
-                        </CardContent>
-                    </Card>
+                    <SectionTextsCard form={form} />
 
                     <ContactCard form={form} />
 
