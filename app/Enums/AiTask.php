@@ -13,4 +13,5 @@ enum AiTask: string
     case Translation = 'Translation';
     case ContentRefinement = 'ContentRefinement';
     case MarkupConform = 'MarkupConform';
+    case FaqAnswer = 'FaqAnswer';
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Concerns\LogsAdminActivity;
 use App\Policies\TagPolicy;
 use App\Support\HasTranslations;
 use Database\Factories\TagFactory;
@@ -24,6 +25,8 @@ class Tag extends Model
     use HasFactory;
 
     use HasTranslations;
+
+    use LogsAdminActivity;
 
     protected $fillable = ['slug'];
 

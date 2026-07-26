@@ -14,6 +14,7 @@ use App\Services\Html\Sanitizer;
 use App\Support\Pages\PageTemplateRegistry;
 use App\Support\PublicLayoutProps;
 use App\Support\PublicLocaleLinks;
+use App\Support\Seo\FaqSchema;
 use App\Support\Seo\SeoProps;
 use Illuminate\Support\Facades\URL;
 use Inertia\Inertia;
@@ -79,6 +80,10 @@ class PageController extends Controller
             hreflang: SeoProps::withXDefault(PublicLocaleLinks::hreflang($localeLinks)),
             ogType: 'website',
             ogImage: $props['region']['hero']['image'] ? URL::to($props['region']['hero']['image']) : null,
+        );
+
+        $props['jsonLd'] = FaqSchema::from(
+            is_array($translation->content) ? ($translation->content['html'] ?? null) : null,
         );
 
         return Inertia::render('public/page-show', $props);

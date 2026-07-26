@@ -11,6 +11,9 @@ export type DocumentItem = {
 
 export type DocumentDownloadsProps = {
     documents?: DocumentItem[];
+    eyebrow?: string;
+    title?: string;
+    subtitle?: string;
     className?: string;
 };
 
@@ -19,6 +22,9 @@ export type DocumentDownloadsProps = {
  */
 export function DocumentDownloads({
     documents = [],
+    eyebrow = 'Administrasi',
+    title = 'Unduh format berkas permohonan',
+    subtitle = 'Siapkan berkas sebelum datang ke pengadilan. Semua format tersedia gratis.',
     className,
 }: DocumentDownloadsProps) {
     if (documents.length === 0) {
@@ -37,9 +43,9 @@ export function DocumentDownloads({
                 <div className="lg:sticky lg:top-28 lg:self-start">
                     <SectionHeading
                         id="documents-heading"
-                        title="Unduh format berkas permohonan"
-                        subtitle="Siapkan berkas sebelum datang ke pengadilan. Semua format tersedia gratis."
-                        eyebrow="Administrasi"
+                        title={title}
+                        subtitle={subtitle}
+                        eyebrow={eyebrow}
                         className="mb-6"
                     />
                     <p className="inline-flex items-center gap-2 rounded-full border border-[var(--hairline)] bg-card px-4 py-2 text-xs font-semibold text-muted-foreground">

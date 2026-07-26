@@ -11,6 +11,7 @@ import type { QuickAccessItem } from './quick-access-items';
 
 export interface QuickAccessProps {
     items?: QuickAccessItem[];
+    eyebrow?: string;
     title?: string;
     subtitle?: string;
     className?: string;
@@ -59,7 +60,7 @@ function PrimaryCard({
 
             <div>
                 {featured && (
-                    <span className="mb-5 flex w-fit items-center gap-2 rounded-full border border-[var(--color-accent-gold)]/40 bg-[var(--color-accent-gold)]/12 px-3 py-1 text-[0.65rem] font-bold tracking-[0.16em] text-[color-mix(in_oklab,var(--accent-gold)_60%,var(--foreground))] uppercase">
+                    <span className="mb-5 flex w-fit items-center gap-2 rounded-full border border-[var(--color-accent-gold)]/40 bg-[var(--color-accent-gold)]/12 px-3 py-1 text-[0.65rem] font-bold tracking-[0.16em] text-[color-mix(in_oklab,var(--accent-gold)_52%,var(--foreground))] uppercase">
                         Paling sering diakses
                     </span>
                 )}
@@ -143,6 +144,7 @@ function SecondaryLink({ item }: { item: QuickAccessItem }) {
  */
 export function QuickAccess({
     items = [],
+    eyebrow = 'Layanan Publik',
     title = 'Mulai dari layanan yang paling sering dicari',
     subtitle = 'Empat kanal utama untuk pencari keadilan, ditambah tautan cepat ke layanan lainnya.',
     className,
@@ -167,7 +169,10 @@ export function QuickAccess({
             <div className="mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-10">
                 <div className="grid gap-4 lg:grid-cols-3 lg:gap-5">
                     {first && (
-                        <Reveal className="lg:col-span-1 lg:row-span-2">
+                        <Reveal
+                            direction="left"
+                            className="lg:col-span-1 lg:row-span-2"
+                        >
                             <PrimaryCard item={first} featured />
                         </Reveal>
                     )}
@@ -195,7 +200,7 @@ export function QuickAccess({
                             id="quick-access-heading"
                             title={title}
                             subtitle={subtitle}
-                            eyebrow="Layanan Publik"
+                            eyebrow={eyebrow}
                             className="mb-8 md:mb-10"
                         />
                         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">

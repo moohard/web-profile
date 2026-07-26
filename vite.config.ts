@@ -36,4 +36,34 @@ export default defineConfig({
             formVariants: true,
         }),
     ],
+    build: {
+        // Pecah vendor besar agar bundle awal beranda lebih ringan (Core Web Vitals).
+        rollupOptions: {
+            output: {
+                manualChunks(id: string) {
+                    if (!id.includes('node_modules')) {
+                        return undefined;
+                    }
+
+                    if (id.includes('motion') || id.includes('framer')) {
+                        return 'vendor-motion';
+                    }
+
+                    if (id.includes('lucide-react')) {
+                        return 'vendor-icons';
+                    }
+
+                    if (id.includes('@radix-ui')) {
+                        return 'vendor-radix';
+                    }
+
+                    if (id.includes('react-dom') || id.includes('/react/')) {
+                        return 'vendor-react';
+                    }
+
+                    return undefined;
+                },
+            },
+        },
+    },
 });

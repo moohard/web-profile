@@ -1,0 +1,47 @@
+{
+  "summary": "Verified iteration-9 changes: (a) 2 new HTML widgets from WidgetSeeder ('Layanan Bantuan Hukum' AfterContent/All + 'Tetap Terhubung' Footer/All) render correctly on public pages that use widget regions (/berita, /peta-situs); (b) permission refactor via UserRole::permissions() + policies is enforced correctly for Admin/Editor/Author. 51/51 backend HTTP tests pass. FOUND ONE ISSUE: both widgets ARE rendered on the homepage (/), which contradicts the review request's explicit expectation ('kedua widget TIDAK BOLEH tampil di homepage'). Verified visually via screenshot -- 'TETAP TERHUBUNG' block is clearly present at the bottom of / above the copyright line, and 'LAYANAN BANTUAN HUKUM' appears further up. Either the widget region rendering on the homepage layout needs to be suppressed, or the PRD statement needs updating.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {
+        "component": "public/home (widget regions)",
+        "issue": "Widgets 'Layanan Bantuan Hukum' (AfterContent) and 'Tetap Terhubung' (Footer) render on the homepage / even though the review request states they must NOT appear on /. The homepage layout renders both AfterContent and Footer widget regions same as the other public pages. Either add a homepage-exclusion (e.g. hide widgets when route is home, or exclude 'home' route in placement scoping logic) or drop the widget regions from the homepage layout wrapper.",
+        "selector": "text=TETAP TERHUBUNG, text=LAYANAN BANTUAN HUKUM (visible at bottom of /)",
+        "priority": "MEDIUM"
+      }
+    ],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_permissions_and_widgets.py",
+    "/app/test_reports/pytest/pytest_results.xml",
+    "/app/test_reports/widgets_peta_situs.png",
+    "/app/test_reports/home_bottom.png"
+  ],
+  "action_items": [
+    "Homepage widget-region suppression: decide product intent -- either update PRD or hide widget regions on the '/' route. Currently the homepage inherits the same public layout so both AfterContent + Footer widget regions render there."
+  ],
+  "critical_code_review_comments": [
+    "UserRole::permissions() + crudResources() is a clean single source of truth; RolePermissionSeeder syncing dynamic list is a good refactor.",
+    "html-widget.tsx wrapper is neutral (no double-border) and title is rendered as small gold eyebrow only ONCE -- no duplicate heading issue observed. HtmlWidget markup safely relies on inner HTML providing its own heading (H3/H4), the wrapper's <p> eyebrow renders the title as a separate small caps line, so 'title' and 'inner H3' are complementary not duplicated. OK.",
+    "Widget content HTML contains inline color tokens (var(--color-accent-gold), text-white, text-muted-foreground) that render correctly in both light AfterContent context (paper card) and dark Footer context (white/5 card) -- contrast validated.",
+    "There is no /admin/widgets/{id}/edit route (editing is inline on index). Not a bug, just noting: 'edit tanpa error' from the review request cannot be tested as a separate page; inline edit UI is served on the index route which returns 200."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_permissions_and_widgets.py (new)"
+  ],
+  "success_rate": {
+    "backend": "100% (51/51 HTTP endpoint / permission / widget tests)",
+    "frontend": "95% (widget rendering & sidebar filtering correct; 1 behavioural discrepancy on homepage per PRD)"
+  },
+  "test_credentials": "admin@papenajam.test / password (existing), editor@papenajam.test / password and author@papenajam.test / password were seeded by this test run via `php artisan tinker` (updateOrCreate + syncRoles). Already present in /app/memory/test_credentials.md.",
+  "seed_data_creation": "Created (via updateOrCreate) two users needed for permission testing: editor@papenajam.test (role Editor via Spatie syncRoles) and author@papenajam.test (role Author). No other data was modified.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "backend_test.py at /app/backend/tests/test_permissions_and_widgets.py covers: public smoke (/, /berita, /peta-situs, /pencarian), widget rendering assertions, Editor allowed/forbidden matrix, Author allowed/forbidden matrix, Admin full-access matrix, Admin sees both seeded widgets on /admin/widgets, Author cannot delete other user's post (403). Login helper uses XSRF-TOKEN cookie + X-Requested-With header + Referer -- do NOT send _token in body (Inertia flow). If Editor/Author users are missing, run: `php artisan tinker` and User::updateOrCreate([...])->syncRoles([...]).",
+  "rca of the issue": "Homepage widgets appearing: the review request describes the homepage layout as widget-region-less, but the current public layout wrapper (used by home + all other public routes) mounts the AfterContent and Footer widget regions unconditionally. Both seeded widgets have scope=All, so they include the home route in their placement scope. Fix path A (product): update PRD to acknowledge widgets DO appear on /. Fix path B (code): either (i) omit widget regions from the home page component specifically, or (ii) treat 'home' as a special scope exclusion when computing placements for the '/' route. Reproduction: `curl -s http://localhost:3000/ | grep -E '(Tetap Terhubung|Layanan Bantuan Hukum)'` returns both, and visual screenshot /app/test_reports/home_bottom.png shows the rendered blocks in the footer area of /."
+}

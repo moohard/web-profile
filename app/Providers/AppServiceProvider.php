@@ -8,10 +8,13 @@ use App\Models\AiConfig;
 use App\Models\User;
 use App\Services\Ai\AiClient;
 use Carbon\CarbonImmutable;
+use Illuminate\Auth\Events\Login;
+use Illuminate\Auth\Events\Logout;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Schema;
@@ -43,6 +46,23 @@ class AppServiceProvider extends ServiceProvider
         });
 
         $this->configureRateLimiting();
+        $this->configureAuthActivityLog();
+    }
+
+    /**
+     * Catat login/logout ke audit log (log_name `auth`).
+     */
+    protected function configureAuthActivityLog(): void
+    {
+        Event::listen(Login::class, function (Login $event): void {
+            activity('auth')->causedBy($event->user)->event('login')->log('login');
+        });
+
+        Event::listen(Logout::class, function (Logout $event): void {
+            if ($event->user !== null) {
+                activity('auth')->causedBy($event->user)->event('logout')->log('logout');
+            }
+        });
     }
 
     /**
@@ -113,6 +133,10 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('rating-submit', function (Request $request) {
             return Limit::perMinute(3)->by($request->ip());
+        });
+
+        RateLimiter::for('faq-chat', function (Request $request) {
+            return Limit::perMinute(10)->by($request->ip());
         });
     }
 }

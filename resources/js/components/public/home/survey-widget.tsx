@@ -14,6 +14,9 @@ export type SurveyData = {
 
 export type SurveyWidgetProps = {
     survey?: SurveyData | null;
+    eyebrow?: string;
+    title?: string;
+    subtitle?: string | null;
     className?: string;
 };
 
@@ -61,7 +64,13 @@ function ScoreBar({
 /**
  * Ringkasan hasil survei layanan (SKM / SPAK / SPKP) dengan bar progres.
  */
-export function SurveyWidget({ survey, className }: SurveyWidgetProps) {
+export function SurveyWidget({
+    survey,
+    eyebrow = 'Survei Layanan',
+    title = 'Suara masyarakat atas layanan kami',
+    subtitle,
+    className,
+}: SurveyWidgetProps) {
     if (!survey) {
         return null;
     }
@@ -77,13 +86,14 @@ export function SurveyWidget({ survey, className }: SurveyWidgetProps) {
                 <div>
                     <SectionHeading
                         id="survey-heading"
-                        title="Suara masyarakat atas layanan kami"
+                        title={title}
                         subtitle={
-                            survey.period
+                            subtitle ||
+                            (survey.period
                                 ? `Hasil pengukuran periode ${survey.period}.`
-                                : 'Indeks kepuasan masyarakat dan persepsi anti korupsi.'
+                                : 'Indeks kepuasan masyarakat dan persepsi anti korupsi.')
                         }
-                        eyebrow="Survei Layanan"
+                        eyebrow={eyebrow}
                         className="mb-6"
                     />
                     <p className="inline-flex items-center gap-2 rounded-full border border-[var(--hairline)] bg-[var(--paper)] px-4 py-2 text-xs font-semibold text-muted-foreground">

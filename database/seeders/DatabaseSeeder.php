@@ -10,6 +10,9 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
+        // Seeder bukan aksi admin — jangan penuhi audit log.
+        activity()->disableLogging();
+
         $this->call([
             LanguageSeeder::class,
             RolePermissionSeeder::class,
@@ -23,6 +26,9 @@ class DatabaseSeeder extends Seeder
             TestimonialPageSeeder::class,
             HomepageContentSeeder::class,
             PublicNavigationSeeder::class,
+            WidgetSeeder::class,
         ]);
+
+        activity()->enableLogging();
     }
 }

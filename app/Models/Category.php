@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Concerns\LogsAdminActivity;
 use App\Policies\CategoryPolicy;
 use App\Support\HasTranslations;
 use Database\Factories\CategoryFactory;
@@ -26,6 +27,8 @@ class Category extends Model
     use HasFactory;
 
     use HasTranslations;
+
+    use LogsAdminActivity;
 
     protected $fillable = ['slug', 'parent_id', 'sort_order'];
 

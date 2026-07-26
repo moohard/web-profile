@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Enums\PostStatus;
+use App\Models\Concerns\LogsAdminActivity;
 use Database\Factories\PostTranslationFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -28,6 +29,8 @@ class PostTranslation extends Model
 {
     /** @use HasFactory<PostTranslationFactory> */
     use HasFactory;
+
+    use LogsAdminActivity;
 
     protected $fillable = [
         'post_id',

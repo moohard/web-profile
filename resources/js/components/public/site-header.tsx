@@ -211,11 +211,12 @@ function MegaPanel({
                                         : undefined
                                 }
                                 onClick={onNavigate}
+                                aria-current={active ? 'page' : undefined}
                                 data-testid={`mega-link-${slug(child.label)}`}
                                 className={cn(
                                     'group flex items-center gap-3 rounded-xl px-4 py-3 text-sm transition-colors hover:bg-[var(--brand-forest)]/8',
                                     active &&
-                                        'bg-[var(--brand-forest)]/10 font-semibold text-[var(--brand-forest)]',
+                                        'bg-[var(--brand-forest)]/10 font-semibold text-[var(--brand-forest)] ring-1 ring-[var(--color-accent-gold)]/45',
                                 )}
                             >
                                 <span
@@ -225,6 +226,11 @@ function MegaPanel({
                                 <span className="min-w-0 flex-1">
                                     {child.label}
                                 </span>
+                                {active && (
+                                    <span className="shrink-0 rounded-full bg-[var(--color-accent-gold)] px-2 py-0.5 text-[0.6rem] font-bold tracking-[0.08em] text-[var(--color-accent-gold-foreground)] uppercase">
+                                        Dibuka
+                                    </span>
+                                )}
                                 {isExternal(child.url) && (
                                     <ExternalLink
                                         className="size-3.5 shrink-0 opacity-40"
@@ -442,11 +448,17 @@ function MobileNav({
                                                         : undefined
                                                 }
                                                 onClick={onNavigate}
+                                                aria-current={
+                                                    pathOf(child.url) ===
+                                                    currentPath
+                                                        ? 'page'
+                                                        : undefined
+                                                }
                                                 className={cn(
                                                     'flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm text-muted-foreground transition-colors hover:bg-[var(--brand-forest)]/8 hover:text-foreground',
                                                     pathOf(child.url) ===
                                                         currentPath &&
-                                                        'font-semibold text-[var(--brand-forest)]',
+                                                        'bg-[var(--brand-forest)]/8 font-semibold text-[var(--brand-forest)]',
                                                 )}
                                             >
                                                 {child.label}

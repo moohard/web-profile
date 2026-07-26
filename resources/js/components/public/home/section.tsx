@@ -17,7 +17,7 @@ export type SectionProps = {
 
 const TONES: Record<SectionTone, string> = {
     paper: 'bg-[var(--paper)] text-foreground',
-    white: 'bg-card text-foreground',
+    white: 'bg-[var(--secondary)] text-foreground',
     forest: 'bg-[var(--brand-forest-deep)] text-white',
     transparent: '',
 };

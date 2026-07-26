@@ -2,13 +2,17 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Admin\ActivityLogController;
 use App\Http\Controllers\Admin\AiConfigController;
 use App\Http\Controllers\Admin\AiController;
 use App\Http\Controllers\Admin\AwardController;
+use App\Http\Controllers\Admin\BackupController;
 use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\ContactMessageController;
 use App\Http\Controllers\Admin\ContentTypeController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\ExportController;
+use App\Http\Controllers\Admin\FaqChatLogController;
 use App\Http\Controllers\Admin\GalleryController;
 use App\Http\Controllers\Admin\HomepageLinkController;
 use App\Http\Controllers\Admin\InnovationController;
@@ -35,6 +39,9 @@ Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
 
 Route::prefix('contact-messages')->name('contact-messages.')->group(function (): void {
     Route::get('/', [ContactMessageController::class, 'index'])->name('index');
+    Route::get('/export', [ExportController::class, 'contactMessages'])
+        ->name('export')
+        ->middleware('permission:contact-messages.viewAny');
     Route::get('/{contactMessage}', [ContactMessageController::class, 'show'])->name('show');
     Route::put('/{contactMessage}', [ContactMessageController::class, 'update'])->name('update');
     Route::delete('/{contactMessage}', [ContactMessageController::class, 'destroy'])->name('destroy');
@@ -82,6 +89,8 @@ Route::middleware('permission:admin.access-appearance')->group(function (): void
     Route::resource('innovations', InnovationController::class)->except(['show']);
     Route::resource('integrity-zones', IntegrityZoneController::class)->except(['show']);
     Route::resource('homepage-links', HomepageLinkController::class)->except(['show']);
+    Route::post('homepage-links/upload-document', [HomepageLinkController::class, 'uploadDocument'])
+        ->name('homepage-links.upload-document');
 });
 Route::prefix('testimonials')->name('testimonials.')->group(function (): void {
     Route::get('/', [TestimonialController::class, 'index'])->name('index');
@@ -93,6 +102,21 @@ Route::get('/ratings', [RatingController::class, 'index'])
     ->middleware('permission:ratings.viewAny')
     ->name('ratings.index');
 Route::resource('users', UserController::class)->middleware('permission:admin.access-system');
+Route::get('/activity-log', [ActivityLogController::class, 'index'])
+    ->name('activity-log.index')
+    ->middleware('permission:admin.access-system');
+Route::get('/faq-chats', [FaqChatLogController::class, 'index'])
+    ->name('faq-chats.index')
+    ->middleware('permission:contact-messages.viewAny');
+Route::get('/faq-chats/export', [ExportController::class, 'faqChats'])
+    ->name('faq-chats.export')
+    ->middleware('permission:contact-messages.viewAny');
+Route::prefix('backups')->name('backups.')->middleware('permission:admin.access-system')->group(function (): void {
+    Route::get('/', [BackupController::class, 'index'])->name('index');
+    Route::post('/', [BackupController::class, 'store'])->name('store');
+    Route::get('/{file}/download', [BackupController::class, 'download'])->name('download')->where('file', '[\w\-. ]+\.zip');
+    Route::delete('/{file}', [BackupController::class, 'destroy'])->name('destroy')->where('file', '[\w\-. ]+\.zip');
+});
 Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index')->middleware('permission:admin.access-system');
 Route::put('/settings', [SettingsController::class, 'update'])->name('settings.update')->middleware('permission:admin.access-system');
 Route::get('/settings/ai', [AiConfigController::class, 'index'])

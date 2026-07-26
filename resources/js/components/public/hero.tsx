@@ -14,6 +14,7 @@ import {
     Youtube,
 } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
+import { cn } from '@/lib/utils';
 
 export type HeroProps = {
     enabled?: boolean;
@@ -178,24 +179,32 @@ export function Hero({
                 className={
                     isHome
                         ? 'mx-auto grid w-full max-w-7xl gap-12 px-5 pt-16 sm:px-8 md:pt-24 lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:gap-16 lg:px-10'
-                        : 'mx-auto w-full max-w-7xl px-5 py-12 sm:px-8 md:py-16 lg:px-10'
+                        : 'mx-auto w-full max-w-7xl px-5 py-8 sm:px-8 md:py-11 lg:px-10'
                 }
             >
                 <div>
-                    <motion.div
-                        {...rise(0)}
-                        className="inline-flex items-center gap-2.5 rounded-full border border-[var(--color-accent-gold)]/35 bg-white/[0.06] px-4 py-1.5 text-[0.7rem] font-semibold tracking-[0.16em] text-[var(--color-accent-gold)] uppercase backdrop-blur-sm"
-                    >
-                        <BadgeCheck className="size-4 shrink-0" />
-                        Berpredikat Informatif
-                    </motion.div>
+                    {isHome ? (
+                        <motion.div
+                            {...rise(0)}
+                            className="inline-flex items-center gap-2.5 rounded-full border border-[var(--color-accent-gold)]/35 bg-white/[0.06] px-4 py-1.5 text-[0.7rem] font-semibold tracking-[0.16em] text-[var(--color-accent-gold)] uppercase backdrop-blur-sm"
+                        >
+                            <BadgeCheck className="size-4 shrink-0" />
+                            Berpredikat Informatif
+                        </motion.div>
+                    ) : (
+                        <motion.span
+                            {...rise(0)}
+                            aria-hidden
+                            className="rule-gold block h-px w-10 rounded-full"
+                        />
+                    )}
 
                     <motion.h1
                         {...rise(0.08)}
                         className={
                             isHome
                                 ? 'mt-7 max-w-2xl font-display text-[2.5rem] leading-[1.02] font-semibold tracking-[-0.02em] text-balance text-white sm:text-6xl lg:text-[4.25rem]'
-                                : 'mt-5 max-w-3xl font-display text-3xl leading-[1.1] font-semibold tracking-[-0.01em] text-white md:text-5xl'
+                                : 'mt-4 max-w-3xl font-display text-[1.75rem] leading-[1.15] font-semibold tracking-[-0.01em] text-white sm:text-3xl md:text-4xl'
                         }
                     >
                         {isHome ? <SplitHeading text={title} /> : title}
@@ -203,14 +212,21 @@ export function Hero({
 
                     <motion.p
                         {...rise(0.16)}
-                        className="mt-6 max-w-xl text-base leading-relaxed text-white/75 md:text-lg"
+                        className={
+                            isHome
+                                ? 'mt-6 max-w-xl text-base leading-relaxed text-white/75 md:text-lg'
+                                : 'mt-3 max-w-2xl text-sm leading-relaxed text-white/70 md:text-base'
+                        }
                     >
                         {subtitle}
                     </motion.p>
 
                     <motion.div
                         {...rise(0.24)}
-                        className="mt-9 flex flex-wrap items-center gap-3"
+                        className={cn(
+                            'mt-9 flex flex-wrap items-center gap-3',
+                            !isHome && 'hidden',
+                        )}
                     >
                         <a
                             href={
@@ -238,12 +254,12 @@ export function Hero({
                         </a>
                     </motion.div>
 
-                    {socialLinks && Object.keys(socialLinks).length > 0 && (
+                    {isHome && socialLinks && Object.keys(socialLinks).length > 0 && (
                         <motion.div
                             {...rise(0.32)}
                             className="mt-10 flex flex-wrap items-center gap-x-5 gap-y-3"
                         >
-                            <span className="text-[0.7rem] font-semibold tracking-[0.18em] text-white/45 uppercase">
+                            <span className="text-[0.7rem] font-semibold tracking-[0.18em] text-white/60 uppercase">
                                 Ikuti kami
                             </span>
                             <div className="flex flex-wrap items-center gap-2">
@@ -289,7 +305,7 @@ export function Hero({
                         />
                         <div className="flex items-center justify-between gap-4">
                             <div>
-                                <p className="text-[0.68rem] font-semibold tracking-[0.2em] text-white/45 uppercase">
+                                <p className="text-[0.68rem] font-semibold tracking-[0.2em] text-white/60 uppercase">
                                     Status hari ini
                                 </p>
                                 <p className="mt-2 font-display text-xl font-semibold text-white">

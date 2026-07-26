@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Enums\LinkType;
+use App\Models\Concerns\LogsAdminActivity;
 use App\Support\HasTranslations;
 use Database\Factories\MenuItemFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -27,6 +28,8 @@ class MenuItem extends Model
     use HasFactory;
 
     use HasTranslations;
+
+    use LogsAdminActivity;
 
     protected $fillable = [
         'menu_id',

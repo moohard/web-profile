@@ -1,9 +1,11 @@
 import {
     Cpu,
+    DatabaseBackup,
     FileText,
     Files,
     FolderTree,
     GalleryVerticalEnd,
+    History,
     Home,
     Image,
     Languages,
@@ -12,6 +14,7 @@ import {
     Lightbulb,
     Mail,
     Menu as MenuIcon,
+    MessageCircleQuestion,
     PenTool,
     Quote,
     Settings as SettingsIcon,
@@ -23,7 +26,10 @@ import {
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { dashboard } from '@/routes/admin';
+import activityLog from '@/routes/admin/activity-log';
 import awards from '@/routes/admin/awards';
+import backups from '@/routes/admin/backups';
+import faqChats from '@/routes/admin/faq-chats';
 import categories from '@/routes/admin/categories';
 import contactMessages from '@/routes/admin/contact-messages';
 import contentTypes from '@/routes/admin/content-types';
@@ -181,6 +187,13 @@ export const NAV_ITEMS: NavItem[] = [
         group: 'interaction',
         permission: 'ratings.viewAny',
     },
+    {
+        label: 'Chatbot FAQ',
+        href: faqChats.index.url(),
+        icon: MessageCircleQuestion,
+        group: 'interaction',
+        permission: 'contact-messages.viewAny',
+    },
 
     // Sistem — Admin only (kecuali Media)
     {
@@ -235,6 +248,20 @@ export const NAV_ITEMS: NavItem[] = [
         label: 'Kriteria penilaian',
         href: ratingCriteria.index.url(),
         icon: Star,
+        group: 'system',
+        permission: 'admin.access-system',
+    },
+    {
+        label: 'Log Aktivitas',
+        href: activityLog.index.url(),
+        icon: History,
+        group: 'system',
+        permission: 'admin.access-system',
+    },
+    {
+        label: 'Cadangan',
+        href: backups.index.url(),
+        icon: DatabaseBackup,
         group: 'system',
         permission: 'admin.access-system',
     },

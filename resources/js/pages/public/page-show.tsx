@@ -1,4 +1,8 @@
+import { BreadcrumbTrail } from '@/components/public/breadcrumb-trail';
 import ContactForm from '@/components/public/contact-form';
+import { PageActions } from '@/components/public/page-actions';
+import { PageHeader } from '@/components/public/page-header';
+import { TableOfContents } from '@/components/public/table-of-contents';
 import { TestimonialForm } from '@/components/public/testimonial-form';
 import { Testimonials } from '@/components/public/testimonials';
 import type { SeoProps } from '@/components/seo/meta-head';
@@ -17,6 +21,7 @@ type PageProp = {
 type PageShowProps = PublicLayoutSharedProps & {
     page: PageProp;
     seo: SeoProps;
+    jsonLd?: Record<string, unknown> | null;
     templateKey:
         | 'default'
         | 'full-width'
@@ -33,18 +38,19 @@ type PageShowProps = PublicLayoutSharedProps & {
 };
 
 const PROSE =
-    'prose prose-neutral dark:prose-invert prose-headings:font-display prose-headings:font-semibold prose-a:text-[var(--brand-forest)] prose-blockquote:border-l-[var(--color-accent-gold)] prose-img:rounded-2xl max-w-none';
+    'prose prose-neutral dark:prose-invert prose-headings:font-display prose-headings:font-semibold prose-headings:scroll-mt-44 prose-a:text-[var(--brand-forest)] prose-blockquote:border-l-[var(--color-accent-gold)] prose-img:rounded-2xl max-w-none';
 
 export default function PageShow(props: PageShowProps) {
-    const { page, seo, templateKey, ...layoutProps } = props;
+    const { page, seo, templateKey, jsonLd, ...layoutProps } = props;
 
     // Hindari dua <h1>: bila hero aktif dan punya heading, hero yang menyediakan
     // <h1> utama, jadi judul halaman cukup dirender sebagai teks bagi pembaca layar.
     const heroProvidesHeading = Boolean(
         layoutProps.region?.hero?.enabled && layoutProps.region.hero.heading,
     );
+    const withToc = templateKey === 'default';
     const templateClasses = {
-        default: 'mx-auto max-w-3xl px-1 py-10 md:py-14',
+        default: 'mx-auto max-w-5xl px-1 py-10 md:py-14',
         'full-width': 'w-full px-1 py-10 md:py-14',
         landing: 'mx-auto max-w-5xl px-1 py-12 md:py-16',
         contact: 'mx-auto max-w-3xl px-1 py-10 md:py-14',
@@ -52,24 +58,30 @@ export default function PageShow(props: PageShowProps) {
     } as const;
 
     return (
-        <PublicLayout {...layoutProps} {...seo}>
+        <PublicLayout {...layoutProps} {...seo} jsonLd={jsonLd ?? undefined}>
             <article
                 data-template={templateKey}
                 data-testid="page-show"
                 className={cn(templateClasses[templateKey])}
             >
+                <BreadcrumbTrail
+                    menu={layoutProps.headerMenu}
+                    title={page.title}
+                    homeUrl={layoutProps.homeUrl}
+                />
+
                 {heroProvidesHeading ? (
                     <p className="sr-only">{page.title}</p>
                 ) : (
-                    <header className="mb-10">
-                        <span
-                            aria-hidden
-                            className="rule-gold block h-px w-12 rounded-full"
-                        />
-                        <h1 className="mt-5 font-display text-3xl leading-[1.1] font-semibold tracking-[-0.02em] text-balance sm:text-5xl">
-                            {page.title}
-                        </h1>
-                    </header>
+                    <PageHeader
+                        title={page.title}
+                        size="compact"
+                        className="mb-10"
+                    />
+                )}
+
+                {withToc && (
+                    <PageActions title={page.title} className="mb-8" />
                 )}
 
                 {templateKey === 'contact' ? (
@@ -95,6 +107,19 @@ export default function PageShow(props: PageShowProps) {
                             </h2>
                             <TestimonialForm />
                         </section>
+                    </div>
+                ) : withToc ? (
+                    <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_17rem] lg:gap-14">
+                        <div
+                            id="page-content"
+                            className={PROSE}
+                            dangerouslySetInnerHTML={{
+                                __html: page.content?.html ?? '',
+                            }}
+                        />
+                        <aside className="order-first lg:order-last">
+                            <TableOfContents containerId="page-content" />
+                        </aside>
                     </div>
                 ) : (
                     <div

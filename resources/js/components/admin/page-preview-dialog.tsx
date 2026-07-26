@@ -1,3 +1,4 @@
+import { Monitor, Smartphone, Tablet } from 'lucide-react';
 import { useState } from 'react';
 import { readXsrfToken } from '@/components/admin/ai-suggest-button';
 import { Button } from '@/components/ui/button';
@@ -21,6 +22,14 @@ type PagePreviewResponse = {
     message?: string;
 };
 
+const VIEWPORTS = [
+    { key: 'mobile', label: 'Mobile', width: '375px', icon: Smartphone },
+    { key: 'tablet', label: 'Tablet', width: '768px', icon: Tablet },
+    { key: 'desktop', label: 'Desktop', width: '100%', icon: Monitor },
+] as const;
+
+type ViewportKey = (typeof VIEWPORTS)[number]['key'];
+
 export function PagePreviewDialog({
     endpoint,
     payload,
@@ -32,6 +41,9 @@ export function PagePreviewDialog({
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [preview, setPreview] = useState<PagePreviewPayload | null>(null);
+    const [viewport, setViewport] = useState<ViewportKey>('desktop');
+    const activeViewport =
+        VIEWPORTS.find((option) => option.key === viewport) ?? VIEWPORTS[2];
 
     async function requestPreview() {
         setOpen(true);
@@ -73,7 +85,7 @@ export function PagePreviewDialog({
                 Pratinjau
             </Button>
             <Dialog open={open} onOpenChange={setOpen}>
-                <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-4xl">
+                <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-5xl">
                     <DialogHeader>
                         <DialogTitle>
                             {preview?.title ?? 'Pratinjau halaman'}
@@ -83,6 +95,31 @@ export function PagePreviewDialog({
                         </DialogDescription>
                     </DialogHeader>
 
+                    <div
+                        className="flex flex-wrap items-center gap-2"
+                        role="group"
+                        aria-label="Lebar pratinjau"
+                    >
+                        {VIEWPORTS.map((option) => (
+                            <Button
+                                key={option.key}
+                                type="button"
+                                size="sm"
+                                variant={
+                                    viewport === option.key
+                                        ? 'default'
+                                        : 'outline'
+                                }
+                                aria-pressed={viewport === option.key}
+                                data-testid={`preview-viewport-${option.key}`}
+                                onClick={() => setViewport(option.key)}
+                            >
+                                <option.icon className="mr-1.5 size-4" />
+                                {option.label}
+                            </Button>
+                        ))}
+                    </div>
+
                     {loading && (
                         <div className="min-h-48 animate-pulse rounded-md bg-muted motion-reduce:animate-none" />
                     )}
@@ -90,17 +127,29 @@ export function PagePreviewDialog({
                         <p className="text-sm text-destructive">{error}</p>
                     )}
                     {!loading && !error && preview && (
-                        <article
-                            data-template={preview.template_key}
-                            className="prose max-w-none"
+                        <div
+                            className="mx-auto w-full transition-[max-width] duration-300"
+                            style={{ maxWidth: activeViewport.width }}
+                            data-testid="preview-frame"
                         >
-                            <h1>{preview.title}</h1>
-                            <div
-                                dangerouslySetInnerHTML={{
-                                    __html: preview.content,
-                                }}
-                            />
-                        </article>
+                            <article
+                                data-template={preview.template_key}
+                                className="prose max-w-none rounded-lg border bg-background p-4"
+                            >
+                                <h1>{preview.title}</h1>
+                                <div
+                                    dangerouslySetInnerHTML={{
+                                        __html: preview.content,
+                                    }}
+                                />
+                            </article>
+                            <p className="mt-2 text-center text-xs text-muted-foreground">
+                                {activeViewport.label}
+                                {activeViewport.width !== '100%'
+                                    ? ` · ${activeViewport.width}`
+                                    : ''}
+                            </p>
+                        </div>
                     )}
                 </DialogContent>
             </Dialog>

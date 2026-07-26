@@ -8,7 +8,10 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\HomepageLinkRequest;
 use App\Models\HomepageLink;
 use App\Support\PublicLayoutProps;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -28,6 +31,24 @@ class HomepageLinkController extends Controller
     public function create(): Response
     {
         return Inertia::render('admin/homepage-links/form');
+    }
+
+    /**
+     * Unggah berkas dokumen (PDF/DOC/DOCX/XLS/XLSX) untuk item beranda
+     * bergrup "document" dan kembalikan URL publiknya.
+     */
+    public function uploadDocument(): JsonResponse
+    {
+        $validated = request()->validate([
+            'file' => ['required', 'file', 'mimes:pdf,doc,docx,xls,xlsx', 'max:10240'],
+        ]);
+
+        $file = $validated['file'];
+        abort_unless($file instanceof UploadedFile, 422, 'Berkas tidak valid.');
+
+        $path = $file->store('homepage-documents', 'public');
+
+        return response()->json(['url' => Storage::disk('public')->url($path)]);
     }
 
     public function store(HomepageLinkRequest $request): RedirectResponse

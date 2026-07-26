@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Concerns\LogsAdminActivity;
 use Database\Factories\LanguageFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -22,6 +23,8 @@ class Language extends Model
 {
     /** @use HasFactory<LanguageFactory> */
     use HasFactory;
+
+    use LogsAdminActivity;
 
     protected $fillable = ['code', 'name', 'is_default', 'is_active', 'sort_order'];
 

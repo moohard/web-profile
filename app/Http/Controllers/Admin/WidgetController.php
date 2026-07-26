@@ -7,8 +7,10 @@ namespace App\Http\Controllers\Admin;
 use App\Actions\Widgets\SyncWidgetPlacements;
 use App\Enums\PlacementScope;
 use App\Enums\WidgetPosition;
+use App\Enums\WidgetType;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\WidgetRequest;
+use App\Models\ContentType;
 use App\Models\Language;
 use App\Models\Widget;
 use App\Models\WidgetPlacementTarget;
@@ -45,6 +47,21 @@ class WidgetController extends Controller
                 'value' => $position->value,
                 'label' => $position->label(),
             ], WidgetPosition::cases()),
+            'types' => array_map(fn (WidgetType $type): array => [
+                'value' => $type->value,
+                'label' => $type->label(),
+                'usesHtmlContent' => $type->usesHtmlContent(),
+            ], WidgetType::cases()),
+            'contentTypes' => ContentType::query()
+                ->where('is_active', true)
+                ->with(['translations' => fn ($query) => $query->where('language_id', Language::current()->id)])
+                ->orderBy('sort_order')
+                ->get()
+                ->map(fn (ContentType $type): array => [
+                    'id' => $type->id,
+                    'name' => $type->translations->first()->name ?? $type->slug,
+                ])
+                ->all(),
             'scopes' => array_map(fn (PlacementScope $scope): array => [
                 'value' => $scope->value,
                 'label' => $scope->label(),
@@ -66,6 +83,7 @@ class WidgetController extends Controller
         DB::transaction(function () use ($data, $syncPlacements): void {
             $widget = Widget::query()->create([
                 'type' => $data['type'],
+                'config' => $data['config'] ?? null,
                 'is_active' => $data['is_active'],
             ]);
 
@@ -88,6 +106,7 @@ class WidgetController extends Controller
         DB::transaction(function () use ($data, $syncPlacements, $widget): void {
             $widget->update([
                 'type' => $data['type'],
+                'config' => $data['config'] ?? null,
                 'is_active' => $data['is_active'],
             ]);
 
@@ -137,6 +156,7 @@ class WidgetController extends Controller
         return [
             'id' => $widget->id,
             'type' => $widget->type,
+            'config' => $widget->config,
             'is_active' => $widget->is_active,
             'translations' => $widget->translations->map(fn (WidgetTranslation $translation): array => [
                 'language_id' => $translation->language_id,

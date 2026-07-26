@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Concerns\LogsAdminActivity;
 use Database\Factories\PageTranslationFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -28,6 +29,8 @@ class PageTranslation extends Model
 {
     /** @use HasFactory<PageTranslationFactory> */
     use HasFactory;
+
+    use LogsAdminActivity;
 
     protected $fillable = [
         'page_id',

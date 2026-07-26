@@ -1,4 +1,6 @@
 import { useForm } from '@inertiajs/react';
+import { SpamGuardErrors } from '@/components/public/spam-guard-errors';
+import { SpamGuardFields } from '@/components/public/spam-guard-fields';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -9,6 +11,9 @@ type TestimonialFormData = {
     author_title: string;
     content: string;
     photo: File | null;
+    website: string;
+    form_started_at: number;
+    turnstile_token: string;
 };
 
 export function TestimonialForm() {
@@ -17,6 +22,9 @@ export function TestimonialForm() {
         author_title: '',
         content: '',
         photo: null,
+        website: '',
+        form_started_at: 0,
+        turnstile_token: '',
     });
 
     function submit(event: React.SyntheticEvent<HTMLFormElement>) {
@@ -91,7 +99,24 @@ export function TestimonialForm() {
                     </p>
                 )}
             </div>
-            <Button type="submit" disabled={form.processing}>
+            <SpamGuardFields
+                idPrefix="testimonial"
+                website={form.data.website}
+                onWebsiteChange={(value) => form.setData('website', value)}
+                onTokenChange={(value) =>
+                    form.setData('turnstile_token', value)
+                }
+                onStartedAt={(value) => form.setData('form_started_at', value)}
+            />
+            <SpamGuardErrors
+                errors={form.errors as Record<string, string | undefined>}
+                testId="testimonial-spam-guard-error"
+            />
+            <Button
+                type="submit"
+                disabled={form.processing}
+                data-testid="testimonial-form-submit"
+            >
                 {form.processing ? 'Mengirim…' : 'Kirim testimoni'}
             </Button>
         </form>

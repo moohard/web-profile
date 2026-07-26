@@ -51,4 +51,17 @@ return [
         'chat_model' => env('MEGANOVA_CHAT_MODEL', 'meganova-ai/manta-flash-1.0'),
     ],
 
+    // Cloudflare Turnstile — anti-bot opsional untuk form publik (gratis).
+    // Kosongkan kedua nilai untuk menonaktifkan; honeypot + time-trap tetap aktif.
+    'turnstile' => [
+        'site_key' => env('TURNSTILE_SITE_KEY'),
+        'secret' => env('TURNSTILE_SECRET_KEY'),
+    ],
+
+    'emergent' => [
+        'key' => env('EMERGENT_LLM_KEY'),
+        'base_url' => env('EMERGENT_LLM_BASE_URL'),
+        'chat_model' => env('EMERGENT_LLM_CHAT_MODEL'),
+    ],
+
 ];

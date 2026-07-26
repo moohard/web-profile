@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Concerns\LogsAdminActivity;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -15,6 +16,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class SettingTranslation extends Model
 {
+    use LogsAdminActivity;
+
     protected $fillable = ['key', 'language_id', 'value'];
 
     /** @return BelongsTo<Language, $this> */

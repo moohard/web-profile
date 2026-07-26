@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Enums\PageMode;
+use App\Models\Concerns\LogsAdminActivity;
 use App\Policies\PagePolicy;
 use App\Support\HasTranslations;
 use App\Support\Media\HasDefaultMediaConversions;
@@ -33,11 +34,12 @@ class Page extends Model implements HasMedia
     use HasDefaultMediaConversions, InteractsWithMedia {
         HasDefaultMediaConversions::registerMediaConversions insteadof InteractsWithMedia;
     }
-
     /** @use HasFactory<PageFactory> */
     use HasFactory;
 
     use HasTranslations;
+
+    use LogsAdminActivity;
     use SoftDeletes;
 
     protected $fillable = [

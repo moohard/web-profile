@@ -21,6 +21,22 @@ Laravel 13 + Inertia 3 + React 19 + TypeScript + Tailwind v4 + Vite, spatie (set
 5. Hijau/gold/orange hanya jadi aksen tipis; tidak ada blok warna dominan.
 6. Berita = 3 kartu setara, tanpa sorotan; agenda pakai tabel.
 
+## Yang sudah dikerjakan (2026-06-26, sesi 3e) — Peta situs, SEO schema, cetak
+- **Halaman /peta-situs** (`SitemapPageController` + `pages/public/sitemap.tsx`): kartu per grup menu + Kanal Berita + Akses Cepat + Semua Halaman; tautan juga ada di baris bawah footer.
+- **JSON-LD BreadcrumbList** otomatis dari komponen breadcrumb (semua halaman dalam), dan **JSON-LD FAQPage** (`Support\Seo\FaqSchema`) untuk halaman yang punya ≥2 heading berbentuk pertanyaan.
+- **Tombol Bagikan & Cetak** (`page-actions.tsx`) di halaman layanan/profil dan detail berita — Web Share API dengan fallback salin tautan.
+- **Gaya cetak** (`@media print` di app.css): header/topbar/ticker/footer/daftar isi/tombol disembunyikan, URL tautan eksternal dicetak.
+- Konten halaman seeder kini memuat 2 FAQ (biaya & bantuan) agar schema FAQ valid.
+- Test iteration 7: semua kriteria utama lulus; temuan minor breadcrumb JSON-LD (duplikasi di /posbakum, induk hilang di detail berita, item URL menunjuk dirinya sendiri) sudah diperbaiki & diverifikasi ulang.
+
+## Yang sudah dikerjakan (2026-06-26, sesi 3d) — Orientasi pengunjung
+- **Breadcrumb otomatis** (`components/public/breadcrumb-trail.tsx`): jejak Beranda → Menu induk → Judul, dibangun dari struktur menu header; dipakai di halaman statis, arsip berita, detail berita, dan halaman pencarian (tidak tampil di beranda).
+- **Daftar isi otomatis** (`components/public/table-of-contents.tsx`): mengumpulkan h2/h3 konten, memberi id slug, sticky di kolom kanan halaman statis, dengan scroll-spy IntersectionObserver; tidak tampil bila heading < 2.
+- **Penanda submenu aktif** pada mega-menu (badge "Dibuka" + aria-current) dan pada menu mobile.
+- Plugin **@tailwindcss/typography** ditambahkan (sebelumnya kelas `prose` tidak berefek → konten halaman/berita tampil polos).
+- Konten 18 halaman seeder diperkaya menjadi 4 bagian (Ringkasan, Poin penting, Dasar layanan, Butuh bantuan?) agar daftar isi bermakna; konten yang sudah diedit admin tidak ditimpa.
+- Test iteration 6: semua kriteria lulus; 1 temuan minor (duplikasi label breadcrumb di /berita) sudah diperbaiki & diverifikasi ulang.
+
 ## Yang sudah dikerjakan (2026-06-26, sesi 3c) — Sub-label emas pada menu
 - Kolom `caption` pada `menu_item_translations` (migrasi baru) → dikirim ke frontend lewat `PublicLayoutProps::mapMenuItem`.
 - Bilah navigasi: tiap menu utama kini punya **pita sub-label berlatar gold** di bawah label (hijau tetap untuk bar utama), berubah lebih pekat saat hover/aktif; di menu mobile sub-label tampil sebagai baris kecil.
@@ -79,7 +95,100 @@ Laravel 13 + Inertia 3 + React 19 + TypeScript + Tailwind v4 + Vite, spatie (set
 ## Catatan lingkungan (2026-06-26)
 - PHP tidak ikut ter-restore di pod fork; dipasang ulang: repo sury.org → `php8.4-cli` + ekstensi (mbstring, xml, curl, zip, sqlite3, pgsql, gd, intl, bcmath) dan composer di `/usr/local/bin/composer`.
 
+## Eksekusi (2) Widget contoh + (3) Rapikan permission (2026-07-26, sesi lanjutan)
+- **Widget contoh (2 buah)**: `database/seeders/WidgetSeeder.php` (idempotent, dipanggil dari `DatabaseSeeder`) membuat 2 `HtmlWidget`: "Layanan Bantuan Hukum" (posisi AfterContent, scope All — CTA Posbakum) dan "Tetap Terhubung" (posisi Footer, scope All — tombol Hubungi Kami/Peta Situs). Sekaligus diperbaiki `html-widget.tsx` yang sebelumnya generic (`rounded border p-4` + judul polos, bikin kartu bertumpuk ganda) jadi wrapper netral (title = eyebrow gold kecil, konten HTML bawa styling sendiri) supaya cocok dipakai di context terang (AfterContent/Sidebar) maupun gelap (Footer).
+- **Rapikan permission Editor/Author**: `UserRole::permissions()` (sebelumnya cuma subset kecil, dipakai 1 Pest test saja) dijadikan SATU sumber kebenaran lengkap + `UserRole::crudResources()`; `RolePermissionSeeder` direfactor untuk sync permission role dari method ini (bukan array terpisah yang sebelumnya bisa silent-drift dari seeder). Perilaku fungsional Editor/Author TIDAK berubah (sudah benar dari awal via Policy per-model) — ini murni cleanup sumber kebenaran ganda.
+- Ditemukan saat riset: widget dengan scope=All ternyata JUGA tampil di homepage (bukan cuma halaman/post/arsip) karena `HomeController` juga memanggil `PublicLayoutProps::region()` — sempat dikira bug oleh asumsi awal, tapi setelah dicek screenshot, tampilannya rapi & tidak mengganggu (dianggap fitur, bukan bug, tidak diubah).
+- Verifikasi: `php artisan test` 553 passed / 7 failed (7 gagal semuanya PRE-EXISTING & tidak terkait sesi ini — menu count mismatch, SetupSmokeTest cek pgsql-vs-sqlite lokal, 2 contract test string-source-code persis). 2 test widget yang tadinya gagal karena seeder baru (`WidgetCrudTest`) sudah diperbaiki assertion-nya. testing_agent iterasi 9: 100% backend (51/51), 95% frontend (1 temuan yang setelah dicek ternyata bukan bug). Akun Editor/Author dibuat manual via tinker untuk testing (`editor@papenajam.test` / `author@papenajam.test`, password `password`) — BUKAN dari seeder resmi, tercatat di `test_credentials.md`.
+
+## Eksekusi backlog P1–P2 (2026-07-26, sesi lanjutan)
+Environment PHP/Composer dipasang ulang di pod ini (php8.4-cli via sury.org + composer + sqlite + `storage:link`) agar bisa implementasi + verifikasi backend penuh (bukan cuma statis). Server lokal: `php artisan serve --host 0.0.0.0 --port 3000` (berjalan background).
+
+3 dari 4 item selesai & diverifikasi testing_agent (100% pass, tanpa bug):
+- **P1 selesai — Judul/subjudul section homepage ke Settings**: `SiteSettings::homepage_section_texts_json` (list 10 section: quick_access, news, stats, live_info, hours_agenda, documents, innovations, integrity, awards, survey) dengan default = teks yang sudah ada. Admin bisa edit di `/admin/settings` card "Judul & subjudul section beranda". `HomeController` decode → prop `sectionTexts` → dipakai `home.tsx` (helper `text()`) dan diteruskan sebagai prop opsional (eyebrow/title/subtitle) ke `NewsSection`, `LiveInfoCards`, `HoursAgenda`, `DocumentDownloads`, `SurveyWidget`, `QuickAccess` (semua backward-compatible, fallback ke teks lama bila kosong). Diverifikasi end-to-end via curl: ubah → simpan → tampil di homepage → revert.
+- **P2 selesai — Upload berkas dokumen di Konten Beranda**: endpoint baru `POST /admin/homepage-links/upload-document` (`HomepageLinkController::uploadDocument`) menyimpan file ke `storage/app/public/homepage-documents` (disk `public`, mimes pdf/doc/docx/xls/xlsx, maks 10MB) dan mengembalikan URL publik. Form `admin/homepage-links/form.tsx` menampilkan tombol "Unggah berkas" (khusus grup `document`) yang mengisi otomatis field URL via `useHttp`. Diverifikasi via curl (upload → URL 200 accessible) dan browser (tombol muncul saat grup = Dokumen & formulir).
+- **P2 selesai — Pecah site-header.tsx (671 baris)**: dipecah jadi `components/public/header/{utils.ts, search-form.tsx, nav-caption.tsx, mega-panel.tsx, desktop-nav.tsx, mobile-nav.tsx}`; `site-header.tsx` kini hanya ~230 baris yang meng-compose semuanya. Diverifikasi via screenshot: mega-menu hover, mobile nav sheet, search toggle — semua identik seperti sebelumnya.
+- **P1 belum dikerjakan — Isi konten asli halaman + data kontak/sosial resmi**: butuh data resmi (alamat/telepon/email/sosmed & teks 18 halaman) yang tidak boleh dikarang untuk situs pengadilan resmi. Sudah web-search alamat resmi (ditemukan sebagian), tapi BELUM dikonfirmasi ke user & belum diisi ke admin — ditunda, perlu klarifikasi/sumber dari user.
+- Verifikasi: `tsc --noEmit` + `eslint` bersih di semua file diubah; `php -l` bersih; `php artisan migrate` + `db:seed` sukses; `yarn build` sukses; testing_agent iterasi 8 (100% pass backend & frontend, 0 bug). `memory/test_credentials.md` diperbaiki (password sebelumnya salah tertulis `password123`, seharusnya `password`).
+
+## Eksekusi perbaikan P1–P3 (2026-07-25, sesi lanjutan)
+Semua temuan dari review di bawah sudah dieksekusi di kode (tanpa halaman admin):
+- **P1**: `docs/design-system/component-reference.md` ditulis ulang total agar memakai token brand aktual (forest/gold/Newsreader/motif/rule-gold) + rujukan ke komponen `PageHeader`/`Section`/`EmptyState`/`Reveal` nyata, bukan markup slate generik lama.
+- **P1**: Komponen baru `resources/js/components/public/page-header.tsx` (eyebrow + rule-gold + H1 + subtitle, prop `size='default'|'compact'`) menggantikan 5 implementasi manual berbeda di `page-show.tsx`, `post-show.tsx`, `post-archive.tsx`, `search.tsx`, `sitemap.tsx`.
+- **P2**: `Section` (home) tone `white` diganti dari `bg-card` (putih polos, nyaris sama dengan `paper`) ke `bg-[var(--secondary)]` (putih ber-tint hijau) agar berbeda kasat mata dari `paper`; `HoursAgenda` tone diubah dari `white`→`paper` sehingga tidak ada 2 section homepage bertema identik yang bersebelahan (urutan sekarang: paper→forest→white→paper→forest→paper→white→paper→forest→white).
+- **P2**: `Reveal` (`reveal.tsx`) dapat prop `direction: 'up'|'left'|'right'|'scale'` (default tetap `up`, backward-compatible). Diterapkan variasi: `NewsSection` (sorotan dari kiri, daftar dari kanan), `QuickAccess` (kartu utama dari kiri), `LiveInfoCards` & `AwardsShowcase` (scale-in).
+- **P3**: Komponen baru `resources/js/components/public/empty-state.tsx` (ikon + judul + deskripsi, `tone='light'|'dark'`) menggantikan teks fallback polos di `Innovations`, `IntegrityZones`, `AwardsShowcase` (dark tone karena section forest).
+- **P3**: `breadcrumb-trail.tsx` — `trailFromMenu` direstruktur agar induk (parent) selalu punya `url` absolut saat berbeda dari halaman saat ini (dulu bisa `undefined` bila parent match tidak diperiksa lebih dulu); prop `parent` eksplisit (dipakai `post-show.tsx`) kini selalu diprioritaskan atas pencocokan menu otomatis, menjamin breadcrumb "Beranda → Berita → judul" tampil konsisten pada detail berita (sebelumnya bisa hilang). Duplikasi label spesifik di `/posbakum` adalah isu data menu (bukan kode) — di luar scope karena admin dikecualikan.
+- Verifikasi: `yarn install` + `npx tsc --noEmit` (nol error baru — semua error yang tersisa adalah modul `@/routes/*` hasil generate Laravel Wayfinder yang memang belum ada karena PHP/Composer tidak terpasang di pod ini) + `npx eslint` pada seluruh file yang diubah (bersih, nol warning/error). Tidak ada validasi visual langsung (browser) karena runtime PHP tidak tersedia di pod.
+
+## Review UI/UX (2026-07-25) — report only, no code changes
+Laporan lengkap: `docs/plans/2026-07-25-ui-ux-review.md`. Scope: seluruh halaman publik (bukan admin).
+Kesimpulan: baseline "kaku" lama sudah banyak diperbaiki (hero berlapis, editorial news, bento quick-access, mega-menu, animasi Reveal, data-testid lengkap). Temuan baru yang berisiko menghadirkan kekakuan versi lain:
+1. P1: `docs/design-system/component-reference.md` masih markup generik lama (slate-900, tanpa token brand) — berisiko konten admin baru jadi kaku lagi.
+2. P1: Header halaman dalam (page-show/post-archive/post-show/search/sitemap) masing-masing menulis ulang pola eyebrow+H1 sendiri (5 duplikasi) — tidak konsisten, sulit dipelihara. Rekomendasi: ekstrak komponen `PageHeader` bersama.
+3. P2: 6 dari 9 section homepage pakai tone `paper`/`white` yang nyaris identik secara visual → ritme terang berturut-turut masih panjang.
+4. P2: Animasi masuk (`Reveal`) seragam (fade+rise) di semua section — perlu variasi.
+5. P3: Empty state tidak seragam antar komponen homepage.
+6. P3: Bug minor BreadcrumbList JSON-LD dari testing iterasi 7 belum diperbaiki.
+
+## Eksekusi P0–P2 PRD v1.1 (2026-07-26/27, sesi fork lanjutan)
+Fork sebelumnya (commit dde38d1) sudah implementasi SEMUA P0–P2: Galeri publik (route/controller/arsip+detail+lightbox/sitemap), 4 tipe widget baru + WidgetType enum, pratinjau viewport mobile/tablet/desktop di PagePreviewDialog, SpamGuard (honeypot+time-trap+Turnstile opsional) di kontak/testimoni/rating, arsip kategori/tag (TaxonomyController + taxonomy-archive.tsx), sitemap xhtml:link alternate, lang/id/validation.php, manualChunks code-splitting, tema admin (.admin-shell). Test iterasi 10: 95%, 1 bug HIGH tersisa.
+Sesi ini menyelesaikan sisanya:
+- **Fix bug HIGH iterasi 10 (silent failure SpamGuard)**: komponen baru `spam-guard-errors.tsx` (banner destructive, render form.errors.form_started_at/website/turnstile_token) dipasang di `contact-form.tsx`, `testimonial-form.tsx`, `rating-summary.tsx`. Ditambah data-testid: contact-form-{name,email,message,submit}, testimonial-form-submit, rating-form-submit, {contact,testimonial,rating}-spam-guard-error. Verifikasi e2e playwright: fast-submit → banner "Formulir terkirim terlalu cepat. Silakan coba lagi." tampil; slow-submit (>4s) → toast sukses + form reset.
+- **Audit aksesibilitas (P2 terakhir yang belum jalan)**: axe-core 4.10 WCAG 2.0 A/AA pada /, /berita, /kontak, /galeri → 24 node color-contrast (serious). Semua diperbaiki: eyebrow gold di section terang `color-mix 78%→55%` (section-heading, page-header), badge quick-access 60%→52%, `text-white/45→/60` (hero "Status hari ini", "Ikuti kami", integrity-zones "Area n"), `text-white/40→/60` ("Tutup" jam layanan footer), judul widget kini class `.widget-eyebrow` (gold gelap di area terang, gold terang di footer via override CSS). Audit ulang: **0 pelanggaran** di 4 halaman.
+- Environment pod di-rebuild: php8.4-cli + composer + vendor + node_modules + `/app/.env` (SQLite, APP_URL preview) + migrate --seed + npm run build + `php artisan serve --port 3000`. `php artisan test`: 568 pass / 8 fail (semua pre-existing: SetupSmokeTest pgsql-vs-sqlite, contract test string, menu count — bukan regresi).
+
+
+Laporan: `docs/plans/2026-07-27-analisa-kesesuaian-prd-v1.1.md`. Kesimpulan: ±90% PRD v1.1 terimplementasi; tech stack §10 sesuai 100%.
+**STATUS: SEMUA gap P0–P2 di bawah SUDAH SELESAI & diverifikasi (lihat entri "Eksekusi P0–P2" di atas).**
+Gap utama:
+- P0: **Galeri belum punya sisi publik** (admin CRUD ada, route/controller/halaman publik tidak ada).
+- P0: **Widget efektif hanya 1 tipe** (`HtmlWidget`), belum ada `WidgetType` enum / tipe bawaan lain.
+- P1: pratinjau **mobile** di editor belum ada (diminta eksplisit PRD §7.5); anti-spam form kontak hanya rate-limit (tanpa honeypot/captcha); arsip/filter per kategori & tag belum ada.
+- P2: sitemap tanpa `xhtml:link` alternate; belum ada audit aksesibilitas; `lang/id/validation.php` belum ada; code-splitting bundle; tema admin belum brand.
+Ide tambahan (SEO/perf, analitik & lead-gen, keamanan/audit) terdaftar di §4 laporan — a.l. audit log, backup terjadwal, security headers, analitik privasi-ramah, log query pencarian, OG image otomatis, redirect manager.
+
+## Ekspor Riwayat CSV (2026-07-26, sesi lanjutan)
+- `Admin/ExportController` (tanpa dependency baru): streaming CSV Excel-friendly (BOM UTF-8 + delimiter `;` untuk Excel locale Indonesia), `lazy()` hemat memori. Endpoint: GET `/admin/faq-chats/export` & `/admin/contact-messages/export` (permission `contact-messages.viewAny`), param opsional `month=YYYY-MM` (validasi regex). PENTING: route `/contact-messages/export` HARUS terdaftar sebelum `/{contactMessage}` di group (route collision).
+- Komponen reusable `components/admin/export-csv-toolbar.tsx` (input type=month default bulan berjalan + tombol Unduh CSV) dipasang di header halaman Chatbot FAQ & Pesan Kontak. data-testid: {faq-chats,contact-messages}-export-{month,button}.
+- CATATAN wayfinder: JANGAN jalankan `php artisan wayfinder:generate` polos — pakai `--with-form` (vite plugin pakai formVariants:true); tanpa flag itu file rute Fortify kehilangan `.form` dan tsc gagal. Nama method rute `export` di-generate sebagai `exportMethod` (reserved word).
+- Test `tests/Feature/Admin/ExportTest.php` (6 test, lulus): BOM+header+isi CSV chatbot, filter bulan inklusif/eksklusif, format bulan invalid ditolak, CSV pesan kontak, route show tidak tertabrak export, Author 403. E2E playwright: kedua tombol mengunduh `riwayat-chatbot-2026-07.csv` & `pesan-kontak-2026-07.csv`.
+
+## Riwayat Chatbot FAQ (2026-07-26, sesi lanjutan)
+- Tabel `faq_chat_messages` (session_id index, question, answer, failed bool) + model `FaqChatMessage` (tanpa LogsAdminActivity — data pengunjung). `FaqChatController` menyimpan setiap tanya-jawab (termasuk failed saat provider error).
+- Halaman admin **Interaksi → Chatbot FAQ** (`/admin/faq-chats`, `FaqChatLogController`, permission `contact-messages.viewAny` — reuse, tanpa seeder baru; Author 403): kartu statistik (total/sesi unik/7 hari/gagal), **Pertanyaan sering diajukan** (group by lower(trim(question)) top 10), tabel paginated 20 dengan filter per sesi (klik id sesi) & jawaban expandable. data-testid: faq-chats-page, faq-top-questions, faq-chat-session-{id}, faq-chat-answer-{id}, faq-chat-clear-session.
+- Test `tests/Feature/Admin/FaqChatLogTest.php` (5 test, lulus): persist Q&A + session, failed flag, statistik+top questions (dedup case-insensitive), filter sesi, Author ditolak. E2E playwright: tanya "Apa itu Posbakum?" di publik → muncul di admin dengan jawaban grounded & badge Terjawab.
+
+## Chatbot FAQ AI (2026-07-26, sesi lanjutan)
+- Task AI baru `AiTask::FaqAnswer` di infrastruktur ai_configs yang ada (kartu "Chatbot FAQ" otomatis muncul di Pengaturan → Konfigurasi AI; TASK_LABELS di AiConfigController & EnumContractTest + AiConfigSettingsTest di-update 3→4).
+- **LLM: Emergent universal key** via proxy OpenAI-compatible `https://integrations.emergentagent.com/llm` (endpoint `/chat/completions`, Bearer EMERGENT_LLM_KEY, model `gpt-4.1-mini`) — di-bootstrap AiConfigSeeder dari `services.emergent.*` (env EMERGENT_LLM_KEY/BASE_URL/CHAT_MODEL di /app/.env). Admin bisa ganti provider kapan pun lewat UI.
+- `Services/Ai/Tasks/FaqAnswerTask`: retrieval kata kunci sederhana atas page_translations Published (skor title×3+konten, top 4, strip_tags, limit 1400 char) + blok kontak resmi dari SiteSettings → prompt grounding "jawab HANYA dari konteks, jangan mengarang, arahkan ke kontak bila tak ada". Multi-turn: history (role user/assistant, max 8) diformat ke prompt.
+- Endpoint publik `POST /faq-chat` (`Public/FaqChatController`, throttle faq-chat 10/menit/IP): validasi message≤500 + session_id wajib + history; error provider → JSON ramah `error:true`. Prop `faqChatEnabled` dibagikan via PublicLayoutProps (widget sembunyi bila config off).
+- Widget `components/public/faq-chat.tsx` (mount public-layout, tombol gold kanan-bawah `bottom-22` di atas WhatsApp): panel chat, welcome, bubble, loading "Mengetik…", disclaimer AI, session id di sessionStorage, kirim 6 pesan terakhir sebagai history, fetch + X-XSRF-TOKEN, handle 429. data-testid: faq-chat-{toggle,panel,close,messages,input,send,loading}.
+- Test `tests/Feature/Public/FaqChatTest.php` (6 test, lulus): 503 saat disabled, validasi, role history invalid, jawaban via mock + multi-turn args, exception → pesan ramah, prop shared. E2E nyata diverifikasi: tinker (jawaban grounded menyebut PTSP/e-Court/telepon resmi) + playwright multi-turn ("Kalau biayanya berapa?" dipahami konteks cerai). Full suite kembali baseline (8 fail pre-existing).
+
+## Mode Aksesibilitas (2026-07-26, sesi lanjutan)
+- Komponen `resources/js/components/public/accessibility-toolbar.tsx`: tombol mengambang kiri-bawah (ikon Accessibility, WhatsApp tetap kanan-bawah) membuka panel: **Ukuran teks** A−/A+ (100/112.5/125% via `html{font-size}`, semua ikut karena Tailwind rem), **Kontras tinggi** (class `hc` pada `<html>`), **Atur ulang**. Preferensi di localStorage `a11y-prefs`; diterapkan sebelum paint via inline script di `app.blade.php` (anti-flash). Escape menutup panel; aria-expanded/aria-pressed/aria-live lengkap.
+- CSS `html.hc` di app.css: foreground/muted digelapkan, border/hairline dipertegas, paper/secondary → putih murni, teks `text-white/40..85` → putih penuh, link prose bergaris bawah. PENTING: JANGAN override `--accent-gold`/`--accent-orange` di hc — menggelapkan gold global merusak kontras area gelap (hero/footer forest), sempat +25 pelanggaran axe sebelum di-revert.
+- Verifikasi playwright: panel buka/tutup, A+ → font-size 112.5%, hc class aktif, persist setelah reload penuh, reset bersih; **axe WCAG A/AA mode hc: 0 pelanggaran** di /, /berita, /kontak (mode normal juga tetap 0). SSR/SEO test tetap lulus. data-testid: accessibility-toggle, accessibility-panel, a11y-text-{increase,decrease}, a11y-contrast-toggle, a11y-reset, a11y-close.
+
+## Backup Terjadwal (2026-07-26, sesi lanjutan)
+- **spatie/laravel-backup v10**: cadangan = dump database (env DB_CONNECTION; sqlite lokal via binary `sqlite3`, PgSQL produksi via `pg_dump` — paket nix `postgresql_16` ditambahkan ke `nixpacks.toml`) + seluruh media `storage/app/public`. Disimpan di disk `local` (`storage/app/private/PA Penajam/*.zip`), retensi default spatie (harian 16 hari, mingguan 8 minggu, dst).
+- Jadwal `routes/console.php`: `backup:clean` 01.30 + `backup:run` 02.00 setiap hari (scheduler produksi via `schedule:work` di start.sh). Notifikasi gagal ke `BACKUP_MAIL_TO` (default admin@papenajam.test).
+- Halaman admin **Sistem → Cadangan** (`/admin/backups`, `BackupController`, permission `admin.access-system`): daftar berkas (nama/tanggal/ukuran/total storage), tombol "Backup sekarang" (`backup:run` sinkron), unduh, hapus (validasi nama file regex + exists → 404). data-testid: backups-page, backup-create-button, backup-download-{file}, backup-delete-{file}.
+- Test `tests/Feature/Admin/BackupPageTest.php` (5 test, lulus semua): akses Admin, Editor 403, download 404 utk file tak ada, download+hapus file nyata, jadwal terdaftar di scheduler. Backup nyata diverifikasi CLI (zip berisi db-dumps + 114 file media) dan UI (tombol membuat berkas baru). Full suite 580 pass / 8 fail pre-existing (identik baseline).
+
+## Audit Log (2026-07-26, sesi lanjutan)
+- **spatie/laravel-activitylog v5** (API baru: trait `Models\Concerns\LogsActivity`, `Support\LogOptions`, perubahan disimpan di kolom `attribute_changes` bukan `properties`, `dontLogEmptyChanges()` bukan `dontSubmitEmptyLogs()`).
+- Trait `app/Models/Concerns/LogsAdminActivity.php` (logAll + logOnlyDirty + logExcept password/remember_token/api_key/two_factor_*) dipasang di 33 model admin (Post/Page + translations, Menu/MenuItem, Widget, ContentType, Category, Tag, Gallery, Testimonial, ContactMessage, User, HomepageLink, Language, WritingStyle, RatingCriterion, AiConfig, Award, Innovation, IntegrityZone, SettingTranslation, dst).
+- Login/logout tercatat via Event::listen di `AppServiceProvider::configureAuthActivityLog()` (log_name `auth`). Simpan Pengaturan situs dicatat manual di `SettingsController::update` (log_name `settings`).
+- Seeder TIDAK mencemari log: `DatabaseSeeder` bungkus `activity()->disableLogging()`/`enableLogging()`.
+- Halaman admin `/admin/activity-log` (`ActivityLogController`, permission `admin.access-system` = Admin only) + sidebar Sistem → "Log Aktivitas": tabel waktu/pengguna/aksi/objek/perubahan (expand old→new per field), filter pengguna/objek/aksi, pagination 25. data-testid: activity-log-page, activity-filter-{causer,subject,event}, activity-changes-{id}.
+- Test `tests/Feature/Admin/ActivityLogTest.php` (7 test, semua lulus): create+causer, update old/new dirty-only, login event, password tidak dicatat, Admin ok / Editor 403, filter. Full suite 575 pass / 8 fail pre-existing (identik baseline). UI diverifikasi playwright.
+- CATATAN pod: file di luar /app hilang saat restart (php/composer perlu reinstall via sury.org); instalasi composer bisa terpotong → cek `vendor/<pkg>/src` lalu `composer reinstall <pkg> --no-scripts`.
+
 ## Backlog
+- P1: Isi konten asli 18 halaman hasil seeder + data kontak & sosial resmi (menunggu data resmi dari user/pengadilan — tidak boleh dikarang).
 - P1: Pustaka media masih kosong di DB lokal → unggah gambar penghargaan & Zona Integritas via Admin → Media, lalu pilih di form Penghargaan/Zona Integritas.
 - P2: Section berita butuh minimal 6 konten agar layout editorial optimal; pertimbangkan gambar unggulan pada post.
 - P2: Halaman admin (dashboard/CRUD) masih memakai tema default shadcn — belum diselaraskan dengan brand.

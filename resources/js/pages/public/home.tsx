@@ -61,6 +61,12 @@ type Stats = {
     kunjunganWebsite: number;
 };
 
+type SectionText = {
+    eyebrow?: string | null;
+    title?: string | null;
+    subtitle?: string | null;
+};
+
 type HomeProps = PublicLayoutSharedProps & {
     latestPosts: HomePost[];
     announcements: HomePost[];
@@ -77,6 +83,7 @@ type HomeProps = PublicLayoutSharedProps & {
     serviceHours: ServiceHourRow[];
     serviceHoursNote?: string | null;
     survey: SurveyData | null;
+    sectionTexts?: Record<string, SectionText>;
     direktoriPutusanUrl?: string;
     seo: SeoProps;
     jsonLd?: Record<string, unknown>;
@@ -99,16 +106,33 @@ export default function PublicHome(props: HomeProps) {
         serviceHours,
         serviceHoursNote,
         survey,
+        sectionTexts = {},
         direktoriPutusanUrl,
         seo,
         jsonLd,
         ...layoutProps
     } = props;
 
+    const text = (key: string, field: keyof SectionText, fallback: string) =>
+        sectionTexts[key]?.[field] || fallback;
+
     return (
         <PublicLayout {...layoutProps} {...seo} jsonLd={jsonLd} fullBleed>
             {/* 1. Layanan prioritas — bertumpuk di atas hero */}
-            <QuickAccess items={quickAccess} />
+            <QuickAccess
+                items={quickAccess}
+                eyebrow={text('quick_access', 'eyebrow', 'Layanan Publik')}
+                title={text(
+                    'quick_access',
+                    'title',
+                    'Mulai dari layanan yang paling sering dicari',
+                )}
+                subtitle={text(
+                    'quick_access',
+                    'subtitle',
+                    'Empat kanal utama untuk pencari keadilan, ditambah tautan cepat ke layanan lainnya.',
+                )}
+            />
 
             {/* 2. Pita ragam layanan sebagai transisi */}
             <ServiceMarquee items={marqueeItems} />
@@ -119,6 +143,13 @@ export default function PublicHome(props: HomeProps) {
                     latestPosts={latestPosts}
                     announcements={announcements}
                     panggilanSidang={panggilanSidang}
+                    eyebrow={text('news', 'eyebrow', 'Ruang Informasi')}
+                    title={text('news', 'title', 'Kabar & informasi resmi')}
+                    subtitle={text(
+                        'news',
+                        'subtitle',
+                        'Berita, pengumuman, dan panggilan sidang Pengadilan Agama Penajam.',
+                    )}
                 />
             </Section>
 
@@ -127,9 +158,17 @@ export default function PublicHome(props: HomeProps) {
                 <div className="grid gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:items-end lg:gap-16">
                     <SectionHeading
                         id="stats-heading"
-                        title="Kinerja penanganan perkara"
-                        subtitle="Angka yang kami buka untuk publik sebagai bentuk akuntabilitas pelayanan."
-                        eyebrow="Statistik"
+                        title={text(
+                            'stats',
+                            'title',
+                            'Kinerja penanganan perkara',
+                        )}
+                        subtitle={text(
+                            'stats',
+                            'subtitle',
+                            'Angka yang kami buka untuk publik sebagai bentuk akuntabilitas pelayanan.',
+                        )}
+                        eyebrow={text('stats', 'eyebrow', 'Statistik')}
                         tone="light"
                         className="mb-0"
                     />
@@ -138,28 +177,73 @@ export default function PublicHome(props: HomeProps) {
             </Section>
 
             {/* 5. Transparansi perkara & jadwal sidang */}
-            <LiveInfoCards items={liveInfo} />
+            <LiveInfoCards
+                items={liveInfo}
+                eyebrow={text('live_info', 'eyebrow', 'Transparansi')}
+                title={text(
+                    'live_info',
+                    'title',
+                    'Pantau perkara & jadwal sidang secara terbuka',
+                )}
+                subtitle={text(
+                    'live_info',
+                    'subtitle',
+                    'Transparansi proses peradilan melalui sistem informasi resmi Mahkamah Agung RI.',
+                )}
+            />
 
             {/* 6. Jam pelayanan + agenda */}
             <HoursAgenda
                 serviceHours={serviceHours}
                 serviceHoursNote={serviceHoursNote}
                 agenda={agenda}
+                eyebrow={text('hours_agenda', 'eyebrow', 'Operasional')}
+                title={text(
+                    'hours_agenda',
+                    'title',
+                    'Jam pelayanan & agenda kegiatan',
+                )}
+                subtitle={text(
+                    'hours_agenda',
+                    'subtitle',
+                    'Rencanakan kunjungan Anda dan ikuti kegiatan resmi pengadilan.',
+                )}
             />
 
             {/* 7. Direktori putusan */}
             <CtaBanner href={direktoriPutusanUrl} />
 
             {/* 8. Format dokumen */}
-            <DocumentDownloads documents={documents} />
+            <DocumentDownloads
+                documents={documents}
+                eyebrow={text('documents', 'eyebrow', 'Administrasi')}
+                title={text(
+                    'documents',
+                    'title',
+                    'Unduh format berkas permohonan',
+                )}
+                subtitle={text(
+                    'documents',
+                    'subtitle',
+                    'Siapkan berkas sebelum datang ke pengadilan. Semua format tersedia gratis.',
+                )}
+            />
 
             {/* 9. Inovasi layanan */}
             <Section tone="white" space="md" labelledBy="innovations-heading">
                 <SectionHeading
                     id="innovations-heading"
-                    title="Inovasi & aplikasi pendukung layanan"
-                    subtitle="Layanan digital yang kami kembangkan untuk mempermudah pencari keadilan."
-                    eyebrow="Inovasi"
+                    title={text(
+                        'innovations',
+                        'title',
+                        'Inovasi & aplikasi pendukung layanan',
+                    )}
+                    subtitle={text(
+                        'innovations',
+                        'subtitle',
+                        'Layanan digital yang kami kembangkan untuk mempermudah pencari keadilan.',
+                    )}
+                    eyebrow={text('innovations', 'eyebrow', 'Inovasi')}
                 />
                 <Innovations innovations={innovations} />
             </Section>
@@ -173,9 +257,17 @@ export default function PublicHome(props: HomeProps) {
             >
                 <SectionHeading
                     id="integrity-heading"
-                    title="Zona Integritas menuju WBK & WBBM"
-                    subtitle="Dokumen, komitmen, dan area pembangunan Zona Integritas yang dapat diakses publik."
-                    eyebrow="Integritas"
+                    title={text(
+                        'integrity',
+                        'title',
+                        'Zona Integritas menuju WBK & WBBM',
+                    )}
+                    subtitle={text(
+                        'integrity',
+                        'subtitle',
+                        'Dokumen, komitmen, dan area pembangunan Zona Integritas yang dapat diakses publik.',
+                    )}
+                    eyebrow={text('integrity', 'eyebrow', 'Integritas')}
                 />
                 <IntegrityZones integrityZones={integrityZones} />
             </Section>
@@ -184,16 +276,33 @@ export default function PublicHome(props: HomeProps) {
             <Section tone="forest" space="md" motif labelledBy="awards-heading">
                 <SectionHeading
                     id="awards-heading"
-                    title="Predikat & penghargaan"
-                    subtitle="Capaian dan apresiasi atas komitmen pelayanan Pengadilan Agama Penajam."
-                    eyebrow="Prestasi"
+                    title={text(
+                        'awards',
+                        'title',
+                        'Predikat & penghargaan',
+                    )}
+                    subtitle={text(
+                        'awards',
+                        'subtitle',
+                        'Capaian dan apresiasi atas komitmen pelayanan Pengadilan Agama Penajam.',
+                    )}
+                    eyebrow={text('awards', 'eyebrow', 'Prestasi')}
                     tone="light"
                 />
                 <AwardsShowcase awards={awards} />
             </Section>
 
             {/* 12. Survei layanan */}
-            <SurveyWidget survey={survey} />
+            <SurveyWidget
+                survey={survey}
+                eyebrow={text('survey', 'eyebrow', 'Survei Layanan')}
+                title={text(
+                    'survey',
+                    'title',
+                    'Suara masyarakat atas layanan kami',
+                )}
+                subtitle={sectionTexts.survey?.subtitle}
+            />
         </PublicLayout>
     );
 }

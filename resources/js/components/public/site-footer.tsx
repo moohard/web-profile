@@ -376,7 +376,7 @@ export function SiteFooter({
                                             className={cn(
                                                 'font-semibold tabular-nums',
                                                 closed
-                                                    ? 'text-white/40'
+                                                    ? 'text-white/60'
                                                     : 'text-[var(--color-accent-gold)]',
                                             )}
                                         >
@@ -422,7 +422,10 @@ export function SiteFooter({
                                 className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--color-accent-gold)] transition-transform duration-300 hover:translate-x-0.5"
                             >
                                 Buka petunjuk arah
-                                <ArrowUpRight className="size-3.5" aria-hidden />
+                                <ArrowUpRight
+                                    className="size-3.5"
+                                    aria-hidden
+                                />
                             </a>
                         )}
                         <RatingCard rating={rating} />
@@ -442,9 +445,25 @@ export function SiteFooter({
                         © {new Date().getFullYear()} {siteName}. Hak cipta
                         dilindungi undang-undang.
                     </p>
-                    <p className="tracking-[0.14em] uppercase">
-                        Wilayah Bebas dari Korupsi · WBBM
-                    </p>
+                    <div className="flex items-center gap-4">
+                        <a
+                            href="/galeri"
+                            data-testid="footer-gallery-link"
+                            className="transition-colors hover:text-[var(--color-accent-gold)]"
+                        >
+                            Galeri
+                        </a>
+                        <a
+                            href="/peta-situs"
+                            data-testid="footer-sitemap-link"
+                            className="transition-colors hover:text-[var(--color-accent-gold)]"
+                        >
+                            Peta Situs
+                        </a>
+                        <span className="tracking-[0.14em] uppercase">
+                            Wilayah Bebas dari Korupsi · WBBM
+                        </span>
+                    </div>
                 </div>
             </div>
         </footer>

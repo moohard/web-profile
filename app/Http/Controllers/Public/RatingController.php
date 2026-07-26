@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Public;
 use App\Actions\Ratings\StoreRating;
 use App\Http\Controllers\Controller;
 use App\Support\PublicLayoutProps;
+use App\Support\Spam\SpamGuard;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
@@ -19,6 +20,7 @@ class RatingController extends Controller
             'scores' => ['required', 'array', 'min:1'],
             'scores.*.criterion_id' => ['required', 'integer', 'distinct', 'exists:rating_criteria,id'],
             'scores.*.score' => ['required', 'integer', 'between:1,5'],
+            ...SpamGuard::rules(),
         ]);
 
         $scores = $data['scores'];

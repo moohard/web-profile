@@ -1,0 +1,50 @@
+{
+  "summary": "Frontend-only regression (iteration 10) for PRD gap features: Galeri publik, arsip Kategori/Tag, anti-spam SpamGuard (honeypot + time-trap + Turnstile disabled), widget tipe baru (LatestPosts/ContactInfo/SocialLinks), pratinjau viewport mobile/tablet/desktop di editor halaman. Semua fitur berjalan sesuai spec KECUALI satu bug UX pada anti-spam time-trap: fast-submit ditolak backend (302 back, form data tidak reset) TAPI tidak ada pesan error yang ditampilkan ke user karena ContactForm/TestimonialForm tidak merender form.errors.form_started_at. Slow-submit (>4s) sukses dengan toast 'Pesan Anda berhasil dikirim.'. Turnstile widget benar-benar tidak dimuat saat site key kosong. Semua data-testid yang diminta ditemukan.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {
+        "component": "resources/js/components/public/contact-form.tsx (dan kemungkinan testimonial-form.tsx & rating-summary.tsx)",
+        "issue": "Time-trap SpamGuard (submit <3s) ditolak backend dengan pesan 'Formulir terkirim terlalu cepat.' TAPI form tidak menampilkan pesan error tersebut ke user. ContactForm hanya me-render <InputError message={form.errors.name/email/phone/subject/message}/>, tidak ada <InputError message={form.errors.form_started_at}/> atau surface global untuk error non-field. User melihat form yang stuck (tombol Kirim tidak melakukan apa-apa terlihat), data form tetap terisi, tanpa feedback. POST /kontak return 302 back, tidak ada toast. Requirement PRD gap: 'harus muncul pesan error \"Formulir terkirim terlalu cepat\"'. Fix: tampilkan form.errors.form_started_at + form.errors.website + form.errors.turnstile_token di banner atas form (misal <Alert variant=destructive>) pada ContactForm, TestimonialForm, dan RatingSummary.",
+        "selector": "form on /kontak (button 'Kirim pesan')",
+        "priority": "HIGH"
+      }
+    ],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/test_reports/galeri_show_actual.png",
+    "/app/test_reports/admin_widgets_page.png",
+    "/app/test_reports/widget_latest_form.png",
+    "/app/test_reports/preview_desktop.png"
+  ],
+  "action_items": [
+    "HIGH: Surface form.errors.form_started_at (dan 'website'/'turnstile_token') di contact-form.tsx, testimonial-form.tsx, dan rating-summary.tsx. Idealnya sebuah banner error non-field di atas tombol submit sehingga user tahu kenapa submit gagal. Uji ulang dengan fast-submit setelah fix.",
+    "OPTIONAL: Tambahkan data-testid pada field form kontak (contact-form-name, contact-form-email, contact-form-message, contact-form-submit) untuk mempermudah automation di iterasi berikutnya — saat ini hanya bergantung pada label.",
+    "OPTIONAL: Widget builder di /admin/widgets tidak punya data-testid untuk tombol 'Simpan/Tambah widget' — sulit untuk end-to-end automation."
+  ],
+  "critical_code_review_comments": [
+    "ContactForm/TestimonialForm menyimpan form_started_at & website di state Inertia useForm, tapi TIDAK menyediakan UI feedback bila SpamGuard menolak. Ini menghasilkan silent-failure UX — bug UX yang cukup serius meskipun logika server benar.",
+    "SpamGuardFields memakai container.current sebagai closure ke useEffect yang dep-nya [turnstileSiteKey, onTokenChange]. Karena onTokenChange biasanya berubah tiap render (closure baru), efek bisa re-run dan memasang ulang widget Turnstile — perlu pertimbangan useCallback di parent atau useRef untuk onTokenChange. Saat ini Turnstile disabled jadi tidak berdampak, tapi begitu key diisi bisa ada bug re-render.",
+    "PublicPathResolver + routes/web.php + GalleryController & TaxonomyController integrasi rapi. Slug 404 (/kategori/tidak-ada) benar mengembalikan HTTP 404.",
+    "WidgetController + Enum WidgetType clean: dropdown otomatis merefleksikan enum values. Field content-type/limit hanya muncul untuk LatestPostsWidget, HTML content field disembunyikan untuk tipe non-HTML — sesuai PRD.",
+    "PagePreviewDialog rapi: 3 tombol viewport konsisten, preview-frame mengubah lebar container (375/768/full). Konten tersanitasi (draft) tampil di dalam frame."
+  ],
+  "updated_files": [
+    "/app/test_reports/iteration_10.json (new)"
+  ],
+  "success_rate": {
+    "backend": "N/A (skipped per request)",
+    "frontend": "95% — 5 dari 6 area PRD-gap lulus; 1 bug UX HIGH pada anti-spam time-trap (silent failure tanpa error message)"
+  },
+  "test_credentials": "admin@papenajam.test / password (dari /app/memory/test_credentials.md) — bekerja normal.",
+  "seed_data_creation": "Dibuat 3 widget uji sementara (LatestPostsWidget id=4, ContactInfoWidget id=5, SocialLinksWidget id=6) via tinker untuk memverifikasi rendering publik, lalu SEMUA dihapus setelah verifikasi. Selain itu tercipta 1 pesan kontak 'Test Lambat' dari slow-submit /kontak yang berhasil (bisa diverifikasi di /admin/dashboard 'Pesan kontak baru').",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Semua data-testid yang dijanjikan PRD hadir: gallery-archive, gallery-card-<slug>, gallery-show, gallery-image-<id>, gallery-lightbox(+prev/next/close), footer-gallery-link, taxonomy-archive, post-category-link, post-tag-link, widget-type-select (5 opsi: HtmlWidget/MenuWidget/LatestPostsWidget/ContactInfoWidget/SocialLinksWidget), widget-content-type, widget-limit, widget-latest-posts, widget-contact-info, widget-social-links, preview-viewport-{mobile,tablet,desktop}, preview-frame. Turnstile.enabled() false → tidak ada iframe cf-turnstile di DOM (konfirmasi). Setelah fix silent-failure, retest fast-submit dengan tunggu <3s dari mount lalu klik Kirim → harus tampil banner error 'Formulir terkirim terlalu cepat. Silakan coba lagi.'",
+  "rca of the issue": "FILE: /app/resources/js/components/public/contact-form.tsx. SpamGuard::rules() menambahkan kunci error 'form_started_at' (dan 'website', 'turnstile_token') pada validation bag Inertia. ContactForm.tsx hanya render <InputError message={form.errors.<name|email|phone|subject|message>}/> untuk 5 field visible; error untuk field spam-guard TIDAK dirender di mana pun. Reproduksi: (1) buka /kontak; (2) isi Nama/Email/Pesan; (3) klik 'Kirim pesan' dalam <3 detik → POST /kontak returns 302, page reload, form values TERTAHAN (tidak di-reset karena onSuccess tidak dipanggil), TIDAK ADA toast/alert/inline error. Fix: (a) tambahkan <Alert variant=destructive> di atas form yang render form.errors.form_started_at || form.errors.website || form.errors.turnstile_token; ATAU (b) di ContactController::store jangan flash sukses saja, tapi juga flash toast error saat validation gagal (namun Laravel default sudah redirect back dengan errors — hanya butuh UI-side pickup). Verifikasi ulang setelah fix dengan skenario fast-submit dan slow-submit."
+}

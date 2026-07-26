@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Concerns\LogsAdminActivity;
 use Database\Factories\InnovationFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -19,6 +20,8 @@ class Innovation extends Model
 {
     /** @use HasFactory<InnovationFactory> */
     use HasFactory;
+
+    use LogsAdminActivity;
 
     protected $fillable = [
         'title',

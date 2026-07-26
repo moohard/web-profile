@@ -6,6 +6,7 @@ namespace App\Http\Requests\Admin;
 
 use App\Enums\PlacementScope;
 use App\Enums\WidgetPosition;
+use App\Enums\WidgetType;
 use App\Models\Widget;
 use App\Models\WidgetPlacementTarget;
 use Illuminate\Foundation\Http\FormRequest;
@@ -31,7 +32,11 @@ class WidgetRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'type' => ['required', Rule::in(['HtmlWidget'])],
+            'type' => ['required', Rule::enum(WidgetType::class)],
+            'config' => ['nullable', 'array'],
+            'config.menu_location' => ['nullable', 'string', 'in:Header,Footer'],
+            'config.content_type_id' => ['nullable', 'integer', 'exists:content_types,id'],
+            'config.limit' => ['nullable', 'integer', 'min:1', 'max:12'],
             'is_active' => ['required', 'boolean'],
             'translations' => ['required', 'array', 'min:1'],
             'translations.*.language_id' => ['required', 'integer', 'exists:languages,id', 'distinct'],

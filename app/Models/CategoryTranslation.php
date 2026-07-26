@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Concerns\LogsAdminActivity;
 use Database\Factories\CategoryTranslationFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -19,6 +20,8 @@ class CategoryTranslation extends Model
 {
     /** @use HasFactory<CategoryTranslationFactory> */
     use HasFactory;
+
+    use LogsAdminActivity;
 
     protected $fillable = ['category_id', 'language_id', 'name'];
 

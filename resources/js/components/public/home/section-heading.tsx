@@ -38,7 +38,7 @@ export function SectionHeading({
                         'flex items-center gap-3 text-[0.7rem] font-bold tracking-[0.22em] uppercase',
                         isLight
                             ? 'text-[var(--color-accent-gold)]'
-                            : 'text-[color-mix(in_oklab,var(--accent-gold)_78%,var(--foreground))]',
+                            : 'text-[color-mix(in_oklab,var(--accent-gold)_55%,var(--foreground))]',
                         align === 'center' && 'justify-center',
                     )}
                 >

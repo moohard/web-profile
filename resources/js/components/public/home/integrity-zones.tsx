@@ -9,6 +9,7 @@ import {
     Workflow,
     ZoomIn,
 } from 'lucide-react';
+import { EmptyState } from '@/components/public/empty-state';
 import { Reveal } from '@/components/public/reveal';
 import {
     Dialog,
@@ -72,9 +73,11 @@ export function IntegrityZones({
 }: IntegrityZonesProps) {
     if (!integrityZones || integrityZones.length === 0) {
         return (
-            <p className="py-10 text-center text-sm text-muted-foreground">
-                Belum ada data Zona Integritas.
-            </p>
+            <EmptyState
+                icon={ShieldCheck}
+                title="Belum ada data Zona Integritas"
+                description="Dokumen dan area pembangunan Zona Integritas akan tampil di sini."
+            />
         );
     }
 
@@ -118,7 +121,7 @@ export function IntegrityZones({
                                                         className="size-9"
                                                         aria-hidden
                                                     />
-                                                    <span className="text-[0.6rem] font-bold tracking-[0.18em] text-white/45 uppercase">
+                                                    <span className="text-[0.6rem] font-bold tracking-[0.18em] text-white/60 uppercase">
                                                         Area {index + 1}
                                                     </span>
                                                 </span>

@@ -28,9 +28,16 @@ type Placement = {
     targets: Target[];
 };
 
+type WidgetConfig = {
+    menu_location?: string;
+    content_type_id?: number | string;
+    limit?: number | string;
+};
+
 type WidgetItem = {
     id: number;
-    type: 'HtmlWidget';
+    type: string;
+    config: WidgetConfig | null;
     is_active: boolean;
     translations: Translation[];
     placements: Placement[];
@@ -47,8 +54,13 @@ type Option = {
     label: string;
 };
 
+type TypeOption = Option & { usesHtmlContent: boolean };
+
+type ContentTypeOption = { id: number; name: string };
+
 type WidgetForm = {
-    type: 'HtmlWidget';
+    type: string;
+    config: WidgetConfig;
     is_active: boolean;
     translations: Translation[];
     placements: Placement[];
@@ -58,9 +70,11 @@ function emptyForm(
     languages: Language[],
     defaultPosition: string,
     defaultScope: string,
+    defaultType: string,
 ): WidgetForm {
     return {
-        type: 'HtmlWidget',
+        type: defaultType,
+        config: {},
         is_active: true,
         translations: languages.map((language) => ({
             language_id: language.id,
@@ -84,21 +98,29 @@ export default function WidgetsIndex({
     positions,
     scopes,
     targetTypes,
+    types,
+    contentTypes,
 }: {
     widgets: WidgetItem[];
     languages: Language[];
     positions: Option[];
     scopes: Option[];
     targetTypes: string[];
+    types: TypeOption[];
+    contentTypes: ContentTypeOption[];
 }) {
     const [editingId, setEditingId] = useState<number | null>(null);
+    const defaultType = types[0]?.value ?? 'HtmlWidget';
     const form = useForm<WidgetForm>(
         emptyForm(
             languages,
             positions[0]?.value ?? 'Sidebar',
             scopes[0]?.value ?? 'All',
+            defaultType,
         ),
     );
+    const selectedType = types.find((type) => type.value === form.data.type);
+    const usesHtmlContent = selectedType?.usesHtmlContent ?? true;
 
     function resetForm() {
         setEditingId(null);
@@ -107,6 +129,7 @@ export default function WidgetsIndex({
                 languages,
                 positions[0]?.value ?? 'Sidebar',
                 scopes[0]?.value ?? 'All',
+                defaultType,
             ),
         );
         form.clearErrors();
@@ -115,7 +138,8 @@ export default function WidgetsIndex({
     function edit(widget: WidgetItem) {
         setEditingId(widget.id);
         form.setData({
-            type: 'HtmlWidget',
+            type: widget.type,
+            config: widget.config ?? {},
             is_active: widget.is_active,
             translations: languages.map((language) => {
                 const translation = widget.translations.find(
@@ -289,8 +313,8 @@ export default function WidgetsIndex({
                 <div>
                     <h1 className="text-2xl font-semibold">Widget</h1>
                     <p className="text-sm text-muted-foreground">
-                        Kelola widget HTML dan penempatannya pada halaman
-                        publik.
+                        Kelola widget (HTML, menu, konten terbaru, info kontak,
+                        media sosial) dan penempatannya pada halaman publik.
                     </p>
                 </div>
 
@@ -304,6 +328,128 @@ export default function WidgetsIndex({
                     </CardHeader>
                     <CardContent>
                         <form onSubmit={submit} className="space-y-6">
+                            <div className="grid gap-4 md:grid-cols-2">
+                                <label className="space-y-1 text-sm">
+                                    <span>Tipe widget</span>
+                                    <select
+                                        data-testid="widget-type-select"
+                                        value={form.data.type}
+                                        onChange={(event) =>
+                                            form.setData({
+                                                ...form.data,
+                                                type: event.target.value,
+                                                config: {},
+                                            })
+                                        }
+                                        className="w-full rounded-md border border-input bg-background px-3 py-2"
+                                    >
+                                        {types.map((type) => (
+                                            <option
+                                                key={type.value}
+                                                value={type.value}
+                                            >
+                                                {type.label}
+                                            </option>
+                                        ))}
+                                    </select>
+                                    <InputError message={form.errors.type} />
+                                </label>
+
+                                {form.data.type === 'MenuWidget' && (
+                                    <label className="space-y-1 text-sm">
+                                        <span>Sumber menu</span>
+                                        <select
+                                            data-testid="widget-menu-location"
+                                            value={
+                                                form.data.config
+                                                    .menu_location ?? 'Footer'
+                                            }
+                                            onChange={(event) =>
+                                                form.setData('config', {
+                                                    ...form.data.config,
+                                                    menu_location:
+                                                        event.target.value,
+                                                })
+                                            }
+                                            className="w-full rounded-md border border-input bg-background px-3 py-2"
+                                        >
+                                            <option value="Header">
+                                                Menu header
+                                            </option>
+                                            <option value="Footer">
+                                                Menu footer
+                                            </option>
+                                        </select>
+                                    </label>
+                                )}
+
+                                {form.data.type === 'LatestPostsWidget' && (
+                                    <>
+                                        <label className="space-y-1 text-sm">
+                                            <span>Jenis konten</span>
+                                            <select
+                                                data-testid="widget-content-type"
+                                                value={
+                                                    form.data.config
+                                                        .content_type_id ?? ''
+                                                }
+                                                onChange={(event) =>
+                                                    form.setData('config', {
+                                                        ...form.data.config,
+                                                        content_type_id:
+                                                            event.target
+                                                                .value === ''
+                                                                ? undefined
+                                                                : Number(
+                                                                      event
+                                                                          .target
+                                                                          .value,
+                                                                  ),
+                                                    })
+                                                }
+                                                className="w-full rounded-md border border-input bg-background px-3 py-2"
+                                            >
+                                                <option value="">
+                                                    Semua jenis konten
+                                                </option>
+                                                {contentTypes.map(
+                                                    (contentType) => (
+                                                        <option
+                                                            key={contentType.id}
+                                                            value={
+                                                                contentType.id
+                                                            }
+                                                        >
+                                                            {contentType.name}
+                                                        </option>
+                                                    ),
+                                                )}
+                                            </select>
+                                        </label>
+                                        <label className="space-y-1 text-sm">
+                                            <span>Jumlah item</span>
+                                            <Input
+                                                type="number"
+                                                min="1"
+                                                max="12"
+                                                data-testid="widget-limit"
+                                                value={
+                                                    form.data.config.limit ?? 5
+                                                }
+                                                onChange={(event) =>
+                                                    form.setData('config', {
+                                                        ...form.data.config,
+                                                        limit: Number(
+                                                            event.target.value,
+                                                        ),
+                                                    })
+                                                }
+                                            />
+                                        </label>
+                                    </>
+                                )}
+                            </div>
+
                             <div className="flex items-center gap-3">
                                 <input
                                     id="widget-active"
@@ -361,37 +507,39 @@ export default function WidgetsIndex({
                                                 }
                                             />
                                         </div>
-                                        <div className="space-y-1">
-                                            <Label
-                                                htmlFor={`widget-content-${language.id}`}
-                                            >
-                                                Konten HTML
-                                            </Label>
-                                            <textarea
-                                                id={`widget-content-${language.id}`}
-                                                value={
-                                                    form.data.translations[
-                                                        index
-                                                    ]?.content ?? ''
-                                                }
-                                                onChange={(event) =>
-                                                    updateTranslation(
-                                                        index,
-                                                        'content',
-                                                        event.target.value,
-                                                    )
-                                                }
-                                                rows={5}
-                                                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-                                            />
-                                            <InputError
-                                                message={
-                                                    form.errors[
-                                                        `translations.${index}.content`
-                                                    ]
-                                                }
-                                            />
-                                        </div>
+                                        {usesHtmlContent && (
+                                            <div className="space-y-1">
+                                                <Label
+                                                    htmlFor={`widget-content-${language.id}`}
+                                                >
+                                                    Konten HTML
+                                                </Label>
+                                                <textarea
+                                                    id={`widget-content-${language.id}`}
+                                                    value={
+                                                        form.data.translations[
+                                                            index
+                                                        ]?.content ?? ''
+                                                    }
+                                                    onChange={(event) =>
+                                                        updateTranslation(
+                                                            index,
+                                                            'content',
+                                                            event.target.value,
+                                                        )
+                                                    }
+                                                    rows={5}
+                                                    className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                                                />
+                                                <InputError
+                                                    message={
+                                                        form.errors[
+                                                            `translations.${index}.content`
+                                                        ]
+                                                    }
+                                                />
+                                            </div>
+                                        )}
                                     </div>
                                 ))}
                             </div>
@@ -671,7 +819,11 @@ export default function WidgetsIndex({
                                                     : 'Nonaktif'}
                                             </Badge>
                                             <Badge variant="outline">
-                                                HtmlWidget
+                                                {types.find(
+                                                    (type) =>
+                                                        type.value ===
+                                                        widget.type,
+                                                )?.label ?? widget.type}
                                             </Badge>
                                         </div>
                                         <p className="text-sm text-muted-foreground">

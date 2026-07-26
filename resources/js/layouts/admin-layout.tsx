@@ -21,7 +21,7 @@ export default function AdminLayout({
                 Lewati ke konten utama
             </a>
             {/* div (bukan main) — SidebarInset di AppContent sudah merender <main> */}
-            <div id="admin-main" tabIndex={-1}>
+            <div id="admin-main" tabIndex={-1} className="admin-shell">
                 {children}
             </div>
         </AppSidebarLayout>

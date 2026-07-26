@@ -6,6 +6,7 @@ namespace App\Models;
 
 use App\Enums\PlacementScope;
 use App\Enums\WidgetPosition;
+use App\Models\Concerns\LogsAdminActivity;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -19,6 +20,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class WidgetPlacement extends Model
 {
+    use LogsAdminActivity;
+
     protected $fillable = [
         'widget_id',
         'position',

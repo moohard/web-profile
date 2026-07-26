@@ -1,6 +1,8 @@
-import { usePage } from '@inertiajs/react';
+import { Head, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
+import { AccessibilityToolbar } from '@/components/public/accessibility-toolbar';
 import { AnnouncementTicker } from '@/components/public/announcement-ticker';
+import { FaqChat } from '@/components/public/faq-chat';
 import { Hero } from '@/components/public/hero';
 import { SiteFooter } from '@/components/public/site-footer';
 import { SiteHeader } from '@/components/public/site-header';
@@ -88,6 +90,14 @@ export default function PublicLayout(props: PublicLayoutProps) {
 
     return (
         <>
+            <Head>
+                <link
+                    rel="alternate"
+                    type="application/rss+xml"
+                    title="RSS Berita"
+                    href="/feed"
+                />
+            </Head>
             {props.title && (
                 <MetaHead
                     title={props.title}
@@ -184,6 +194,8 @@ export default function PublicLayout(props: PublicLayoutProps) {
             />
 
             <WhatsappFloat />
+            <FaqChat />
+            <AccessibilityToolbar />
         </>
     );
 }

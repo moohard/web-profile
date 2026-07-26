@@ -59,6 +59,7 @@ class SettingsController extends Controller
                 'direktori_putusan_url' => $site->direktori_putusan_url,
                 'ecourt_url' => $site->ecourt_url,
                 'marquee_items' => self::decodeStringList($site->marquee_items_json),
+                'homepage_section_texts' => self::decodeSectionTexts($site->homepage_section_texts_json),
             ],
             'seo' => [
                 'default_meta_title' => $seo->default_meta_title,
@@ -121,6 +122,7 @@ class SettingsController extends Controller
         $site->direktori_putusan_url = $data['direktori_putusan_url'] ?? null;
         $site->ecourt_url = $data['ecourt_url'] ?? null;
         $site->marquee_items_json = self::encodeStringList($data['marquee_items'] ?? []);
+        $site->homepage_section_texts_json = self::encodeSectionTexts($data['homepage_section_texts'] ?? []);
         $site->save();
 
         $seo->default_meta_title = $data['default_meta_title'] ?? null;
@@ -143,6 +145,11 @@ class SettingsController extends Controller
 
         setting_translated_flush('site.footer_text');
         PublicLayoutProps::flushCache();
+
+        activity('settings')
+            ->causedBy($request->user())
+            ->event('updated')
+            ->log('Pengaturan situs diperbarui');
 
         return back()->with('success', 'Pengaturan situs disimpan.');
     }
@@ -224,6 +231,48 @@ class SettingsController extends Controller
 
                 return $row;
             })
+            ->values()
+            ->all();
+
+        return json_encode($normalized, JSON_UNESCAPED_UNICODE) ?: '[]';
+    }
+
+    /**
+     * @return list<array{key: string, eyebrow: ?string, title: ?string, subtitle: ?string}>
+     */
+    private static function decodeSectionTexts(string $json): array
+    {
+        $decoded = json_decode($json, true);
+
+        if (! is_array($decoded)) {
+            return [];
+        }
+
+        return collect($decoded)
+            ->filter(fn (mixed $row): bool => is_array($row) && isset($row['key']))
+            ->map(fn (array $row): array => [
+                'key' => (string) $row['key'],
+                'eyebrow' => isset($row['eyebrow']) && $row['eyebrow'] !== '' ? (string) $row['eyebrow'] : null,
+                'title' => isset($row['title']) && $row['title'] !== '' ? (string) $row['title'] : null,
+                'subtitle' => isset($row['subtitle']) && $row['subtitle'] !== '' ? (string) $row['subtitle'] : null,
+            ])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @param  list<array{key?: string, eyebrow?: ?string, title?: ?string, subtitle?: ?string}>  $rows
+     */
+    private static function encodeSectionTexts(array $rows): string
+    {
+        $normalized = collect($rows)
+            ->filter(fn (mixed $row): bool => is_array($row) && ($row['key'] ?? '') !== '')
+            ->map(fn (array $row): array => [
+                'key' => (string) $row['key'],
+                'eyebrow' => trim((string) ($row['eyebrow'] ?? '')) !== '' ? trim((string) $row['eyebrow']) : null,
+                'title' => trim((string) ($row['title'] ?? '')) !== '' ? trim((string) $row['title']) : null,
+                'subtitle' => trim((string) ($row['subtitle'] ?? '')) !== '' ? trim((string) $row['subtitle']) : null,
+            ])
             ->values()
             ->all();
 

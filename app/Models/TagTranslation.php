@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Concerns\LogsAdminActivity;
 use Database\Factories\TagTranslationFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -19,6 +20,8 @@ class TagTranslation extends Model
 {
     /** @use HasFactory<TagTranslationFactory> */
     use HasFactory;
+
+    use LogsAdminActivity;
 
     protected $fillable = ['tag_id', 'language_id', 'name'];
 

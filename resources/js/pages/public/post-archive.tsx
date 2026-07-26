@@ -1,6 +1,8 @@
 import { Link } from '@inertiajs/react';
 import { ArrowUpRight, Calendar } from 'lucide-react';
 import { useState } from 'react';
+import { BreadcrumbTrail } from '@/components/public/breadcrumb-trail';
+import { PageHeader } from '@/components/public/page-header';
 import { Reveal } from '@/components/public/reveal';
 import type { SeoProps } from '@/components/seo/meta-head';
 import PublicLayout from '@/layouts/public-layout';
@@ -25,7 +27,7 @@ type PostItem = {
     excerpt: string;
     featured: FeaturedImage | null;
     published_at: string | null;
-    category: { id: number; name: string } | null;
+    category: { id: number; name: string; url?: string } | null;
 };
 
 type PaginationLink = {
@@ -77,21 +79,17 @@ export default function PostArchive(props: PostArchiveProps) {
                 aria-live="polite"
                 data-testid="post-archive"
             >
-                <header className="max-w-3xl">
-                    <p className="flex items-center gap-3 text-[0.7rem] font-bold tracking-[0.22em] text-[color-mix(in_oklab,var(--accent-gold)_78%,var(--foreground))] uppercase">
-                        <span
-                            aria-hidden
-                            className="rule-gold h-px w-8 shrink-0 rounded-full"
-                        />
-                        Arsip konten
-                    </p>
-                    <h1 className="mt-4 font-display text-4xl leading-[1.05] font-semibold tracking-[-0.02em] text-balance sm:text-5xl">
-                        {contentType.name}
-                    </h1>
-                    <p className="mt-3 text-sm text-muted-foreground">
-                        Halaman {posts.current_page} dari {posts.last_page}
-                    </p>
-                </header>
+                <BreadcrumbTrail
+                    menu={layoutProps.headerMenu}
+                    title={contentType.name}
+                    homeUrl={layoutProps.homeUrl}
+                />
+                <PageHeader
+                    eyebrow="Arsip konten"
+                    title={contentType.name}
+                    subtitle={`Halaman ${posts.current_page} dari ${posts.last_page}`}
+                    className="max-w-3xl"
+                />
 
                 {loading && (
                     <p className="rounded-2xl border border-[var(--hairline)] bg-card px-4 py-3 text-sm text-muted-foreground">
@@ -142,11 +140,20 @@ export default function PostArchive(props: PostArchiveProps) {
                                     )}
                                     <div className="flex flex-1 flex-col p-6">
                                         <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
-                                            {post.category && (
-                                                <span className="rounded-full bg-[var(--brand-forest)]/10 px-3 py-1 font-semibold text-[var(--brand-forest)]">
-                                                    {post.category.name}
-                                                </span>
-                                            )}
+                                            {post.category &&
+                                                (post.category.url ? (
+                                                    <Link
+                                                        href={post.category.url}
+                                                        data-testid="post-category-link"
+                                                        className="rounded-full bg-[var(--brand-forest)]/10 px-3 py-1 font-semibold text-[var(--brand-forest)] transition-colors hover:bg-[var(--brand-forest)]/20"
+                                                    >
+                                                        {post.category.name}
+                                                    </Link>
+                                                ) : (
+                                                    <span className="rounded-full bg-[var(--brand-forest)]/10 px-3 py-1 font-semibold text-[var(--brand-forest)]">
+                                                        {post.category.name}
+                                                    </span>
+                                                ))}
                                             {formatDate(post.published_at) && (
                                                 <time
                                                     dateTime={

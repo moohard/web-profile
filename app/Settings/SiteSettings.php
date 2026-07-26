@@ -75,6 +75,9 @@ class SiteSettings extends Settings
     /** JSON string: list of label pita layanan berjalan */
     public string $marquee_items_json = '[]';
 
+    /** JSON string: list of {key, eyebrow, title, subtitle} judul section beranda */
+    public string $homepage_section_texts_json = '[]';
+
     public static function group(): string
     {
         return 'site';
