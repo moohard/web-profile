@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Concerns\LogsAdminActivity;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -15,6 +16,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class RatingCriterionTranslation extends Model
 {
+    use LogsAdminActivity;
+
     /** Nama tabel plural non-standar (bukan rating_criterion_translations). */
     protected $table = 'rating_criteria_translations';
 

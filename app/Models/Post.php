@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Concerns\LogsAdminActivity;
 use App\Policies\PostPolicy;
 use App\Support\HasTranslations;
 use App\Support\Media\HasDefaultMediaConversions;
@@ -32,11 +33,12 @@ class Post extends Model implements HasMedia
     use HasDefaultMediaConversions, InteractsWithMedia {
         HasDefaultMediaConversions::registerMediaConversions insteadof InteractsWithMedia;
     }
-
     /** @use HasFactory<PostFactory> */
     use HasFactory;
 
     use HasTranslations;
+
+    use LogsAdminActivity;
     use SoftDeletes;
 
     protected $fillable = ['type_id', 'category_id', 'author_id'];

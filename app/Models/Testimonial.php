@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Enums\TestimonialStatus;
+use App\Models\Concerns\LogsAdminActivity;
 use App\Policies\TestimonialPolicy;
 use App\Support\Media\HasDefaultMediaConversions;
 use Database\Factories\TestimonialFactory;
@@ -31,9 +32,10 @@ class Testimonial extends Model implements HasMedia
     use HasDefaultMediaConversions, InteractsWithMedia {
         HasDefaultMediaConversions::registerMediaConversions insteadof InteractsWithMedia;
     }
-
     /** @use HasFactory<TestimonialFactory> */
     use HasFactory;
+
+    use LogsAdminActivity;
 
     protected $fillable = [
         'author_name',

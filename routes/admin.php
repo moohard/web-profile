@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Admin\ActivityLogController;
 use App\Http\Controllers\Admin\AiConfigController;
 use App\Http\Controllers\Admin\AiController;
 use App\Http\Controllers\Admin\AwardController;
@@ -95,6 +96,9 @@ Route::get('/ratings', [RatingController::class, 'index'])
     ->middleware('permission:ratings.viewAny')
     ->name('ratings.index');
 Route::resource('users', UserController::class)->middleware('permission:admin.access-system');
+Route::get('/activity-log', [ActivityLogController::class, 'index'])
+    ->name('activity-log.index')
+    ->middleware('permission:admin.access-system');
 Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index')->middleware('permission:admin.access-system');
 Route::put('/settings', [SettingsController::class, 'update'])->name('settings.update')->middleware('permission:admin.access-system');
 Route::get('/settings/ai', [AiConfigController::class, 'index'])

@@ -148,6 +148,15 @@ Gap utama:
 - P2: sitemap tanpa `xhtml:link` alternate; belum ada audit aksesibilitas; `lang/id/validation.php` belum ada; code-splitting bundle; tema admin belum brand.
 Ide tambahan (SEO/perf, analitik & lead-gen, keamanan/audit) terdaftar di §4 laporan — a.l. audit log, backup terjadwal, security headers, analitik privasi-ramah, log query pencarian, OG image otomatis, redirect manager.
 
+## Audit Log (2026-07-26, sesi lanjutan)
+- **spatie/laravel-activitylog v5** (API baru: trait `Models\Concerns\LogsActivity`, `Support\LogOptions`, perubahan disimpan di kolom `attribute_changes` bukan `properties`, `dontLogEmptyChanges()` bukan `dontSubmitEmptyLogs()`).
+- Trait `app/Models/Concerns/LogsAdminActivity.php` (logAll + logOnlyDirty + logExcept password/remember_token/api_key/two_factor_*) dipasang di 33 model admin (Post/Page + translations, Menu/MenuItem, Widget, ContentType, Category, Tag, Gallery, Testimonial, ContactMessage, User, HomepageLink, Language, WritingStyle, RatingCriterion, AiConfig, Award, Innovation, IntegrityZone, SettingTranslation, dst).
+- Login/logout tercatat via Event::listen di `AppServiceProvider::configureAuthActivityLog()` (log_name `auth`). Simpan Pengaturan situs dicatat manual di `SettingsController::update` (log_name `settings`).
+- Seeder TIDAK mencemari log: `DatabaseSeeder` bungkus `activity()->disableLogging()`/`enableLogging()`.
+- Halaman admin `/admin/activity-log` (`ActivityLogController`, permission `admin.access-system` = Admin only) + sidebar Sistem → "Log Aktivitas": tabel waktu/pengguna/aksi/objek/perubahan (expand old→new per field), filter pengguna/objek/aksi, pagination 25. data-testid: activity-log-page, activity-filter-{causer,subject,event}, activity-changes-{id}.
+- Test `tests/Feature/Admin/ActivityLogTest.php` (7 test, semua lulus): create+causer, update old/new dirty-only, login event, password tidak dicatat, Admin ok / Editor 403, filter. Full suite 575 pass / 8 fail pre-existing (identik baseline). UI diverifikasi playwright.
+- CATATAN pod: file di luar /app hilang saat restart (php/composer perlu reinstall via sury.org); instalasi composer bisa terpotong → cek `vendor/<pkg>/src` lalu `composer reinstall <pkg> --no-scripts`.
+
 ## Backlog
 - P1: Isi konten asli 18 halaman hasil seeder + data kontak & sosial resmi (menunggu data resmi dari user/pengadilan — tidak boleh dikarang).
 - P1: Pustaka media masih kosong di DB lokal → unggah gambar penghargaan & Zona Integritas via Admin → Media, lalu pilih di form Penghargaan/Zona Integritas.

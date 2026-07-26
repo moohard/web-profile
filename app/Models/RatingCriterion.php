@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Concerns\LogsAdminActivity;
 use App\Support\HasTranslations;
 use Database\Factories\RatingCriterionFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -22,6 +23,8 @@ class RatingCriterion extends Model
     use HasFactory;
 
     use HasTranslations;
+
+    use LogsAdminActivity;
 
     protected $fillable = ['is_active', 'sort_order'];
 

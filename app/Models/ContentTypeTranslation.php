@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Concerns\LogsAdminActivity;
 use Database\Factories\ContentTypeTranslationFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -20,6 +21,8 @@ class ContentTypeTranslation extends Model
 {
     /** @use HasFactory<ContentTypeTranslationFactory> */
     use HasFactory;
+
+    use LogsAdminActivity;
 
     protected $fillable = ['content_type_id', 'language_id', 'name', 'description'];
 

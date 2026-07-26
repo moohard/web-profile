@@ -146,6 +146,11 @@ class SettingsController extends Controller
         setting_translated_flush('site.footer_text');
         PublicLayoutProps::flushCache();
 
+        activity('settings')
+            ->causedBy($request->user())
+            ->event('updated')
+            ->log('Pengaturan situs diperbarui');
+
         return back()->with('success', 'Pengaturan situs disimpan.');
     }
 

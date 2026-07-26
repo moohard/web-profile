@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Concerns\LogsAdminActivity;
 use App\Policies\ContentTypePolicy;
 use App\Support\HasTranslations;
 use Database\Factories\ContentTypeFactory;
@@ -31,6 +32,8 @@ class ContentType extends Model
     use HasFactory;
 
     use HasTranslations;
+
+    use LogsAdminActivity;
 
     protected $fillable = [
         'slug',

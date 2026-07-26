@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Concerns\LogsAdminActivity;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
@@ -26,6 +27,8 @@ use Illuminate\Database\Eloquent\Model;
  */
 class HomepageLink extends Model
 {
+    use LogsAdminActivity;
+
     public const GROUPS = ['quick_access', 'document', 'live_info', 'related_link'];
 
     protected $fillable = [

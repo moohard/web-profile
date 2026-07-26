@@ -4,6 +4,7 @@ import {
     Files,
     FolderTree,
     GalleryVerticalEnd,
+    History,
     Home,
     Image,
     Languages,
@@ -23,6 +24,7 @@ import {
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { dashboard } from '@/routes/admin';
+import activityLog from '@/routes/admin/activity-log';
 import awards from '@/routes/admin/awards';
 import categories from '@/routes/admin/categories';
 import contactMessages from '@/routes/admin/contact-messages';
@@ -235,6 +237,13 @@ export const NAV_ITEMS: NavItem[] = [
         label: 'Kriteria penilaian',
         href: ratingCriteria.index.url(),
         icon: Star,
+        group: 'system',
+        permission: 'admin.access-system',
+    },
+    {
+        label: 'Log Aktivitas',
+        href: activityLog.index.url(),
+        icon: History,
         group: 'system',
         permission: 'admin.access-system',
     },

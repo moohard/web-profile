@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Enums\MenuLocation;
+use App\Models\Concerns\LogsAdminActivity;
 use Database\Factories\MenuFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -20,6 +21,8 @@ class Menu extends Model
 {
     /** @use HasFactory<MenuFactory> */
     use HasFactory;
+
+    use LogsAdminActivity;
 
     protected $fillable = ['name', 'location'];
 
