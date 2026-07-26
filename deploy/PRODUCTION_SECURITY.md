@@ -22,7 +22,7 @@ Isi seluruh placeholder berikut:
 - Bila database ada di network Docker dan hostname-nya tidak dapat di-resolve dari host, kosongkan `EGRESS_DATABASE_HOSTS` dan isi `EGRESS_DATABASE_CIDRS` dengan subnet database.
 - Sesuaikan `EGRESS_DNS_SERVERS` dengan resolver production. Default menggunakan resolver publik Cloudflare.
 
-Jangan mengisi `TRUSTED_PROXIES` manual kecuali deteksi otomatis tidak cocok. Startup memprioritaskan gateway bridge private `/32`, lalu subnet link private sebagai fallback; bila keduanya tidak ada, hanya `127.0.0.1/32` yang dipercaya.
+Jangan mengisi `TRUSTED_PROXIES` manual kecuali deteksi otomatis tidak cocok. Startup hanya menerima gateway/subnet RFC1918 atau loopback; alamat link-local `169.254.0.0/16` dan subnet publik ditolak. Bila bridge private tidak ditemukan, hanya `127.0.0.1/32` yang dipercaya.
 
 ## 2. Nginx Reverse Proxy
 

@@ -38,7 +38,7 @@ is_private_ipv4() {
     local second_octet=""
 
     case "$address" in
-        10.*|127.*|169.254.*|192.168.*) return 0 ;;
+        10.*|127.*|192.168.*) return 0 ;;
         172.*)
             second_octet="${address#172.}"
             second_octet="${second_octet%%.*}"
