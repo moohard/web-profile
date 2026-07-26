@@ -128,6 +128,9 @@ function CategoryFormDialog({
 
     // Bila validasi gagal pada bahasa yang sedang TIDAK aktif, loncat otomatis
     // ke tab tersebut supaya error tidak "diam-diam" tersembunyi di tab lain.
+    // Error "bahasa default wajib diisi" memakai key generik `translations`
+    // (bahasa default kosong sudah dibuang dari payload sebelum submit) —
+    // untuk kasus ini arahkan langsung ke tab bahasa default.
     useEffect(() => {
         const erroredLanguage = languages.find(
             (lang) => translationErrors[lang.id] !== undefined,
@@ -135,6 +138,12 @@ function CategoryFormDialog({
 
         if (erroredLanguage && erroredLanguage.id !== activeLanguageId) {
             setActiveLanguageId(erroredLanguage.id);
+        } else if (
+            errorsAt.translations !== undefined &&
+            languages[0] &&
+            languages[0].id !== activeLanguageId
+        ) {
+            setActiveLanguageId(languages[0].id);
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [form.errors]);

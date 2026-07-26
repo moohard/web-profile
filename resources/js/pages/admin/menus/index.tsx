@@ -199,6 +199,11 @@ function ItemDialog({
 
     // Bila validasi gagal pada bahasa yang sedang TIDAK aktif, loncat otomatis
     // ke tab tersebut supaya error tidak "diam-diam" tersembunyi di tab lain.
+    // Error "bahasa default wajib diisi" dari backend memakai key generik
+    // `translations` (bukan per-index) — karena bahasa default yang kosong
+    // sudah dibuang dari payload oleh transform() sebelum submit, sehingga
+    // tidak ada index array untuk dirujuk. Jadi khusus error ini, arahkan ke
+    // tab bahasa default secara eksplisit.
     useEffect(() => {
         const erroredLanguage = languages.find(
             (lang) => translationErrors[lang.id] !== undefined,
@@ -206,6 +211,12 @@ function ItemDialog({
 
         if (erroredLanguage && erroredLanguage.id !== activeLanguageId) {
             setActiveLanguageId(erroredLanguage.id);
+        } else if (
+            errorsAt.translations !== undefined &&
+            languages[0] &&
+            languages[0].id !== activeLanguageId
+        ) {
+            setActiveLanguageId(languages[0].id);
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [form.errors]);
