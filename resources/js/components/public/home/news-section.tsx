@@ -23,6 +23,9 @@ export interface NewsSectionProps {
     latestPosts?: PostItem[];
     announcements?: PostItem[];
     panggilanSidang?: PostItem[];
+    eyebrow?: string;
+    title?: string;
+    subtitle?: string;
     className?: string;
 }
 
@@ -139,6 +142,9 @@ export function NewsSection({
     latestPosts = [],
     announcements = [],
     panggilanSidang = [],
+    eyebrow = 'Ruang Informasi',
+    title = 'Kabar & informasi resmi',
+    subtitle = 'Berita, pengumuman, dan panggilan sidang Pengadilan Agama Penajam.',
     className,
 }: NewsSectionProps) {
     const [active, setActive] = useState<TabKey>('berita');
@@ -157,9 +163,9 @@ export function NewsSection({
             <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
                 <SectionHeading
                     id="news-heading"
-                    title="Kabar & informasi resmi"
-                    subtitle="Berita, pengumuman, dan panggilan sidang Pengadilan Agama Penajam."
-                    eyebrow="Ruang Informasi"
+                    title={title}
+                    subtitle={subtitle}
+                    eyebrow={eyebrow}
                     className="mb-0"
                 />
                 <div

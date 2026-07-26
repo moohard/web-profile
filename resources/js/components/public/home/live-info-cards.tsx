@@ -13,13 +13,22 @@ export type LiveInfoItem = {
 
 export type LiveInfoCardsProps = {
     items?: LiveInfoItem[];
+    eyebrow?: string;
+    title?: string;
+    subtitle?: string;
     className?: string;
 };
 
 /**
  * Kartu info live (SIPP / jadwal sidang) — tautan resmi ke sistem Mahkamah Agung.
  */
-export function LiveInfoCards({ items = [], className }: LiveInfoCardsProps) {
+export function LiveInfoCards({
+    items = [],
+    eyebrow = 'Transparansi',
+    title = 'Pantau perkara & jadwal sidang secara terbuka',
+    subtitle = 'Transparansi proses peradilan melalui sistem informasi resmi Mahkamah Agung RI.',
+    className,
+}: LiveInfoCardsProps) {
     if (items.length === 0) {
         return null;
     }
@@ -33,9 +42,9 @@ export function LiveInfoCards({ items = [], className }: LiveInfoCardsProps) {
         >
             <SectionHeading
                 id="live-info-heading"
-                title="Pantau perkara & jadwal sidang secara terbuka"
-                subtitle="Transparansi proses peradilan melalui sistem informasi resmi Mahkamah Agung RI."
-                eyebrow="Transparansi"
+                title={title}
+                subtitle={subtitle}
+                eyebrow={eyebrow}
             />
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-5">
                 {items.map((item, index) => (

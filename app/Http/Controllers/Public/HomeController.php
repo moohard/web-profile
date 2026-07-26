@@ -145,6 +145,19 @@ class HomeController extends Controller
                 ->all()
             : [];
 
+        $decodedSectionTexts = json_decode($site->homepage_section_texts_json, true);
+        $sectionTexts = is_array($decodedSectionTexts)
+            ? collect($decodedSectionTexts)
+                ->filter(fn (mixed $row): bool => is_array($row) && isset($row['key']))
+                ->keyBy(fn (array $row): string => (string) $row['key'])
+                ->map(fn (array $row): array => [
+                    'eyebrow' => $row['eyebrow'] ?? null,
+                    'title' => $row['title'] ?? null,
+                    'subtitle' => $row['subtitle'] ?? null,
+                ])
+                ->all()
+            : [];
+
         return Inertia::render('public/home', array_merge(
             PublicLayoutProps::base($localeLinks),
             [
@@ -238,6 +251,7 @@ class HomeController extends Controller
                     ->values()
                     ->all(),
                 'marqueeItems' => $marqueeItems,
+                'sectionTexts' => $sectionTexts,
                 'serviceHours' => $serviceHours,
                 'serviceHoursNote' => $site->service_hours_note,
                 'survey' => [

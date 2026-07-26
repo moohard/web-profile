@@ -1,4 +1,5 @@
-import { Head, useForm } from '@inertiajs/react';
+import { Head, useForm, useHttp } from '@inertiajs/react';
+import { useRef } from 'react';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -60,6 +61,26 @@ export default function HomepageLinkForm({ link }: { link?: HomepageLink }) {
 
     const isQuickAccess = form.data.group === 'quick_access';
     const isLiveInfo = form.data.group === 'live_info';
+    const isDocument = form.data.group === 'document';
+    const fileInputRef = useRef<HTMLInputElement>(null);
+    const upload = useHttp<{ file: File | null }, { url: string }>({
+        file: null,
+    });
+
+    function handleDocumentSelected(event: React.ChangeEvent<HTMLInputElement>) {
+        const file = event.target.files?.[0];
+
+        if (!file) {
+            return;
+        }
+
+        upload.setData('file', file);
+        upload.post(homepageLinks.uploadDocument.url(), {
+            onSuccess: (response) => {
+                form.setData('url', response.url);
+            },
+        });
+    }
 
     function submit(event: React.FormEvent) {
         event.preventDefault();
@@ -140,6 +161,43 @@ export default function HomepageLinkForm({ link }: { link?: HomepageLink }) {
                         <Label htmlFor="url">
                             Tautan (URL penuh atau path seperti /prodeo)
                         </Label>
+                        {isDocument && (
+                            <div className="flex items-center gap-3">
+                                <input
+                                    ref={fileInputRef}
+                                    type="file"
+                                    accept=".pdf,.doc,.docx,.xls,.xlsx"
+                                    data-testid="homepage-link-document-file"
+                                    className="hidden"
+                                    onChange={handleDocumentSelected}
+                                />
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    disabled={upload.processing}
+                                    data-testid="homepage-link-document-upload"
+                                    onClick={() => fileInputRef.current?.click()}
+                                >
+                                    {upload.processing
+                                        ? 'Mengunggah…'
+                                        : 'Unggah berkas'}
+                                </Button>
+                                <p className="text-xs text-muted-foreground">
+                                    PDF/DOC/DOCX/XLS/XLSX, maks 10 MB. URL
+                                    otomatis terisi setelah unggah berhasil.
+                                </p>
+                            </div>
+                        )}
+                        {upload.hasErrors && (
+                            <p
+                                role="alert"
+                                className="text-sm text-destructive"
+                            >
+                                Unggah berkas gagal. Pastikan format dan
+                                ukuran berkas sesuai.
+                            </p>
+                        )}
                         <Input
                             id="url"
                             data-testid="homepage-link-url"

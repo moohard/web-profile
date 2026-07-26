@@ -167,6 +167,11 @@ class SiteSettingsRequest extends FormRequest
             ],
             'marquee_items' => ['nullable', 'array', 'max:30'],
             'marquee_items.*' => ['nullable', 'string', 'max:120'],
+            'homepage_section_texts' => ['nullable', 'array', 'max:12'],
+            'homepage_section_texts.*.key' => ['required', 'string', 'max:60'],
+            'homepage_section_texts.*.eyebrow' => ['nullable', 'string', 'max:60'],
+            'homepage_section_texts.*.title' => ['nullable', 'string', 'max:160'],
+            'homepage_section_texts.*.subtitle' => ['nullable', 'string', 'max:300'],
         ];
     }
 }

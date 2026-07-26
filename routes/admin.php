@@ -82,6 +82,8 @@ Route::middleware('permission:admin.access-appearance')->group(function (): void
     Route::resource('innovations', InnovationController::class)->except(['show']);
     Route::resource('integrity-zones', IntegrityZoneController::class)->except(['show']);
     Route::resource('homepage-links', HomepageLinkController::class)->except(['show']);
+    Route::post('homepage-links/upload-document', [HomepageLinkController::class, 'uploadDocument'])
+        ->name('homepage-links.upload-document');
 });
 Route::prefix('testimonials')->name('testimonials.')->group(function (): void {
     Route::get('/', [TestimonialController::class, 'index'])->name('index');

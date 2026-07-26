@@ -10,6 +10,9 @@ export type HoursAgendaProps = {
     serviceHours?: ServiceHourRow[];
     serviceHoursNote?: string | null;
     agenda?: AgendaItem[];
+    eyebrow?: string;
+    title?: string;
+    subtitle?: string;
     className?: string;
 };
 
@@ -20,6 +23,9 @@ export function HoursAgenda({
     serviceHours,
     serviceHoursNote,
     agenda = [],
+    eyebrow = 'Operasional',
+    title = 'Jam pelayanan & agenda kegiatan',
+    subtitle = 'Rencanakan kunjungan Anda dan ikuti kegiatan resmi pengadilan.',
     className,
 }: HoursAgendaProps) {
     return (
@@ -31,9 +37,9 @@ export function HoursAgenda({
         >
             <SectionHeading
                 id="hours-agenda-heading"
-                title="Jam pelayanan & agenda kegiatan"
-                subtitle="Rencanakan kunjungan Anda dan ikuti kegiatan resmi pengadilan."
-                eyebrow="Operasional"
+                title={title}
+                subtitle={subtitle}
+                eyebrow={eyebrow}
             />
             <div className="grid grid-cols-1 gap-5 lg:grid-cols-[0.8fr_1.2fr]">
                 <Reveal>

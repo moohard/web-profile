@@ -11,6 +11,7 @@ import type { QuickAccessItem } from './quick-access-items';
 
 export interface QuickAccessProps {
     items?: QuickAccessItem[];
+    eyebrow?: string;
     title?: string;
     subtitle?: string;
     className?: string;
@@ -143,6 +144,7 @@ function SecondaryLink({ item }: { item: QuickAccessItem }) {
  */
 export function QuickAccess({
     items = [],
+    eyebrow = 'Layanan Publik',
     title = 'Mulai dari layanan yang paling sering dicari',
     subtitle = 'Empat kanal utama untuk pencari keadilan, ditambah tautan cepat ke layanan lainnya.',
     className,
@@ -198,7 +200,7 @@ export function QuickAccess({
                             id="quick-access-heading"
                             title={title}
                             subtitle={subtitle}
-                            eyebrow="Layanan Publik"
+                            eyebrow={eyebrow}
                             className="mb-8 md:mb-10"
                         />
                         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
