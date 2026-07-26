@@ -1,4 +1,5 @@
 import { ArrowUpRight, Trophy } from 'lucide-react';
+import { EmptyState } from '@/components/public/empty-state';
 import { Reveal } from '@/components/public/reveal';
 import { cn } from '@/lib/utils';
 
@@ -25,9 +26,12 @@ export function AwardsShowcase({
 }: AwardsShowcaseProps) {
     if (!awards || awards.length === 0) {
         return (
-            <p className="py-10 text-center text-sm text-white/60">
-                Belum ada data penghargaan.
-            </p>
+            <EmptyState
+                icon={Trophy}
+                tone="dark"
+                title="Belum ada data penghargaan"
+                description="Predikat dan penghargaan yang diterima akan tampil di sini."
+            />
         );
     }
 
@@ -44,7 +48,11 @@ export function AwardsShowcase({
                 const Wrapper = award.link ? 'a' : 'div';
 
                 return (
-                    <Reveal key={award.id} delay={Math.min(0.07 * index, 0.35)}>
+                    <Reveal
+                        key={award.id}
+                        delay={Math.min(0.07 * index, 0.35)}
+                        direction="scale"
+                    >
                         <Wrapper
                             {...(award.link
                                 ? {

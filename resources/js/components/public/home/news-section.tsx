@@ -201,11 +201,11 @@ export function NewsSection({
             ) : (
                 <div className="mt-12 grid gap-8 lg:grid-cols-[1.05fr_0.95fr] lg:gap-14">
                     {featured && (
-                        <Reveal>
+                        <Reveal direction="left">
                             <FeaturedPost post={featured} />
                         </Reveal>
                     )}
-                    <Reveal delay={0.1}>
+                    <Reveal delay={0.12} direction="right">
                         <div className="flex flex-col">
                             {rest.slice(0, 5).map((post, index) => (
                                 <PostRow

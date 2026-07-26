@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react';
 import { ArrowUpRight, ExternalLink } from 'lucide-react';
 import { BreadcrumbTrail } from '@/components/public/breadcrumb-trail';
+import { PageHeader } from '@/components/public/page-header';
 import { Reveal } from '@/components/public/reveal';
 import type { SeoProps } from '@/components/seo/meta-head';
 import PublicLayout from '@/layouts/public-layout';
@@ -96,15 +97,11 @@ export default function SitemapPage(props: SitemapProps) {
                     title="Peta Situs"
                     homeUrl={layoutProps.homeUrl}
                 />
-                <header className="max-w-3xl">
-                    <h1 className="font-display text-4xl leading-[1.05] font-semibold tracking-[-0.02em] text-balance sm:text-5xl">
-                        Peta Situs
-                    </h1>
-                    <p className="mt-3 text-sm text-muted-foreground">
-                        Semua halaman, layanan, dan kanal informasi Pengadilan
-                        Agama Penajam dalam satu daftar.
-                    </p>
-                </header>
+                <PageHeader
+                    title="Peta Situs"
+                    subtitle="Semua halaman, layanan, dan kanal informasi Pengadilan Agama Penajam dalam satu daftar."
+                    className="max-w-3xl"
+                />
 
                 <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
                     {menu.map((item, index) => (

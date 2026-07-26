@@ -1,4 +1,5 @@
-import { ArrowUpRight } from 'lucide-react';
+import { ArrowUpRight, PackageOpen } from 'lucide-react';
+import { EmptyState } from '@/components/public/empty-state';
 import { Reveal } from '@/components/public/reveal';
 import { DynamicIcon } from '@/lib/lucide-icon';
 import { cn } from '@/lib/utils';
@@ -21,9 +22,11 @@ export interface InnovationsProps {
 export function Innovations({ innovations = [], className }: InnovationsProps) {
     if (!innovations || innovations.length === 0) {
         return (
-            <p className="py-10 text-center text-sm text-muted-foreground">
-                Belum ada data inovasi.
-            </p>
+            <EmptyState
+                icon={PackageOpen}
+                title="Belum ada data inovasi"
+                description="Layanan digital dan aplikasi pendukung akan tampil di sini setelah ditambahkan."
+            />
         );
     }
 

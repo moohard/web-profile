@@ -95,6 +95,16 @@ Laravel 13 + Inertia 3 + React 19 + TypeScript + Tailwind v4 + Vite, spatie (set
 ## Catatan lingkungan (2026-06-26)
 - PHP tidak ikut ter-restore di pod fork; dipasang ulang: repo sury.org → `php8.4-cli` + ekstensi (mbstring, xml, curl, zip, sqlite3, pgsql, gd, intl, bcmath) dan composer di `/usr/local/bin/composer`.
 
+## Eksekusi perbaikan P1–P3 (2026-07-25, sesi lanjutan)
+Semua temuan dari review di bawah sudah dieksekusi di kode (tanpa halaman admin):
+- **P1**: `docs/design-system/component-reference.md` ditulis ulang total agar memakai token brand aktual (forest/gold/Newsreader/motif/rule-gold) + rujukan ke komponen `PageHeader`/`Section`/`EmptyState`/`Reveal` nyata, bukan markup slate generik lama.
+- **P1**: Komponen baru `resources/js/components/public/page-header.tsx` (eyebrow + rule-gold + H1 + subtitle, prop `size='default'|'compact'`) menggantikan 5 implementasi manual berbeda di `page-show.tsx`, `post-show.tsx`, `post-archive.tsx`, `search.tsx`, `sitemap.tsx`.
+- **P2**: `Section` (home) tone `white` diganti dari `bg-card` (putih polos, nyaris sama dengan `paper`) ke `bg-[var(--secondary)]` (putih ber-tint hijau) agar berbeda kasat mata dari `paper`; `HoursAgenda` tone diubah dari `white`→`paper` sehingga tidak ada 2 section homepage bertema identik yang bersebelahan (urutan sekarang: paper→forest→white→paper→forest→paper→white→paper→forest→white).
+- **P2**: `Reveal` (`reveal.tsx`) dapat prop `direction: 'up'|'left'|'right'|'scale'` (default tetap `up`, backward-compatible). Diterapkan variasi: `NewsSection` (sorotan dari kiri, daftar dari kanan), `QuickAccess` (kartu utama dari kiri), `LiveInfoCards` & `AwardsShowcase` (scale-in).
+- **P3**: Komponen baru `resources/js/components/public/empty-state.tsx` (ikon + judul + deskripsi, `tone='light'|'dark'`) menggantikan teks fallback polos di `Innovations`, `IntegrityZones`, `AwardsShowcase` (dark tone karena section forest).
+- **P3**: `breadcrumb-trail.tsx` — `trailFromMenu` direstruktur agar induk (parent) selalu punya `url` absolut saat berbeda dari halaman saat ini (dulu bisa `undefined` bila parent match tidak diperiksa lebih dulu); prop `parent` eksplisit (dipakai `post-show.tsx`) kini selalu diprioritaskan atas pencocokan menu otomatis, menjamin breadcrumb "Beranda → Berita → judul" tampil konsisten pada detail berita (sebelumnya bisa hilang). Duplikasi label spesifik di `/posbakum` adalah isu data menu (bukan kode) — di luar scope karena admin dikecualikan.
+- Verifikasi: `yarn install` + `npx tsc --noEmit` (nol error baru — semua error yang tersisa adalah modul `@/routes/*` hasil generate Laravel Wayfinder yang memang belum ada karena PHP/Composer tidak terpasang di pod ini) + `npx eslint` pada seluruh file yang diubah (bersih, nol warning/error). Tidak ada validasi visual langsung (browser) karena runtime PHP tidak tersedia di pod.
+
 ## Review UI/UX (2026-07-25) — report only, no code changes
 Laporan lengkap: `docs/plans/2026-07-25-ui-ux-review.md`. Scope: seluruh halaman publik (bukan admin).
 Kesimpulan: baseline "kaku" lama sudah banyak diperbaiki (hero berlapis, editorial news, bento quick-access, mega-menu, animasi Reveal, data-testid lengkap). Temuan baru yang berisiko menghadirkan kekakuan versi lain:

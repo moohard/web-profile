@@ -28,24 +28,17 @@ function trailFromMenu(
     currentPath: string,
 ): Crumb[] | null {
     for (const parent of menu) {
+        if (internalPath(parent.url) === currentPath) {
+            return [{ label: parent.label }];
+        }
+
         for (const child of parent.children ?? []) {
             if (internalPath(child.url) === currentPath) {
-                const parentUrl =
-                    internalPath(parent.url) === currentPath
-                        ? undefined
-                        : parent.url;
-
                 return [
-                    { label: parent.label, url: parentUrl },
+                    { label: parent.label, url: parent.url },
                     { label: child.label },
                 ];
             }
-        }
-    }
-
-    for (const parent of menu) {
-        if (internalPath(parent.url) === currentPath) {
-            return [{ label: parent.label }];
         }
     }
 
@@ -69,12 +62,12 @@ export function BreadcrumbTrail({
         return null;
     }
 
-    // Bila path cocok dengan menu, label menu dipakai apa adanya (tanpa
-    // menambah judul lagi agar tidak muncul remah ganda).
-    const trail = trailFromMenu(menu, currentPath) ?? [
-        ...(parent ? [parent] : []),
-        { label: title },
-    ];
+    // `parent` eksplisit (mis. detail berita) selalu diprioritaskan agar
+    // induknya konsisten tampil, baru fallback ke pencocokan struktur menu
+    // (untuk halaman statis) — sebelumnya urutan ini terbalik.
+    const trail = parent
+        ? [parent, { label: title }]
+        : trailFromMenu(menu, currentPath) ?? [{ label: title }];
 
     const jsonLd = {
         '@context': 'https://schema.org',

@@ -167,7 +167,10 @@ export function QuickAccess({
             <div className="mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-10">
                 <div className="grid gap-4 lg:grid-cols-3 lg:gap-5">
                     {first && (
-                        <Reveal className="lg:col-span-1 lg:row-span-2">
+                        <Reveal
+                            direction="left"
+                            className="lg:col-span-1 lg:row-span-2"
+                        >
                             <PrimaryCard item={first} featured />
                         </Reveal>
                     )}

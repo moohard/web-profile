@@ -24,7 +24,7 @@ export function HoursAgenda({
 }: HoursAgendaProps) {
     return (
         <Section
-            tone="white"
+            tone="paper"
             space="md"
             labelledBy="hours-agenda-heading"
             className={className}

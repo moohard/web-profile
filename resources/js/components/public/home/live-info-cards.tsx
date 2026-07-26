@@ -39,7 +39,11 @@ export function LiveInfoCards({ items = [], className }: LiveInfoCardsProps) {
             />
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-5">
                 {items.map((item, index) => (
-                    <Reveal key={item.title} delay={0.08 * index}>
+                    <Reveal
+                        key={item.title}
+                        delay={0.08 * index}
+                        direction="scale"
+                    >
                         <a
                             href={item.url}
                             target="_blank"

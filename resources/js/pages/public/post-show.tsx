@@ -1,5 +1,6 @@
 import { BreadcrumbTrail } from '@/components/public/breadcrumb-trail';
 import { PageActions } from '@/components/public/page-actions';
+import { PageHeader } from '@/components/public/page-header';
 import PublicLayout from '@/layouts/public-layout';
 import type { PublicLayoutSharedProps } from '@/layouts/public-layout';
 
@@ -67,22 +68,20 @@ export default function PostShow(props: PostShowProps) {
                     }}
                     homeUrl={layoutProps.homeUrl}
                 />
-                <header>
-                    <p className="flex flex-wrap items-center gap-3 text-[0.7rem] font-bold tracking-[0.22em] text-[color-mix(in_oklab,var(--accent-gold)_78%,var(--foreground))] uppercase">
-                        <span
-                            aria-hidden
-                            className="rule-gold h-px w-8 shrink-0 rounded-full"
-                        />
-                        {contentType.name}
-                        {post.category && (
-                            <span className="text-muted-foreground normal-case">
-                                · {post.category.name}
-                            </span>
-                        )}
-                    </p>
-                    <h1 className="mt-5 font-display text-3xl leading-[1.08] font-semibold tracking-[-0.02em] text-balance sm:text-5xl">
-                        {post.title}
-                    </h1>
+                <PageHeader
+                    eyebrow={
+                        <>
+                            {contentType.name}
+                            {post.category && (
+                                <span className="text-muted-foreground normal-case">
+                                    · {post.category.name}
+                                </span>
+                            )}
+                        </>
+                    }
+                    title={post.title}
+                    size="compact"
+                >
                     {formatDate(post.published_at) && (
                         <time
                             dateTime={post.published_at ?? ''}
@@ -91,7 +90,7 @@ export default function PostShow(props: PostShowProps) {
                             Dipublikasikan {formatDate(post.published_at)}
                         </time>
                     )}
-                </header>
+                </PageHeader>
 
                 <PageActions title={post.title} className="mt-6" />
 

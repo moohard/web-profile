@@ -1,6 +1,7 @@
 import { BreadcrumbTrail } from '@/components/public/breadcrumb-trail';
 import ContactForm from '@/components/public/contact-form';
 import { PageActions } from '@/components/public/page-actions';
+import { PageHeader } from '@/components/public/page-header';
 import { TableOfContents } from '@/components/public/table-of-contents';
 import { TestimonialForm } from '@/components/public/testimonial-form';
 import { Testimonials } from '@/components/public/testimonials';
@@ -72,15 +73,11 @@ export default function PageShow(props: PageShowProps) {
                 {heroProvidesHeading ? (
                     <p className="sr-only">{page.title}</p>
                 ) : (
-                    <header className="mb-10">
-                        <span
-                            aria-hidden
-                            className="rule-gold block h-px w-12 rounded-full"
-                        />
-                        <h1 className="mt-5 font-display text-3xl leading-[1.1] font-semibold tracking-[-0.02em] text-balance sm:text-5xl">
-                            {page.title}
-                        </h1>
-                    </header>
+                    <PageHeader
+                        title={page.title}
+                        size="compact"
+                        className="mb-10"
+                    />
                 )}
 
                 {withToc && (

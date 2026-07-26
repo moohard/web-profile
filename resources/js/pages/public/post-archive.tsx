@@ -2,6 +2,7 @@ import { Link } from '@inertiajs/react';
 import { ArrowUpRight, Calendar } from 'lucide-react';
 import { useState } from 'react';
 import { BreadcrumbTrail } from '@/components/public/breadcrumb-trail';
+import { PageHeader } from '@/components/public/page-header';
 import { Reveal } from '@/components/public/reveal';
 import type { SeoProps } from '@/components/seo/meta-head';
 import PublicLayout from '@/layouts/public-layout';
@@ -83,21 +84,12 @@ export default function PostArchive(props: PostArchiveProps) {
                     title={contentType.name}
                     homeUrl={layoutProps.homeUrl}
                 />
-                <header className="max-w-3xl">
-                    <p className="flex items-center gap-3 text-[0.7rem] font-bold tracking-[0.22em] text-[color-mix(in_oklab,var(--accent-gold)_78%,var(--foreground))] uppercase">
-                        <span
-                            aria-hidden
-                            className="rule-gold h-px w-8 shrink-0 rounded-full"
-                        />
-                        Arsip konten
-                    </p>
-                    <h1 className="mt-4 font-display text-4xl leading-[1.05] font-semibold tracking-[-0.02em] text-balance sm:text-5xl">
-                        {contentType.name}
-                    </h1>
-                    <p className="mt-3 text-sm text-muted-foreground">
-                        Halaman {posts.current_page} dari {posts.last_page}
-                    </p>
-                </header>
+                <PageHeader
+                    eyebrow="Arsip konten"
+                    title={contentType.name}
+                    subtitle={`Halaman ${posts.current_page} dari ${posts.last_page}`}
+                    className="max-w-3xl"
+                />
 
                 {loading && (
                     <p className="rounded-2xl border border-[var(--hairline)] bg-card px-4 py-3 text-sm text-muted-foreground">

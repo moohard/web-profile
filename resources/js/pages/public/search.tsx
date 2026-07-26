@@ -2,6 +2,7 @@ import { Link, router } from '@inertiajs/react';
 import { ArrowUpRight, SearchX } from 'lucide-react';
 import { useState } from 'react';
 import { BreadcrumbTrail } from '@/components/public/breadcrumb-trail';
+import { PageHeader } from '@/components/public/page-header';
 import { Reveal } from '@/components/public/reveal';
 import type { SeoProps } from '@/components/seo/meta-head';
 import { Button } from '@/components/ui/button';
@@ -44,23 +45,16 @@ export default function SearchPage(props: SearchPageProps) {
                     title="Pencarian"
                     homeUrl={layoutProps.homeUrl}
                 />
-                <header className="max-w-3xl">
-                    <p className="flex items-center gap-3 text-[0.7rem] font-bold tracking-[0.22em] text-[color-mix(in_oklab,var(--accent-gold)_78%,var(--foreground))] uppercase">
-                        <span
-                            aria-hidden
-                            className="rule-gold h-px w-8 shrink-0 rounded-full"
-                        />
-                        Pencarian
-                    </p>
-                    <h1 className="mt-4 font-display text-4xl leading-[1.05] font-semibold tracking-[-0.02em] text-balance sm:text-5xl">
-                        {query ? `Hasil untuk “${query}”` : 'Cari informasi'}
-                    </h1>
-                    <p className="mt-3 text-sm text-muted-foreground">
-                        {query
+                <PageHeader
+                    eyebrow="Pencarian"
+                    title={query ? `Hasil untuk “${query}”` : 'Cari informasi'}
+                    subtitle={
+                        query
                             ? `${results.length} hasil ditemukan pada berita, pengumuman, dan halaman layanan.`
-                            : 'Ketik kata kunci untuk menelusuri berita, pengumuman, dan halaman layanan.'}
-                    </p>
-
+                            : 'Ketik kata kunci untuk menelusuri berita, pengumuman, dan halaman layanan.'
+                    }
+                    className="max-w-3xl"
+                >
                     <form
                         onSubmit={submit}
                         className="mt-6 flex flex-wrap gap-2"
@@ -82,7 +76,7 @@ export default function SearchPage(props: SearchPageProps) {
                             Cari
                         </Button>
                     </form>
-                </header>
+                </PageHeader>
 
                 {query && results.length === 0 ? (
                     <div className="rounded-2xl border border-dashed border-[var(--hairline)] px-6 py-16 text-center">
