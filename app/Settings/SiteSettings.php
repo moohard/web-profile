@@ -78,6 +78,11 @@ class SiteSettings extends Settings
     /** JSON string: list of {key, eyebrow, title, subtitle} judul section beranda */
     public string $homepage_section_texts_json = '[]';
 
+    /** Retensi data pribadi dalam bulan; 0 = simpan selamanya. */
+    public int $retention_contact_months = 0;
+
+    public int $retention_rating_months = 0;
+
     public static function group(): string
     {
         return 'site';

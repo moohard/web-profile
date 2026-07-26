@@ -60,6 +60,8 @@ class SettingsController extends Controller
                 'ecourt_url' => $site->ecourt_url,
                 'marquee_items' => self::decodeStringList($site->marquee_items_json),
                 'homepage_section_texts' => self::decodeSectionTexts($site->homepage_section_texts_json),
+                'retention_contact_months' => $site->retention_contact_months,
+                'retention_rating_months' => $site->retention_rating_months,
             ],
             'seo' => [
                 'default_meta_title' => $seo->default_meta_title,
@@ -123,6 +125,8 @@ class SettingsController extends Controller
         $site->ecourt_url = $data['ecourt_url'] ?? null;
         $site->marquee_items_json = self::encodeStringList($data['marquee_items'] ?? []);
         $site->homepage_section_texts_json = self::encodeSectionTexts($data['homepage_section_texts'] ?? []);
+        $site->retention_contact_months = (int) $data['retention_contact_months'];
+        $site->retention_rating_months = (int) $data['retention_rating_months'];
         $site->save();
 
         $seo->default_meta_title = $data['default_meta_title'] ?? null;

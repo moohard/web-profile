@@ -6,6 +6,7 @@ import {
     Mail,
     MessageSquareQuote,
     Star,
+    Users,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -38,6 +39,17 @@ type NewContactMessage = {
     name: string;
     subject: string | null;
     created_at: string;
+};
+
+type VisitBucket = { views: number; visitors: number };
+
+type VisitStats = {
+    today: VisitBucket;
+    last7: VisitBucket;
+    last30: VisitBucket;
+    totalViews: number;
+    totalVisitors: number;
+    monthly: { month: string; views: number; visitors: number }[];
 };
 
 type StatCard = {
@@ -102,10 +114,12 @@ export default function AdminDashboard({
     stats,
     draftPosts,
     newContactMessages,
+    visits,
 }: {
     stats: DashboardStats;
     draftPosts: DraftPost[];
     newContactMessages: NewContactMessage[];
+    visits: VisitStats;
 }) {
     const statCards = buildStatCards(stats);
 
@@ -144,6 +158,8 @@ export default function AdminDashboard({
                         </Link>
                     ))}
                 </div>
+
+                <VisitStatsSection visits={visits} />
 
                 <div className="grid gap-4 md:grid-cols-2">
                     <Card>
@@ -202,3 +218,102 @@ AdminDashboard.layout = {
         },
     ],
 };
+
+function formatMonth(month: string): string {
+    const date = new Date(`${month}-01T00:00:00`);
+
+    return Number.isNaN(date.getTime())
+        ? month
+        : date.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
+}
+
+function VisitStatsSection({ visits }: { visits: VisitStats }) {
+    const buckets = [
+        { label: 'Hari ini', ...visits.today },
+        { label: '7 hari terakhir', ...visits.last7 },
+        { label: '30 hari terakhir', ...visits.last30 },
+        {
+            label: 'Sejak pencatatan',
+            visitors: visits.totalVisitors,
+            views: visits.totalViews,
+        },
+    ];
+
+    return (
+        <Card data-testid="visit-stats">
+            <CardHeader className="flex-row items-center justify-between gap-2">
+                <div>
+                    <CardTitle>Statistik Kunjungan</CardTitle>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                        Penghitungan first-party ramah privasi (tanpa cookie,
+                        alamat IP tidak disimpan) — bahan laporan keterbukaan
+                        informasi.
+                    </p>
+                </div>
+                <Users
+                    className="size-4 shrink-0 text-muted-foreground"
+                    aria-hidden="true"
+                />
+            </CardHeader>
+            <CardContent className="space-y-6">
+                <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+                    {buckets.map((bucket) => (
+                        <div
+                            key={bucket.label}
+                            className="rounded-lg border p-3"
+                        >
+                            <p className="text-xs text-muted-foreground">
+                                {bucket.label}
+                            </p>
+                            <p className="mt-1 text-2xl font-bold">
+                                {bucket.visitors.toLocaleString('id-ID')}
+                            </p>
+                            <p className="text-xs text-muted-foreground">
+                                pengunjung ·{' '}
+                                {bucket.views.toLocaleString('id-ID')} tayangan
+                            </p>
+                        </div>
+                    ))}
+                </div>
+
+                {visits.monthly.length === 0 ? (
+                    <p className="text-sm text-muted-foreground">
+                        Belum ada data kunjungan tercatat.
+                    </p>
+                ) : (
+                    <table
+                        className="w-full text-sm"
+                        data-testid="visit-monthly-table"
+                    >
+                        <thead>
+                            <tr className="border-b text-left text-xs text-muted-foreground">
+                                <th className="py-2 font-medium">Bulan</th>
+                                <th className="py-2 text-right font-medium">
+                                    Pengunjung
+                                </th>
+                                <th className="py-2 text-right font-medium">
+                                    Tayangan
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {visits.monthly.map((row) => (
+                                <tr key={row.month} className="border-b last:border-0">
+                                    <td className="py-2">
+                                        {formatMonth(row.month)}
+                                    </td>
+                                    <td className="py-2 text-right tabular-nums">
+                                        {row.visitors.toLocaleString('id-ID')}
+                                    </td>
+                                    <td className="py-2 text-right tabular-nums">
+                                        {row.views.toLocaleString('id-ID')}
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                )}
+            </CardContent>
+        </Card>
+    );
+}

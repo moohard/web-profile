@@ -52,6 +52,51 @@ class DashboardController extends Controller
             ->limit(5)
             ->get(['id', 'name', 'subject', 'created_at']);
 
-        return Inertia::render('admin/dashboard', compact('stats', 'draftPosts', 'newContactMessages'));
+        $visits = $this->visitStats();
+
+        return Inertia::render('admin/dashboard', compact('stats', 'draftPosts', 'newContactMessages', 'visits'));
+    }
+
+    /**
+     * Statistik kunjungan situs (bahan laporan keterbukaan informasi).
+     *
+     * @return array<string, mixed>
+     */
+    private function visitStats(): array
+    {
+        $today = now()->toDateString();
+        $rows = DB::table('visit_daily_stats')
+            ->where('date', '>=', now()->subMonths(11)->startOfMonth()->toDateString())
+            ->orderBy('date')
+            ->get(['date', 'views', 'visitors']);
+
+        $sumSince = function (string $from) use ($rows): array {
+            $filtered = $rows->filter(fn (object $row): bool => (string) $row->date >= $from);
+
+            return [
+                'views' => (int) $filtered->sum('views'),
+                'visitors' => (int) $filtered->sum('visitors'),
+            ];
+        };
+
+        $monthly = $rows
+            ->groupBy(fn (object $row): string => substr((string) $row->date, 0, 7))
+            ->map(fn ($group, string $month): array => [
+                'month' => $month,
+                'views' => (int) $group->sum('views'),
+                'visitors' => (int) $group->sum('visitors'),
+            ])
+            ->sortKeysDesc()
+            ->values()
+            ->all();
+
+        return [
+            'today' => $sumSince($today),
+            'last7' => $sumSince(now()->subDays(6)->toDateString()),
+            'last30' => $sumSince(now()->subDays(29)->toDateString()),
+            'totalViews' => (int) DB::table('visit_daily_stats')->sum('views'),
+            'totalVisitors' => (int) DB::table('visit_daily_stats')->sum('visitors'),
+            'monthly' => $monthly,
+        ];
     }
 }

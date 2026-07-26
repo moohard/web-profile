@@ -88,6 +88,8 @@ class SiteSettingsRequest extends FormRequest
             'stats_perkara_putus' => ['required', 'integer', 'min:0'],
             'stats_sidang_hari_ini' => ['required', 'integer', 'min:0'],
             'stats_kunjungan' => ['required', 'integer', 'min:0'],
+            'retention_contact_months' => ['required', 'integer', 'min:0', 'max:120'],
+            'retention_rating_months' => ['required', 'integer', 'min:0', 'max:120'],
             'announcement_ticker' => ['nullable', 'string', 'max:1000'],
             'service_hours' => ['nullable', 'array', 'max:14'],
             'service_hours.*.label' => ['required_with:service_hours', 'string', 'max:80'],
