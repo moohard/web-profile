@@ -42,5 +42,4 @@ class AwardRequest extends FormRequest
             }
         };
     }
-
 }

@@ -24,5 +24,4 @@ class InnovationRequest extends FormRequest
             'sort_order' => ['required', 'integer', 'min:0'],
         ];
     }
-
 }

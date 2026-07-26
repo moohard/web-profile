@@ -3,10 +3,19 @@
 declare(strict_types=1);
 
 use App\Rules\SafeUrl;
-use Illuminate\Support\Facades\Validator;
+
+function safeUrlPasses(string $url, SafeUrl $rule): bool
+{
+    $failed = false;
+    $rule->validate('url', $url, function () use (&$failed): void {
+        $failed = true;
+    });
+
+    return ! $failed;
+}
 
 it('menerima path relatif dan URL web biasa', function (string $url) {
-    expect(Validator::make(['url' => $url], ['url' => [new SafeUrl]])->passes())->toBeTrue();
+    expect(safeUrlPasses($url, new SafeUrl))->toBeTrue();
 })->with([
     '/layanan/informasi',
     'https://example.com/path?q=1',
@@ -14,19 +23,19 @@ it('menerima path relatif dan URL web biasa', function (string $url) {
 ]);
 
 it('menolak skema dan bentuk URL berbahaya', function (string $url) {
-    expect(Validator::make(['url' => $url], ['url' => [new SafeUrl]])->fails())->toBeTrue();
+    expect(safeUrlPasses($url, new SafeUrl))->toBeFalse();
 })->with([
     'javascript:alert(1)',
     'data:text/html;base64,PHNjcmlwdD4=',
     '//evil.example/path',
-    "/\\evil.example/path",
-    "https://example.com\r\nX-Test: injected",
+    '/\\evil.example/path',
+    'https://example.com'."\r\n".'X-Test: injected',
 ]);
 
 it('menolak endpoint AI lokal atau non HTTPS', function (string $url) {
     $rule = new SafeUrl(allowRelative: false, publicHostOnly: true);
 
-    expect(Validator::make(['url' => $url], ['url' => [$rule]])->fails())->toBeTrue();
+    expect(safeUrlPasses($url, $rule))->toBeFalse();
 })->with([
     'http://example.com/v1',
     'https://127.0.0.1/v1',

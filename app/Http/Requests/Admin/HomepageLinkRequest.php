@@ -53,5 +53,4 @@ class HomepageLinkRequest extends FormRequest
             'sort_order' => 'urutan',
         ];
     }
-
 }

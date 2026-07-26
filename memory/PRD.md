@@ -227,6 +227,21 @@ Test baru: 13 Pest test (MenuCrudTest ×4, CategoryCrudTest ×2, TagCrudTest ×2
 **Catatan infra**: URL preview publik sempat menampilkan halaman fallback platform "Preview Unavailable" pada beberapa percobaan screenshot tool (browser automation) — namun `curl` langsung ke domain yang sama selalu mengembalikan 200 OK dengan HTML CMS yang benar. Ini murni gejala platform/gateway (bukan bug aplikasi); workaround: retry atau akses via `localhost:3000` bila reviewer/testing agent mengalami ini lagi.
 Environment pod di-rebuild total (fork baru): php8.4-cli + composer + node_modules + migrate (data lama sudah ada, tidak di-reseed) + `npm run build && npm run build:ssr` + `php artisan serve --host 0.0.0.0 --port 3000` + `node bootstrap/ssr/ssr.js` (SSR port 13714, keduanya berjalan manual di background, bukan lewat supervisor karena app ini Laravel bukan struktur FastAPI/React standar).
 
+## Security Audit Menyeluruh (2026-07-26)
+
+**Problem statement asli:** "lakukan security audit pada project". Scope yang dikonfirmasi: seluruh frontend, backend, dependency, konfigurasi, dan secrets; tes non-destruktif; langsung perbaiki temuan yang aman.
+
+**Keputusan arsitektur:** pertahankan Laravel + React/Inertia dan auth/policy yang ada; pusatkan validasi tautan pada `App\Rules\SafeUrl`; batasi endpoint AI ke HTTPS + host publik; trusted proxy wajib eksplisit dan trusted host mengikuti `APP_URL`; gunakan SpamGuard bersama pada FAQ; sinkronkan lockfile Composer yang sebelumnya kehilangan dependency wajib.
+
+**Selesai diimplementasikan:** hardening URL CMS dan SSRF AI, batas payload AI, COOP/CORP + HSTS, anti-spam FAQ frontend/backend, trusted host/proxy, test APP_KEY khusus testing, sinkronisasi `composer.lock`, laporan `/app/SECURITY_AUDIT.md`, serta unit test URL aman. Build frontend lulus; npm production dan Composer audit 0 advisory; test URL/header/upload/rate-limit/auth/admin guard lulus.
+
+**Backlog audit:**
+- P0: pastikan production menetapkan `APP_URL`, `TRUSTED_PROXIES`, `SESSION_SECURE_COOKIE=true`, dan `BACKUP_ARCHIVE_PASSWORD`.
+- P1: tambahkan network egress control untuk SSRF berlapis; antivirus/CDR dokumen Office; queue terisolasi untuk backup besar.
+- P2: update tooling saat dependency tree menyediakan `brace-expansion` fixed; hilangkan warning test pembacaan `.env`; lanjutkan code-splitting bundle vendor.
+
+**Next tasks:** validasi environment production terhadap checklist audit; masukkan Composer/npm audit dan test keamanan ke CI; review role admin dan 2FA per kuartal.
+
 ## Backlog
 - ✅ SELESAI (2026-07-27, sesi ini): Validasi inline menu item hanya satu bahasa terisi (item #229 lama) — lihat "Perbaikan 7 UX Friction" di atas.
 - ✅ SELESAI (2026-07-27): fix `start.sh` SSR_BUNDLE `ssr.mjs` → `ssr.js` (P1 dari analisa PRD; nixpacks sudah menjalankan `npm run build:ssr` sehingga bundle tersedia — SSR kini aktif kembali di produksi pada deploy berikutnya).
