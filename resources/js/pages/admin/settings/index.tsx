@@ -6,12 +6,14 @@ import {
     SECTION_TEXT_ORDER,
 } from '@/components/admin/settings/constants';
 import { Field } from '@/components/admin/settings/field';
+import { GeneralCard } from '@/components/admin/settings/general-card';
 import {
     emptyServiceHour,
     mediaPathFromUrl,
     nonNegativeInteger,
     nonNegativeNumber,
 } from '@/components/admin/settings/helpers';
+import { SeoCard } from '@/components/admin/settings/seo-card';
 import type {
     FooterText,
     SeoSettings,
@@ -118,145 +120,9 @@ export default function SiteSettingsIndex({
                 </div>
 
                 <form onSubmit={submit} className="space-y-6">
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>Umum</CardTitle>
-                        </CardHeader>
-                        <CardContent className="grid gap-4 md:grid-cols-2">
-                            <Field
-                                label="Nama situs"
-                                id="site_name"
-                                error={form.errors.site_name}
-                            >
-                                <Input
-                                    id="site_name"
-                                    value={form.data.site_name}
-                                    onChange={(event) =>
-                                        form.setData(
-                                            'site_name',
-                                            event.target.value,
-                                        )
-                                    }
-                                />
-                            </Field>
-                            <Field
-                                label="Path logo"
-                                id="logo_path"
-                                error={form.errors.logo_path}
-                            >
-                                <Input
-                                    id="logo_path"
-                                    value={form.data.logo_path ?? ''}
-                                    onChange={(event) =>
-                                        form.setData(
-                                            'logo_path',
-                                            event.target.value || null,
-                                        )
-                                    }
-                                />
-                            </Field>
-                            <Field
-                                label="Path favicon"
-                                id="favicon_path"
-                                error={form.errors.favicon_path}
-                            >
-                                <Input
-                                    id="favicon_path"
-                                    value={form.data.favicon_path ?? ''}
-                                    onChange={(event) =>
-                                        form.setData(
-                                            'favicon_path',
-                                            event.target.value || null,
-                                        )
-                                    }
-                                />
-                            </Field>
-                        </CardContent>
-                    </Card>
+                    <GeneralCard form={form} />
 
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>SEO</CardTitle>
-                        </CardHeader>
-                        <CardContent className="space-y-4">
-                            <Field
-                                label="Judul meta default"
-                                id="default_meta_title"
-                                error={form.errors.default_meta_title}
-                            >
-                                <Input
-                                    id="default_meta_title"
-                                    value={form.data.default_meta_title ?? ''}
-                                    onChange={(event) =>
-                                        form.setData(
-                                            'default_meta_title',
-                                            event.target.value || null,
-                                        )
-                                    }
-                                />
-                            </Field>
-                            <Field
-                                label="Deskripsi meta default"
-                                id="default_meta_description"
-                                error={form.errors.default_meta_description}
-                            >
-                                <textarea
-                                    id="default_meta_description"
-                                    rows={3}
-                                    className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-                                    value={
-                                        form.data.default_meta_description ?? ''
-                                    }
-                                    onChange={(event) =>
-                                        form.setData(
-                                            'default_meta_description',
-                                            event.target.value || null,
-                                        )
-                                    }
-                                />
-                            </Field>
-                            <Field
-                                label="Path gambar Open Graph"
-                                id="og_default_image_path"
-                                error={form.errors.og_default_image_path}
-                            >
-                                <Input
-                                    id="og_default_image_path"
-                                    value={
-                                        form.data.og_default_image_path ?? ''
-                                    }
-                                    onChange={(event) =>
-                                        form.setData(
-                                            'og_default_image_path',
-                                            event.target.value || null,
-                                        )
-                                    }
-                                />
-                            </Field>
-                            <Field
-                                label="Tipe Open Graph"
-                                id="default_og_type"
-                                error={form.errors.default_og_type}
-                            >
-                                <select
-                                    id="default_og_type"
-                                    className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm"
-                                    value={form.data.default_og_type}
-                                    onChange={(event) =>
-                                        form.setData(
-                                            'default_og_type',
-                                            event.target
-                                                .value as SeoSettings['default_og_type'],
-                                        )
-                                    }
-                                >
-                                    <option value="website">Website</option>
-                                    <option value="article">Article</option>
-                                    <option value="profile">Profile</option>
-                                </select>
-                            </Field>
-                        </CardContent>
-                    </Card>
+                    <SeoCard form={form} />
 
                     <Card>
                         <CardHeader>
