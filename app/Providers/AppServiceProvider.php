@@ -134,5 +134,9 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('rating-submit', function (Request $request) {
             return Limit::perMinute(3)->by($request->ip());
         });
+
+        RateLimiter::for('faq-chat', function (Request $request) {
+            return Limit::perMinute(10)->by($request->ip());
+        });
     }
 }

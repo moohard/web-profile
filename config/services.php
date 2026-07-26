@@ -58,4 +58,10 @@ return [
         'secret' => env('TURNSTILE_SECRET_KEY'),
     ],
 
+    'emergent' => [
+        'key' => env('EMERGENT_LLM_KEY'),
+        'base_url' => env('EMERGENT_LLM_BASE_URL'),
+        'chat_model' => env('EMERGENT_LLM_CHAT_MODEL'),
+    ],
+
 ];

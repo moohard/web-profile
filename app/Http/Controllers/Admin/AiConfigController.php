@@ -23,6 +23,7 @@ class AiConfigController extends Controller
         'Translation' => 'Terjemahan',
         'ContentRefinement' => 'Koreksi Konten',
         'MarkupConform' => 'Penyesuaian Markup',
+        'FaqAnswer' => 'Chatbot FAQ',
     ];
 
     /**

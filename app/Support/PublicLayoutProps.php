@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Support;
 
+use App\Enums\AiTask;
 use App\Enums\LinkType;
 use App\Enums\MenuLocation;
 use App\Enums\PlacementScope;
 use App\Enums\WidgetType;
+use App\Models\AiConfig;
 use App\Models\ContentType;
 use App\Models\HomepageLink;
 use App\Models\Language;
@@ -108,6 +110,7 @@ class PublicLayoutProps
             ...$cached,
             'localeLinks' => $localeLinks,
             'turnstileSiteKey' => config('services.turnstile.site_key'),
+            'faqChatEnabled' => AiConfig::resolve(AiTask::FaqAnswer) !== null,
             'galleryUrl' => LocaleUrl::for(app()->getLocale(), '/galeri'),
         ];
     }

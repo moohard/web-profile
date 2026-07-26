@@ -42,6 +42,26 @@ class AiConfigSeeder extends Seeder
             (string) config('services.meganova.chat_model', ''),
             $this->componentReferenceSystemPrompt(),
         );
+
+        $this->bootstrapTask(
+            AiTask::FaqAnswer,
+            (string) config('services.emergent.key', ''),
+            (string) config('services.emergent.base_url', ''),
+            (string) config('services.emergent.chat_model', ''),
+            $this->faqAnswerSystemPrompt(),
+        );
+    }
+
+    private function faqAnswerSystemPrompt(): string
+    {
+        return 'Kamu adalah asisten virtual resmi situs Pengadilan Agama Penajam. '.
+            'Tugasmu menjawab pertanyaan pengunjung tentang layanan, prosedur, biaya, jadwal, dan kontak pengadilan '.
+            'HANYA berdasarkan konteks konten situs yang diberikan pada setiap pertanyaan. '.
+            'Jawab dalam bahasa Indonesia yang santun, jelas, dan ringkas. '.
+            'Jika informasi tidak ada dalam konteks, katakan jujur bahwa informasinya belum tersedia dan arahkan pengunjung '.
+            'menghubungi petugas melalui halaman kontak atau telepon resmi. '.
+            'JANGAN memberikan nasihat hukum untuk kasus spesifik; sarankan berkonsultasi dengan Posbakum atau advokat. '.
+            'JANGAN mengarang prosedur, nominal biaya, atau tanggal.';
     }
 
     private function bootstrapTask(AiTask $task, string $key, string $baseUrl, string $model, ?string $systemPrompt = null): void

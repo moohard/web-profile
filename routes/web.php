@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Public\ContactController;
+use App\Http\Controllers\Public\FaqChatController;
 use App\Http\Controllers\Public\FeedController;
 use App\Http\Controllers\Public\GalleryController;
 use App\Http\Controllers\Public\HomeController;
@@ -99,6 +100,9 @@ Route::post('/testimoni', [TestimonialController::class, 'store'])
 Route::post('/rating', [RatingController::class, 'store'])
     ->middleware('throttle:rating-submit')
     ->name('rating.store');
+Route::post('/faq-chat', [FaqChatController::class, 'store'])
+    ->middleware('throttle:faq-chat')
+    ->name('faq-chat.store');
 Route::get('/pencarian', [SearchController::class, 'index'])->name('search');
 Route::get('/peta-situs', [SitemapPageController::class, 'index'])->name('sitemap-page');
 // ── Catch-all publik: maksimal 2 segment konten + 1 prefix locale ──

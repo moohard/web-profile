@@ -30,7 +30,7 @@ it('GET /admin/settings/ai menampilkan kartu per task tanpa membocorkan api_key'
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('admin/settings/ai/index')
-            ->has('configs', 3)
+            ->has('configs', 4)
             ->where('configs.0.task', 'Translation')
             ->where('configs.0.has_key', true)
             ->where('configs.0.model', 'seed-translation-250915')

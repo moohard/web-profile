@@ -33,8 +33,8 @@ it('semua enum adalah backed string', function () {
     }
 });
 
-it('AiTask memiliki tiga task', function () {
-    expect(AiTask::cases())->toHaveCount(3)
+it('AiTask memiliki empat task', function () {
+    expect(AiTask::cases())->toHaveCount(4)
         ->and(array_map(fn ($e) => $e->value, AiTask::cases()))
-        ->toBe(['Translation', 'ContentRefinement', 'MarkupConform']);
+        ->toBe(['Translation', 'ContentRefinement', 'MarkupConform', 'FaqAnswer']);
 });
