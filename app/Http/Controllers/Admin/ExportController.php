@@ -10,6 +10,7 @@ use App\Models\FaqChatMessage;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ExportController extends Controller
@@ -53,6 +54,41 @@ class ExportController extends Controller
                 $row->message,
                 $row->status->value,
             ]),
+        );
+    }
+
+    /**
+     * Statistik kunjungan bulanan (bahan laporan keterbukaan informasi).
+     */
+    public function visits(): StreamedResponse
+    {
+        $rows = DB::table('visit_daily_stats')
+            ->orderBy('date')
+            ->get(['date', 'views', 'visitors']);
+
+        $monthly = $rows
+            ->groupBy(fn (object $row): string => substr((string) $row->date, 0, 7))
+            ->map(fn ($group, string $month): array => [
+                $month,
+                Carbon::createFromFormat('Y-m', $month)->locale('id')->translatedFormat('F Y'),
+                (string) (int) $group->sum('visitors'),
+                (string) (int) $group->sum('views'),
+            ])
+            ->sortKeys()
+            ->values()
+            ->all();
+
+        $monthly[] = [
+            'TOTAL',
+            'Sejak pencatatan',
+            (string) (int) $rows->sum('visitors'),
+            (string) (int) $rows->sum('views'),
+        ];
+
+        return $this->csv(
+            'statistik-kunjungan.csv',
+            ['Bulan', 'Nama bulan', 'Pengunjung', 'Tayangan'],
+            $monthly,
         );
     }
 

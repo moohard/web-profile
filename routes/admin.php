@@ -37,6 +37,8 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
 
+Route::get('/visits/export', [ExportController::class, 'visits'])->name('visits.export');
+
 Route::prefix('contact-messages')->name('contact-messages.')->group(function (): void {
     Route::get('/', [ContactMessageController::class, 'index'])->name('index');
     Route::get('/export', [ExportController::class, 'contactMessages'])
