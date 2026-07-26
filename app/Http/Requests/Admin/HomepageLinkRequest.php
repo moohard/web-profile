@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\Admin;
 
 use App\Models\HomepageLink;
-use Closure;
+use App\Rules\SafeUrl;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -23,7 +23,7 @@ class HomepageLinkRequest extends FormRequest
             'group' => ['required', Rule::in(HomepageLink::GROUPS)],
             'title' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:1000'],
-            'url' => ['required', 'string', 'max:2048', $this->safeLink()],
+            'url' => ['required', 'string', 'max:2048', new SafeUrl],
             'icon' => ['nullable', 'string', 'max:64'],
             'cta_label' => ['nullable', 'string', 'max:80'],
             'badge' => ['nullable', 'string', 'max:40'],
@@ -54,30 +54,4 @@ class HomepageLinkRequest extends FormRequest
         ];
     }
 
-    private function safeLink(): Closure
-    {
-        return function (string $attribute, mixed $value, Closure $fail): void {
-            if (! is_string($value) || $value === '') {
-                return;
-            }
-
-            $link = strtolower($value);
-
-            if (str_starts_with($link, 'javascript:') || str_starts_with($link, 'data:')) {
-                $fail('Tautan tidak menggunakan skema yang diizinkan.');
-
-                return;
-            }
-
-            if (str_starts_with($value, '/') && ! str_starts_with($value, '//')) {
-                return;
-            }
-
-            if (filter_var($value, FILTER_VALIDATE_URL) !== false) {
-                return;
-            }
-
-            $fail('Tautan harus berupa path relatif (diawali /) atau URL yang valid.');
-        };
-    }
 }

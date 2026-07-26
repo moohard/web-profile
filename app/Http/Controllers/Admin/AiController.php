@@ -41,7 +41,7 @@ class AiController extends Controller
         $validated = $request->validate([
             'source_locale' => ['required', 'string', 'size:2', 'exists:languages,code'],
             'target_locale' => ['required', 'string', 'size:2', 'exists:languages,code'],
-            'source_text' => ['nullable', 'string'],
+            'source_text' => ['nullable', 'string', 'max:50000'],
             'entity_type' => ['required_without:source_text', 'in:PostTranslation,PageTranslation'],
             'entity_id' => ['required_without:source_text', 'integer'],
             'field' => ['required_without:source_text', 'in:title,body,meta_title,meta_description,content'],
@@ -94,7 +94,7 @@ class AiController extends Controller
     public function refine(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'source_text' => ['required', 'string'],
+            'source_text' => ['required', 'string', 'max:50000'],
             'writing_style_id' => ['nullable', 'integer', 'exists:writing_styles,id'],
         ]);
 
@@ -119,7 +119,7 @@ class AiController extends Controller
         abort_unless(Gate::allows('use-page-code-mode'), 403);
 
         $validated = $request->validate([
-            'source_html' => ['required', 'string'],
+            'source_html' => ['required', 'string', 'max:100000'],
         ]);
 
         $suggestion = $this->markup->suggest($validated['source_html']);
@@ -137,7 +137,16 @@ class AiController extends Controller
             'entity_id' => ['required', 'integer'],
             'target_locale' => ['required', 'string', 'size:2', 'exists:languages,code'],
             'field' => ['required', 'in:title,body,meta_title,meta_description,content'],
-            'value' => ['required'],
+            'value' => [
+                'required',
+                function (string $attribute, mixed $value, \Closure $fail): void {
+                    $encoded = is_string($value) ? $value : json_encode($value);
+
+                    if (! is_string($encoded) || strlen($encoded) > 100000) {
+                        $fail('Nilai terjemahan tidak boleh melebihi 100 KB.');
+                    }
+                },
+            ],
         ]);
 
         $entity = $this->resolveEntity($validated['entity_type'], (int) $validated['entity_id']);

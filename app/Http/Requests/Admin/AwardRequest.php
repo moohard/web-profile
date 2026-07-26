@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Admin;
 
+use App\Rules\SafeUrl;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -22,7 +23,7 @@ class AwardRequest extends FormRequest
             'description' => ['nullable', 'string'],
             'image_path' => ['nullable', 'string', 'max:2048', $this->safeMediaPath()],
             'year' => ['nullable', 'integer'],
-            'link' => ['nullable', 'string', 'max:2048', $this->safeLink()],
+            'link' => ['nullable', 'string', 'max:2048', new SafeUrl],
             'sort_order' => ['required', 'integer', 'min:0'],
         ];
     }
@@ -42,18 +43,4 @@ class AwardRequest extends FormRequest
         };
     }
 
-    private function safeLink(): Closure
-    {
-        return function (string $attribute, mixed $value, Closure $fail): void {
-            if ($value === null) {
-                return;
-            }
-
-            $link = strtolower($value);
-
-            if (str_starts_with($link, 'javascript:') || str_starts_with($link, 'data:') || (! str_starts_with($value, '/') && filter_var($value, FILTER_VALIDATE_URL) === false)) {
-                $fail('Tautan harus berupa path relatif atau URL yang valid.');
-            }
-        };
-    }
 }

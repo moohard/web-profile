@@ -8,6 +8,7 @@ use App\Enums\LinkType;
 use App\Models\Language;
 use App\Models\Menu;
 use App\Models\MenuItem;
+use App\Rules\SafeUrl;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -29,7 +30,7 @@ class MenuItemRequest extends FormRequest
             'parent_id' => ['nullable', 'integer', Rule::exists(MenuItem::class, 'id')],
             'link_type' => ['required', Rule::enum(LinkType::class)],
             'link_ref' => ['nullable', 'string', 'max:255'],
-            'url' => ['nullable', 'string', 'max:255'],
+            'url' => ['nullable', 'string', 'max:255', new SafeUrl],
             'sort_order' => ['nullable', 'integer'],
             'translations' => ['required', 'array', 'min:1'],
             'translations.*.language_id' => ['required', 'integer', Rule::exists('languages', 'id')],

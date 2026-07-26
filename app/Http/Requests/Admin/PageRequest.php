@@ -8,6 +8,7 @@ use App\Enums\PageMode;
 use App\Enums\PostStatus;
 use App\Models\Language;
 use App\Models\Page;
+use App\Rules\SafeUrl;
 use App\Support\Pages\PageTemplateRegistry;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
@@ -44,7 +45,7 @@ class PageRequest extends FormRequest
             'mode' => ['required', Rule::in([PageMode::Code->value, PageMode::Template->value])],
             'template_key' => ['required', 'string', Rule::in(PageTemplateRegistry::keys())],
             'hero_enabled' => ['required', 'boolean'],
-            'hero_image' => ['nullable', 'string', 'max:2048'],
+            'hero_image' => ['nullable', 'string', 'max:2048', new SafeUrl],
             'sidebar_enabled' => ['required', 'boolean'],
             'translations' => ['required', 'array', 'min:1'],
             'translations.*.language_id' => ['required', 'integer', 'exists:languages,id'],
@@ -55,7 +56,7 @@ class PageRequest extends FormRequest
             'translations.*.hero_heading' => ['nullable', 'string', 'max:255'],
             'translations.*.hero_subheading' => ['nullable', 'string', 'max:255'],
             'translations.*.hero_cta_text' => ['nullable', 'string', 'max:255'],
-            'translations.*.hero_cta_link' => ['nullable', 'string', 'max:2048'],
+            'translations.*.hero_cta_link' => ['nullable', 'string', 'max:2048', new SafeUrl],
             'translations.*.meta_title' => ['nullable', 'string', 'max:60'],
             'translations.*.meta_description' => ['nullable', 'string', 'max:160'],
         ];
