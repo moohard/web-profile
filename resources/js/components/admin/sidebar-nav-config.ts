@@ -1,5 +1,6 @@
 import {
     Cpu,
+    DatabaseBackup,
     FileText,
     Files,
     FolderTree,
@@ -26,6 +27,7 @@ import type { LucideIcon } from 'lucide-react';
 import { dashboard } from '@/routes/admin';
 import activityLog from '@/routes/admin/activity-log';
 import awards from '@/routes/admin/awards';
+import backups from '@/routes/admin/backups';
 import categories from '@/routes/admin/categories';
 import contactMessages from '@/routes/admin/contact-messages';
 import contentTypes from '@/routes/admin/content-types';
@@ -244,6 +246,13 @@ export const NAV_ITEMS: NavItem[] = [
         label: 'Log Aktivitas',
         href: activityLog.index.url(),
         icon: History,
+        group: 'system',
+        permission: 'admin.access-system',
+    },
+    {
+        label: 'Cadangan',
+        href: backups.index.url(),
+        icon: DatabaseBackup,
         group: 'system',
         permission: 'admin.access-system',
     },

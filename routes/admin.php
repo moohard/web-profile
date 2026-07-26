@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\ActivityLogController;
 use App\Http\Controllers\Admin\AiConfigController;
 use App\Http\Controllers\Admin\AiController;
 use App\Http\Controllers\Admin\AwardController;
+use App\Http\Controllers\Admin\BackupController;
 use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\ContactMessageController;
 use App\Http\Controllers\Admin\ContentTypeController;
@@ -99,6 +100,12 @@ Route::resource('users', UserController::class)->middleware('permission:admin.ac
 Route::get('/activity-log', [ActivityLogController::class, 'index'])
     ->name('activity-log.index')
     ->middleware('permission:admin.access-system');
+Route::prefix('backups')->name('backups.')->middleware('permission:admin.access-system')->group(function (): void {
+    Route::get('/', [BackupController::class, 'index'])->name('index');
+    Route::post('/', [BackupController::class, 'store'])->name('store');
+    Route::get('/{file}/download', [BackupController::class, 'download'])->name('download')->where('file', '[\w\-. ]+\.zip');
+    Route::delete('/{file}', [BackupController::class, 'destroy'])->name('destroy')->where('file', '[\w\-. ]+\.zip');
+});
 Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index')->middleware('permission:admin.access-system');
 Route::put('/settings', [SettingsController::class, 'update'])->name('settings.update')->middleware('permission:admin.access-system');
 Route::get('/settings/ai', [AiConfigController::class, 'index'])

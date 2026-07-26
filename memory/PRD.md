@@ -148,6 +148,12 @@ Gap utama:
 - P2: sitemap tanpa `xhtml:link` alternate; belum ada audit aksesibilitas; `lang/id/validation.php` belum ada; code-splitting bundle; tema admin belum brand.
 Ide tambahan (SEO/perf, analitik & lead-gen, keamanan/audit) terdaftar di §4 laporan — a.l. audit log, backup terjadwal, security headers, analitik privasi-ramah, log query pencarian, OG image otomatis, redirect manager.
 
+## Backup Terjadwal (2026-07-26, sesi lanjutan)
+- **spatie/laravel-backup v10**: cadangan = dump database (env DB_CONNECTION; sqlite lokal via binary `sqlite3`, PgSQL produksi via `pg_dump` — paket nix `postgresql_16` ditambahkan ke `nixpacks.toml`) + seluruh media `storage/app/public`. Disimpan di disk `local` (`storage/app/private/PA Penajam/*.zip`), retensi default spatie (harian 16 hari, mingguan 8 minggu, dst).
+- Jadwal `routes/console.php`: `backup:clean` 01.30 + `backup:run` 02.00 setiap hari (scheduler produksi via `schedule:work` di start.sh). Notifikasi gagal ke `BACKUP_MAIL_TO` (default admin@papenajam.test).
+- Halaman admin **Sistem → Cadangan** (`/admin/backups`, `BackupController`, permission `admin.access-system`): daftar berkas (nama/tanggal/ukuran/total storage), tombol "Backup sekarang" (`backup:run` sinkron), unduh, hapus (validasi nama file regex + exists → 404). data-testid: backups-page, backup-create-button, backup-download-{file}, backup-delete-{file}.
+- Test `tests/Feature/Admin/BackupPageTest.php` (5 test, lulus semua): akses Admin, Editor 403, download 404 utk file tak ada, download+hapus file nyata, jadwal terdaftar di scheduler. Backup nyata diverifikasi CLI (zip berisi db-dumps + 114 file media) dan UI (tombol membuat berkas baru). Full suite 580 pass / 8 fail pre-existing (identik baseline).
+
 ## Audit Log (2026-07-26, sesi lanjutan)
 - **spatie/laravel-activitylog v5** (API baru: trait `Models\Concerns\LogsActivity`, `Support\LogOptions`, perubahan disimpan di kolom `attribute_changes` bukan `properties`, `dontLogEmptyChanges()` bukan `dontSubmitEmptyLogs()`).
 - Trait `app/Models/Concerns/LogsAdminActivity.php` (logAll + logOnlyDirty + logExcept password/remember_token/api_key/two_factor_*) dipasang di 33 model admin (Post/Page + translations, Menu/MenuItem, Widget, ContentType, Category, Tag, Gallery, Testimonial, ContactMessage, User, HomepageLink, Language, WritingStyle, RatingCriterion, AiConfig, Award, Innovation, IntegrityZone, SettingTranslation, dst).

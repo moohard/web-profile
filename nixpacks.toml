@@ -23,6 +23,7 @@ nixPkgs = [
     "php84Extensions.zip",         # export / backup
     "php84Extensions.bcmath",
     "php84Extensions.redis",       # kalau nanti pindah ke Redis cache/queue
+    "postgresql_16",               # pg_dump untuk spatie/laravel-backup
     "php84Extensions.mbstring",
     "php84Extensions.xml",
     "php84Extensions.curl",
