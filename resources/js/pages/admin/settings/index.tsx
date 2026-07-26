@@ -10,8 +10,8 @@ import { GeneralCard } from '@/components/admin/settings/general-card';
 import {
     emptyServiceHour,
     mediaPathFromUrl,
-    nonNegativeInteger,
 } from '@/components/admin/settings/helpers';
+import { RetentionCard } from '@/components/admin/settings/retention-card';
 import { SeoCard } from '@/components/admin/settings/seo-card';
 import { StatsCard } from '@/components/admin/settings/stats-card';
 import { SurveyCard } from '@/components/admin/settings/survey-card';
@@ -22,6 +22,7 @@ import type {
     SiteSettingsForm,
     WhatsappSettings,
 } from '@/components/admin/settings/types';
+import { WhatsappCard } from '@/components/admin/settings/whatsapp-card';
 import InputError from '@/components/input-error';
 import { MediaPicker } from '@/components/media/media-picker';
 import { Button } from '@/components/ui/button';
@@ -864,120 +865,9 @@ export default function SiteSettingsIndex({
                         </CardContent>
                     </Card>
 
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>WhatsApp</CardTitle>
-                        </CardHeader>
-                        <CardContent className="space-y-4">
-                            <Field
-                                label="Nomor WhatsApp"
-                                id="whatsapp_number"
-                                error={form.errors.whatsapp_number}
-                            >
-                                <Input
-                                    id="whatsapp_number"
-                                    value={form.data.whatsapp_number}
-                                    onChange={(event) =>
-                                        form.setData(
-                                            'whatsapp_number',
-                                            event.target.value,
-                                        )
-                                    }
-                                    placeholder="628123456789"
-                                />
-                            </Field>
-                            <Field
-                                label="Pesan default"
-                                id="whatsapp_default_message"
-                                error={form.errors.whatsapp_default_message}
-                            >
-                                <textarea
-                                    id="whatsapp_default_message"
-                                    rows={3}
-                                    className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-                                    value={form.data.whatsapp_default_message}
-                                    onChange={(event) =>
-                                        form.setData(
-                                            'whatsapp_default_message',
-                                            event.target.value,
-                                        )
-                                    }
-                                />
-                            </Field>
-                            <div className="flex items-center gap-2">
-                                <Checkbox
-                                    id="whatsapp_enabled"
-                                    checked={form.data.whatsapp_enabled}
-                                    onCheckedChange={(checked) =>
-                                        form.setData(
-                                            'whatsapp_enabled',
-                                            checked === true,
-                                        )
-                                    }
-                                />
-                                <Label htmlFor="whatsapp_enabled">
-                                    Aktifkan tombol WhatsApp
-                                </Label>
-                            </div>
-                        </CardContent>
-                    </Card>
+                    <WhatsappCard form={form} />
 
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>Retensi data pribadi</CardTitle>
-                            <p className="text-sm text-muted-foreground">
-                                Data pengunjung yang melewati masa retensi
-                                dihapus otomatis setiap malam. Isi 0 untuk
-                                menyimpan selamanya.
-                            </p>
-                        </CardHeader>
-                        <CardContent className="grid gap-4 md:grid-cols-2">
-                            <Field
-                                label="Pesan kontak (bulan)"
-                                id="retention_contact_months"
-                                error={form.errors.retention_contact_months}
-                            >
-                                <Input
-                                    id="retention_contact_months"
-                                    data-testid="retention-contact-months"
-                                    type="number"
-                                    min="0"
-                                    max="120"
-                                    value={form.data.retention_contact_months}
-                                    onChange={(event) =>
-                                        form.setData(
-                                            'retention_contact_months',
-                                            nonNegativeInteger(
-                                                event.target.value,
-                                            ),
-                                        )
-                                    }
-                                />
-                            </Field>
-                            <Field
-                                label="Penilaian website (bulan)"
-                                id="retention_rating_months"
-                                error={form.errors.retention_rating_months}
-                            >
-                                <Input
-                                    id="retention_rating_months"
-                                    data-testid="retention-rating-months"
-                                    type="number"
-                                    min="0"
-                                    max="120"
-                                    value={form.data.retention_rating_months}
-                                    onChange={(event) =>
-                                        form.setData(
-                                            'retention_rating_months',
-                                            nonNegativeInteger(
-                                                event.target.value,
-                                            ),
-                                        )
-                                    }
-                                />
-                            </Field>
-                        </CardContent>
-                    </Card>
+                    <RetentionCard form={form} />
 
                     <Button type="submit" disabled={form.processing}>
                         {form.processing ? 'Menyimpan…' : 'Simpan pengaturan'}
