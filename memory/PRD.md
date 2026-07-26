@@ -187,7 +187,16 @@ Ide tambahan (SEO/perf, analitik & lead-gen, keamanan/audit) terdaftar di §4 la
 - Test `tests/Feature/Admin/ActivityLogTest.php` (7 test, semua lulus): create+causer, update old/new dirty-only, login event, password tidak dicatat, Admin ok / Editor 403, filter. Full suite 575 pass / 8 fail pre-existing (identik baseline). UI diverifikasi playwright.
 - CATATAN pod: file di luar /app hilang saat restart (php/composer perlu reinstall via sury.org); instalasi composer bisa terpotong → cek `vendor/<pkg>/src` lalu `composer reinstall <pkg> --no-scripts`.
 
+## Analisa kesesuaian PRD v1.1 — UPDATE runtime (2026-07-27, sesi ini)
+Laporan: `docs/plans/2026-07-27-analisa-kesesuaian-prd-v1.1-update.md` (laporan lama diberi banner superseded). Metode: statis + runtime penuh. Hasil: **±98% sesuai PRD**; 10/10 gap P0–P2 lama TERVERIFIKASI tertutup (galeri publik, 5 tipe widget, viewport preview, SpamGuard, taxonomy archive, sitemap xhtml:link, axe 0 pelanggaran, lang/id, manualChunks, tema admin). Test suite 597 pass / 8 fail pre-existing (baseline sama). Chatbot FAQ diuji live (jawaban grounded). SSR+hreflang+JSON-LD terverifikasi di HTML awal.
+**Temuan baru:**
+- ⚠️ P1 BELUM DIPERBAIKI (user minta laporan dulu): `start.sh` mencari `bootstrap/ssr/ssr.mjs` padahal Vite menghasilkan `ssr.js` → SSR diam-diam mati di produksi (melanggar PRD §7.5 SSR wajib). Fix 1 baris. Cek juga log staging.
+- ✅ P1 SUDAH DIPERBAIKI di sesi ini: composer.lock & package-lock.json tidak sinkron (activitylog, backup, @tailwindcss/typography hilang dari lock — build produksi bakal gagal). Lock di-update via `composer update spatie/laravel-activitylog spatie/laravel-backup` + `npm install`, tanpa regresi.
+- ℹ️ P2: env staging/produksi harus punya `ARK_*` & `MEGANOVA_*` agar 3 task AI (selain FAQ) aktif; di lokal hanya FaqAnswer terkonfigurasi (EMERGENT key).
+Environment pod di-rebuild: php8.4 (sury.org) + composer + vendor + node_modules + `/app/.env` (SQLite, APP_URL preview, EMERGENT_LLM_KEY) + migrate --seed + build:ssr + `php artisan serve --port 3000` + `node bootstrap/ssr/ssr.js` (SSR port 13714). Akun editor/author dibuat ulang via tinker (role `Editor`/`Author` huruf besar).
+
 ## Backlog
+- P0 (temuan analisa 2026-07-27): fix `start.sh` SSR_BUNDLE `ssr.mjs` → `ssr.js` (SSR mati diam-diam di produksi) — menunggu persetujuan user.
 - P1: Isi konten asli 18 halaman hasil seeder + data kontak & sosial resmi (menunggu data resmi dari user/pengadilan — tidak boleh dikarang).
 - P1: Pustaka media masih kosong di DB lokal → unggah gambar penghargaan & Zona Integritas via Admin → Media, lalu pilih di form Penghargaan/Zona Integritas.
 - P2: Section berita butuh minimal 6 konten agar layout editorial optimal; pertimbangkan gambar unggulan pada post.

@@ -4,4 +4,4 @@ Disallow: /admin
 Disallow: /login
 Disallow: /pencarian
 
-Sitemap: http://localhost/sitemap.xml
+Sitemap: https://ad4be4ed-b680-4d43-8b0f-0ebf8170f6c1.preview.emergentagent.com/sitemap.xml
