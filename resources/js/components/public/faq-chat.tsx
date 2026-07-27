@@ -1,6 +1,7 @@
 import { usePage } from '@inertiajs/react';
 import { MessageCircleQuestion, Send, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { SpamGuardFields } from '@/components/public/spam-guard-fields';
 
 type ChatMessage = { role: 'user' | 'assistant'; content: string };
 
@@ -33,6 +34,9 @@ export function FaqChat() {
     const [messages, setMessages] = useState<ChatMessage[]>([]);
     const [input, setInput] = useState('');
     const [loading, setLoading] = useState(false);
+    const [website, setWebsite] = useState('');
+    const [startedAt, setStartedAt] = useState(0);
+    const [turnstileToken, setTurnstileToken] = useState('');
     const scrollRef = useRef<HTMLDivElement | null>(null);
 
     useEffect(() => {
@@ -71,6 +75,9 @@ export function FaqChat() {
                     message: question,
                     session_id: sessionId(),
                     history,
+                    website,
+                    form_started_at: startedAt,
+                    turnstile_token: turnstileToken,
                 }),
             });
 
@@ -200,6 +207,13 @@ export function FaqChat() {
                                 <Send className="size-4" aria-hidden="true" />
                             </button>
                         </div>
+                        <SpamGuardFields
+                            website={website}
+                            onWebsiteChange={setWebsite}
+                            onTokenChange={setTurnstileToken}
+                            onStartedAt={setStartedAt}
+                            idPrefix="faq-chat"
+                        />
                         <p className="mt-2 text-[0.7rem] text-muted-foreground">
                             Jawaban dihasilkan AI — mohon verifikasi ke petugas
                             untuk kepastian hukum.

@@ -6,6 +6,7 @@ namespace App\Services\Ai;
 
 use App\Enums\AiTask;
 use App\Models\AiConfig;
+use App\Support\Security\OutboundRequestGuard;
 use Laravel\Ai\Ai;
 use Laravel\Ai\Messages\UserMessage;
 use RuntimeException;
@@ -68,10 +69,12 @@ class AiClient
     private function applyRuntimeConfig(): void
     {
         $provider = self::PROVIDER;
+        $url = (string) ($this->config->base_url ?? config("ai.providers.{$provider}.url"));
+        app(OutboundRequestGuard::class)->assertAllowedHttpsUrl($url);
 
         config([
             "ai.providers.{$provider}.key" => $this->config->api_key ?? config("ai.providers.{$provider}.key"),
-            "ai.providers.{$provider}.url" => $this->config->base_url ?? config("ai.providers.{$provider}.url"),
+            "ai.providers.{$provider}.url" => $url,
             'ai.default' => $provider,
         ]);
 

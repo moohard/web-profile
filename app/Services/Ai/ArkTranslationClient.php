@@ -6,6 +6,7 @@ namespace App\Services\Ai;
 
 use App\Enums\AiTask;
 use App\Models\AiConfig;
+use App\Support\Security\OutboundRequestGuard;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
 
@@ -32,12 +33,14 @@ class ArkTranslationClient
             ?? throw new RuntimeException('AI config untuk task [Translation] tidak diaktifkan.');
 
         $baseUrl = rtrim($config->base_url ?: self::DEFAULT_BASE_URL, '/');
+        app(OutboundRequestGuard::class)->assertAllowedHttpsUrl($baseUrl);
         $model = $config->model ?: self::DEFAULT_MODEL;
 
         $response = Http::withToken((string) $config->api_key)
             ->acceptJson()
             ->asJson()
             ->timeout(60)
+            ->withoutRedirecting()
             ->post($baseUrl.'/responses', [
                 'model' => $model,
                 'input' => [[

@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\ServiceProvider;
@@ -99,6 +100,13 @@ class AppServiceProvider extends ServiceProvider
     protected function configureDefaults(): void
     {
         Date::use(CarbonImmutable::class);
+
+        // Semua request HTTP server-side menolak redirect agar host yang sudah
+        // divalidasi tidak dapat mengalihkan koneksi ke metadata/private IP.
+        Http::globalOptions([
+            'allow_redirects' => false,
+            'connect_timeout' => 10,
+        ]);
 
         DB::prohibitDestructiveCommands(
             app()->isProduction(),

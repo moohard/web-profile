@@ -3,6 +3,7 @@ import Link from '@tiptap/extension-link';
 import type { Editor } from '@tiptap/react';
 import { EditorContent, useEditor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
+import { useHttp } from '@inertiajs/react';
 import {
     Bold,
     Italic,
@@ -10,16 +11,25 @@ import {
     List,
     ListOrdered,
     Quote,
+    Upload,
 } from 'lucide-react';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { MediaPicker } from '@/components/media/media-picker';
 import { Toggle } from '@/components/ui/toggle';
+import { quickUpload } from '@/routes/admin/media';
+
+type UploadContext = {
+    modelType: 'Post' | 'Page';
+    modelId: number | null;
+};
 
 type RichTextEditorProps = {
     id?: string;
     value: string;
     onChange: (html: string) => void;
     ariaLabel?: string;
+    /** Bila diisi (dan modelId sudah ada), tombol "Unggah dari PC" ditampilkan. */
+    uploadContext?: UploadContext;
 };
 
 const HEADING_LEVELS = [1, 2, 3] as const;
@@ -44,6 +54,7 @@ export function RichTextEditor({
     value,
     onChange,
     ariaLabel,
+    uploadContext,
 }: RichTextEditorProps) {
     const editor = useEditor({
         immediatelyRender: false,
@@ -90,13 +101,90 @@ export function RichTextEditor({
 
     return (
         <div className="space-y-2">
-            <RichTextToolbar editor={editor} />
+            <RichTextToolbar editor={editor} uploadContext={uploadContext} />
             <EditorContent editor={editor} />
         </div>
     );
 }
 
-function RichTextToolbar({ editor }: { editor: Editor }) {
+/** Tombol "Unggah dari PC" — masukkan gambar langsung ke collection `content` milik Post/Page. */
+function UploadFromDeviceButton({
+    editor,
+    uploadContext,
+}: {
+    editor: Editor;
+    uploadContext: UploadContext;
+}) {
+    const inputRef = useRef<HTMLInputElement>(null);
+    const upload = useHttp<
+        { file: File | null; model_type: string; model_id: number },
+        { data: { url: string } }
+    >({
+        file: null,
+        model_type: uploadContext.modelType,
+        model_id: uploadContext.modelId ?? 0,
+    });
+
+    function pickFile() {
+        inputRef.current?.click();
+    }
+
+    function onFileChange(event: React.ChangeEvent<HTMLInputElement>) {
+        const file = event.target.files?.[0] ?? null;
+        event.target.value = '';
+
+        if (!file || uploadContext.modelId === null) {
+            return;
+        }
+
+        upload.transform((data) => ({ ...data, file }));
+        upload
+            .post(quickUpload.url(), {
+                onSuccess: (response) => {
+                    editor.chain().focus().setImage({ src: response.data.url }).run();
+                },
+            })
+            .catch(() => undefined);
+    }
+
+    const disabled = uploadContext.modelId === null || upload.processing;
+
+    return (
+        <>
+            <input
+                ref={inputRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                className="sr-only"
+                onChange={onFileChange}
+                data-testid="editor-upload-file-input"
+            />
+            <Toggle
+                size="sm"
+                pressed={false}
+                disabled={disabled}
+                onPressedChange={pickFile}
+                aria-label="Unggah gambar dari PC"
+                title={
+                    uploadContext.modelId === null
+                        ? 'Simpan sebagai draf dulu untuk mengunggah gambar dari PC'
+                        : 'Unggah gambar dari PC'
+                }
+                data-testid="editor-upload-from-device"
+            >
+                <Upload />
+            </Toggle>
+        </>
+    );
+}
+
+function RichTextToolbar({
+    editor,
+    uploadContext,
+}: {
+    editor: Editor;
+    uploadContext?: UploadContext;
+}) {
     return (
         <div className="flex flex-wrap items-center gap-1 rounded-md border border-input bg-background p-1">
             {HEADING_LEVELS.map((level) => (
@@ -192,6 +280,12 @@ function RichTextToolbar({ editor }: { editor: Editor }) {
                     editor.chain().focus().setImage({ src: url }).run()
                 }
             />
+            {uploadContext && (
+                <UploadFromDeviceButton
+                    editor={editor}
+                    uploadContext={uploadContext}
+                />
+            )}
         </div>
     );
 }

@@ -34,7 +34,21 @@ return Application::configure(basePath: dirname(__DIR__))
         // Kubernetes ingress). Percayai header X-Forwarded-* agar URL yang dihasilkan
         // tetap HTTPS — tanpa ini, request HTTPS di-terminate di proxy dilihat sebagai
         // HTTP oleh app, sehingga asset URL ter-generate sebagai http:// → mixed content.
-        $middleware->trustProxies(at: '*');
+        // Batasi daftar proxy lewat TRUSTED_PROXIES (diisi otomatis oleh
+        // deploy/security/prepare-runtime-env.sh); fallback '*' menjaga deployment
+        // yang belum menyetel variabel tersebut tetap menghasilkan URL HTTPS.
+        // env() dipakai di sini karena container config belum ter-bind saat callback
+        // middleware dijalankan (afterResolving HttpKernel, sebelum bootstrap).
+        // @phpstan-ignore larastan.noEnvCallsOutsideOfConfig
+        $trustedProxiesEnv = (string) env('TRUSTED_PROXIES');
+
+        $trustedProxies = array_values(array_filter(array_map('trim', explode(',', $trustedProxiesEnv))));
+
+        $middleware->trustProxies(at: $trustedProxies === [] ? '*' : $trustedProxies);
+
+        $middleware->trustHosts(at: fn (): array => [
+            '^'.preg_quote((string) parse_url((string) config('app.url'), PHP_URL_HOST), '/').'$',
+        ]);
 
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
 

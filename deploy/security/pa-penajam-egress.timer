@@ -1,0 +1,11 @@
+[Unit]
+Description=Refresh PA Penajam egress DNS sets
+
+[Timer]
+OnBootSec=45s
+OnUnitActiveSec=60s
+AccuracySec=10s
+Unit=pa-penajam-egress.service
+
+[Install]
+WantedBy=timers.target

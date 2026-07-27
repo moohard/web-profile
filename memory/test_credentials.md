@@ -16,6 +16,7 @@
 
 ## Cara menjalankan
 ```
-npm run build
-php artisan serve --host 0.0.0.0 --port 3000
+npm run build && npm run build:ssr
+php artisan serve --host 0.0.0.0 --port 3000 &
+node bootstrap/ssr/ssr.js &
 ```

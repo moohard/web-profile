@@ -37,6 +37,8 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
 
+Route::get('/visits/export', [ExportController::class, 'visits'])->name('visits.export');
+
 Route::prefix('contact-messages')->name('contact-messages.')->group(function (): void {
     Route::get('/', [ContactMessageController::class, 'index'])->name('index');
     Route::get('/export', [ExportController::class, 'contactMessages'])
@@ -184,6 +186,9 @@ Route::get('/media/picker', [MediaController::class, 'picker'])
 Route::post('/media', [MediaController::class, 'store'])
     ->middleware('permission:media.create')
     ->name('media.store');
+Route::post('/media/quick-upload', [MediaController::class, 'quickUpload'])
+    ->middleware('permission:media.create')
+    ->name('media.quick-upload');
 Route::patch('/media/{media}', [MediaController::class, 'update'])
     ->middleware('permission:media.update')
     ->name('media.update');

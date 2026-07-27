@@ -1,5 +1,5 @@
 import { Head, router, useForm } from '@inertiajs/react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import DataTable from '@/components/admin/data-table';
 import type { DataTableColumn } from '@/components/admin/data-table';
 import LanguageTabs from '@/components/admin/language-tabs';
@@ -114,25 +114,51 @@ function CategoryFormDialog({
         sort_order: category?.sort_order ?? 0,
         translations: buildInitialTranslations(languages, category),
     });
+    const [activeLanguageId, setActiveLanguageId] = useState<number>(
+        languages[0]?.id ?? 0,
+    );
 
     // Peta index array (posisi di `languages`) → error, karena backend mengirim
     // error dengan key `translations.{index}.name`, bukan berdasarkan language_id.
+    const errorsAt = form.errors as Record<string, string | undefined>;
     const translationErrors: Record<number, string | undefined> = {};
     languages.forEach((lang, i) => {
-        translationErrors[lang.id] = (
-            form.errors as Record<string, string | undefined>
-        )[`translations.${i}.name`];
+        translationErrors[lang.id] = errorsAt[`translations.${i}.name`];
     });
+
+    // Bila validasi gagal pada bahasa yang sedang TIDAK aktif, loncat otomatis
+    // ke tab tersebut supaya error tidak "diam-diam" tersembunyi di tab lain.
+    // Error "bahasa default wajib diisi" memakai key generik `translations`
+    // (bahasa default kosong sudah dibuang dari payload sebelum submit) —
+    // untuk kasus ini arahkan langsung ke tab bahasa default.
+    useEffect(() => {
+        const erroredLanguage = languages.find(
+            (lang) => translationErrors[lang.id] !== undefined,
+        );
+
+        if (erroredLanguage && erroredLanguage.id !== activeLanguageId) {
+            setActiveLanguageId(erroredLanguage.id);
+        } else if (
+            errorsAt.translations !== undefined &&
+            languages[0] &&
+            languages[0].id !== activeLanguageId
+        ) {
+            setActiveLanguageId(languages[0].id);
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [form.errors]);
 
     function submit(e: React.FormEvent) {
         e.preventDefault();
 
         form.transform((data) => ({
             ...data,
-            translations: languages.map((lang) => ({
-                language_id: lang.id,
-                name: data.translations[lang.id] ?? '',
-            })),
+            translations: languages
+                .filter((lang) => data.translations[lang.id]?.trim() !== '')
+                .map((lang) => ({
+                    language_id: lang.id,
+                    name: data.translations[lang.id] ?? '',
+                })),
         }));
 
         const options = {
@@ -164,6 +190,7 @@ function CategoryFormDialog({
                 </DialogHeader>
 
                 <form onSubmit={submit} className="space-y-4">
+                    <InputError message={errorsAt.translations} />
                     <LanguageTabs
                         languages={languages}
                         values={form.data.translations}
@@ -175,6 +202,8 @@ function CategoryFormDialog({
                             })
                         }
                         idPrefix="category"
+                        active={activeLanguageId}
+                        onActiveChange={setActiveLanguageId}
                     />
 
                     <div className="space-y-1">
