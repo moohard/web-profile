@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { useState } from 'react';
 import InputError from '@/components/input-error';
+import { FlagIcon } from '@/components/ui/flag-icon';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
@@ -93,7 +94,11 @@ export default function LanguageTabs({
                                 : 'text-muted-foreground hover:text-foreground',
                         )}
                     >
-                        {lang.name}
+                        <FlagIcon
+                            code={lang.code}
+                            className="mr-1.5 inline-block size-4 align-middle"
+                        />
+                        <span>{lang.code.toUpperCase()}</span>
                         {errors?.[lang.id] && (
                             <span className="ml-1 text-destructive">•</span>
                         )}
