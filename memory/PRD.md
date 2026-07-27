@@ -307,3 +307,19 @@ Environment pod di-rebuild total (fork baru): php8.4-cli + composer + node_modul
 - P1: code splitting/cache asset untuk menurunkan transfer awal 1,50-1,73 MB.
 - P1: profile query + SSR timing pada homepage, search, sitemap page, dan admin settings.
 - P2: klasifikasikan download/JSON terpisah dari Web Vitals page runner.
+
+## Optimasi Code Splitting & Critical Routes (2026-07-27)
+
+**Problem statement asli:** "Prioritaskan code splitting aset dan profiling homepage/search/admin settings." Target yang dipilih: initial bundle turun minimal 30%, tidak ada chunk >500 KB, LCP publik <1,5 detik, warm TTFB <100 ms, serta UI/fungsi tetap identik.
+
+**Keputusan arsitektur:** entry client dipisahkan untuk publik (`public.tsx`) dan user settings (`settings.tsx`), sementara Blade memilih entry berdasarkan komponen Inertia. Vendor React/Inertia dipecah dengan pola package yang presisi; Motion memakai `LazyMotion`; Sonner publik hanya dimuat saat flash tersedia. SSR tetap memakai entry server tunggal agar markup dan SEO tidak berubah.
+
+**Optimasi backend:** bahasa aktif dimemoisasi; region widget, payload editorial homepage, dan hasil search memakai cache versioned; query homepage link/content type digabung; footer translation settings menjadi satu query. Semua mutasi CMS relevan menginvalidasi cache. Homepage anonim memakai response cache 5 menit yang bypass untuk auth/Inertia/query/flash dan mengganti CSP nonce per request secara aman.
+
+**Hasil final terverifikasi independen (iteration 22):** bundle home turun 31,7%, search 33,39%, settings/profile 37,37%; chunk terbesar 402.722 byte. LCP homepage 504-692 ms, search 312 ms. Warm TTFB homepage browser median 17,5 ms dan curl 14,927 ms. Query warm: homepage ≤16, search ≤14, settings ≤5. Cache CSP nonce, security headers, flash bypass, CMS invalidation, SSR, dan UI regression semuanya lulus.
+
+**Verifikasi:** full suite sebelum response cache: 670 pass / 2 skip terkontrol / 3.785 assertion. Pascaperbaikan response cache: core 17 pass / 207 assertion dan CRUD terkait 34 pass / 227 assertion; TypeScript, ESLint, Prettier, Pint, build client+SSR, serta dependency audit lulus.
+
+**Backlog:**
+- P1: pantau hit ratio cache dan Web Vitals pada runtime PHP-FPM/PostgreSQL sebenarnya.
+- P2: lanjutkan pemecahan `site-header.tsx` agar maintenance lebih mudah; bukan blocker performa saat ini.
