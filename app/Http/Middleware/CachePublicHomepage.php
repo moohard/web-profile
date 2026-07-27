@@ -23,7 +23,7 @@ class CachePublicHomepage
         $version = Cache::rememberForever('public_response.version', fn (): int => 1);
         $key = "public_response.home.{$version}.".app()->getLocale();
         $cached = Cache::get($key);
-        $nonce = Vite::cspNonce();
+        $nonce = Vite::cspNonce() ?? '';
 
         if (is_string($cached)) {
             return response(str_replace(self::NONCE_PLACEHOLDER, $nonce, $cached))
