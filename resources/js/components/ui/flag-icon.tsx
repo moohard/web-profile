@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import type { SVGAttributes } from 'react';
 
 /**
@@ -41,6 +42,10 @@ function IndonesiaFlag(props: SVGAttributes<SVGElement>) {
 
 /** Bendera Inggris (Union Jack) untuk kode `en`. */
 function UnitedKingdomFlag(props: SVGAttributes<SVGElement>) {
+    const uniqueId = useId().replace(/:/g, '');
+    const outerClipId = `uk-clip-${uniqueId}`;
+    const diagonalClipId = `uk-clip-t-${uniqueId}`;
+
     return (
         <svg
             {...props}
@@ -49,18 +54,18 @@ function UnitedKingdomFlag(props: SVGAttributes<SVGElement>) {
             role="img"
             aria-label="Bendera Inggris"
         >
-            <clipPath id="uk-clip">
+            <clipPath id={outerClipId}>
                 <path d="M0,0 v30 h60 v-30 z" />
             </clipPath>
-            <clipPath id="uk-clip-t">
+            <clipPath id={diagonalClipId}>
                 <path d="M30,15 h30 v15 z v15 h-30 z h-30 v-15 z v-15 h30 z" />
             </clipPath>
-            <g clipPath="url(#uk-clip)">
+            <g clipPath={`url(#${outerClipId})`}>
                 <path d="M0,0 v30 h60 v-30 z" fill="#012169" />
                 <path d="M0,0 L60,30 M60,0 L0,30" stroke="#ffffff" strokeWidth="6" />
                 <path
                     d="M0,0 L60,30 M60,0 L0,30"
-                    clipPath="url(#uk-clip-t)"
+                    clipPath={`url(#${diagonalClipId})`}
                     stroke="#C8102E"
                     strokeWidth="4"
                 />

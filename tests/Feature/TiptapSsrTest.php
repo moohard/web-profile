@@ -20,5 +20,5 @@ it('form Post dapat dirender SSR saat Tiptap belum diinisialisasi di client', fu
         ->get('/admin/posts/create')
         ->assertOk()
         ->assertSee('Tambah post')
-        ->assertSee('Memuat Konten dalam Bahasa Indonesia');
+        ->assertSee('data-testid="post-body-1-loading"', false);
 });

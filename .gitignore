@@ -30,6 +30,7 @@ yarn-error.log
 /.zed
 .env.*
 *.env
+!/.env.example
 credentials.json
 *.pem
 *.key

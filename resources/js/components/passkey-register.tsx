@@ -11,6 +11,10 @@ type Props = {
 
 export default function PasskeyRegistration({ onSuccess }: Props) {
     const [name, setName] = useState(() => {
+        if (typeof navigator === 'undefined') {
+            return '';
+        }
+
         const ua = navigator.userAgent;
 
         const browser = [
@@ -66,7 +70,11 @@ export default function PasskeyRegistration({ onSuccess }: Props) {
 
     if (!showForm) {
         return (
-            <Button variant="outline" onClick={() => setShowForm(true)}>
+            <Button
+                variant="outline"
+                onClick={() => setShowForm(true)}
+                data-testid="passkey-add-button"
+            >
                 Add passkey
             </Button>
         );
@@ -76,6 +84,7 @@ export default function PasskeyRegistration({ onSuccess }: Props) {
         <form
             onSubmit={handleSubmit}
             className="space-y-4 rounded-lg border border-border bg-muted/50 p-4"
+            data-testid="passkey-registration-form"
         >
             <div className="grid gap-2">
                 <Label htmlFor="passkey-name">Passkey name</Label>
@@ -87,6 +96,7 @@ export default function PasskeyRegistration({ onSuccess }: Props) {
                     placeholder="e.g., MacBook Pro, iPhone"
                     className="mt-1 block w-full border-foreground/20"
                     autoFocus
+                    data-testid="passkey-name-input"
                 />
                 <p className="text-xs text-muted-foreground">
                     A name helps you identify this passkey later.
@@ -96,10 +106,19 @@ export default function PasskeyRegistration({ onSuccess }: Props) {
             {error && <InputError message={error} />}
 
             <div className="flex gap-2">
-                <Button type="submit" disabled={isLoading || !name.trim()}>
+                <Button
+                    type="submit"
+                    disabled={isLoading || !name.trim()}
+                    data-testid="passkey-register-button"
+                >
                     {isLoading ? 'Registering...' : 'Register passkey'}
                 </Button>
-                <Button type="button" variant="ghost" onClick={handleCancel}>
+                <Button
+                    type="button"
+                    variant="ghost"
+                    onClick={handleCancel}
+                    data-testid="passkey-cancel-button"
+                >
                     Cancel
                 </Button>
             </div>

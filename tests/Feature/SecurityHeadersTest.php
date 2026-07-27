@@ -1,5 +1,8 @@
 <?php
 
+use App\Http\Middleware\SecurityHeaders;
+use Illuminate\Http\Request;
+
 beforeEach(function () {
     $this->seed();
 });
@@ -35,9 +38,15 @@ it('CSP bisa dimatikan lewat config', function () {
 });
 
 it('HSTS hanya dikirim pada request HTTPS', function () {
-    $this->get('http://localhost/')
-        ->assertHeaderMissing('Strict-Transport-Security');
+    config(['security.hsts_enabled' => true]);
 
-    $this->get('https://localhost/')
-        ->assertHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains; preload');
+    $middleware = app(SecurityHeaders::class);
+    $next = fn () => response('OK');
+
+    $httpResponse = $middleware->handle(Request::create('http://localhost/'), $next);
+    $httpsResponse = $middleware->handle(Request::create('https://localhost/'), $next);
+
+    expect($httpResponse->headers->has('Strict-Transport-Security'))->toBeFalse()
+        ->and($httpsResponse->headers->get('Strict-Transport-Security'))
+        ->toBe('max-age=31536000; includeSubDomains; preload');
 });

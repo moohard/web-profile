@@ -86,7 +86,9 @@ export default function LanguageTabs({
                         type="button"
                         role="tab"
                         aria-selected={active === lang.id}
+                        aria-controls={`${idPrefix}-language-panel-${lang.id}`}
                         onClick={() => setActive(lang.id)}
+                        data-testid={`${idPrefix}-language-tab-${lang.code}`}
                         className={cn(
                             'rounded-t-md px-3 py-1.5 text-sm font-medium transition-colors',
                             active === lang.id
@@ -109,8 +111,11 @@ export default function LanguageTabs({
             {languages.map((lang) => (
                 <div
                     key={lang.id}
+                    id={`${idPrefix}-language-panel-${lang.id}`}
                     role="tabpanel"
+                    aria-label={`${lang.name} (${lang.code.toUpperCase()})`}
                     hidden={active !== lang.id}
+                    data-testid={`${idPrefix}-language-panel-${lang.code}`}
                     className="space-y-1"
                 >
                     {renderPanel ? (
@@ -127,6 +132,7 @@ export default function LanguageTabs({
                                     onChange?.(lang.id, e.target.value)
                                 }
                                 placeholder={`Nama dalam ${lang.name}`}
+                                data-testid={`${idPrefix}-name-${lang.code}`}
                             />
                             <InputError message={errors?.[lang.id]} />
 
@@ -151,6 +157,7 @@ export default function LanguageTabs({
                                         rows={3}
                                         className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                                         placeholder={`Deskripsi dalam ${lang.name}`}
+                                        data-testid={`${idPrefix}-description-${lang.code}`}
                                     />
                                     <InputError
                                         message={descriptionErrors?.[lang.id]}

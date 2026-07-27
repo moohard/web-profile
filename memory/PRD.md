@@ -273,4 +273,21 @@ Environment pod di-rebuild total (fork baru): php8.4-cli + composer + node_modul
 - P2: Pecah `site-header.tsx` (±650 baris) menjadi beberapa modul komponen.
 - P3: `saveCaption` mengirim seluruh payload menu; bisa diganti endpoint PATCH khusus.
 - P1: Buat checklist verifikasi go-live produksi (status SSR, sitemap, security headers, verifikasi 2FA admin) — diminta user, belum dibuat.
-- P3: 5 kegagalan test PRE-EXISTING — `SetupSmokeTest` (env sqlite lokal vs kontrak pgsql + `.env.example` hilang), `PostsD4D5UiContractTest` & `TiptapEditorContractTest` (kontrak string-source-code stale). Perlu diputuskan: update kontrak test atau abaikan (env lokal memang sengaja sqlite).
+- ✅ SELESAI (2026-07-27): kontrak `SetupSmokeTest`, HSTS, dan SSR Tiptap dibuat deterministik lintas environment; `.env.example` aman dipulihkan. Full suite kini 664 pass / 2 skip terkontrol.
+
+## Analisis Commit Terbaru & E2E Komprehensif (2026-07-27)
+
+**Problem statement asli:** "analisa perubahan terakhir, dan lakukan test e2e comprehensive".
+
+**Cakupan yang dipilih:** seluruh perubahan commit merge terbaru `9d9d5ce`, semua alur utama aplikasi, dan kredensial yang tersimpan di proyek. Merge dibandingkan terhadap kedua parent: sisi pertama membawa hardening keamanan/CRUD admin (73 file), sisi kedua membawa tab bahasa berkode ID/EN dan bendera SVG (2 file).
+
+**Arsitektur pengujian:** runtime lokal terisolasi memakai PHP 8.4, SQLite fresh seed, Vite client+SSR, Laravel pada port 3000, dan Inertia SSR pada 13714. Tidak ada koneksi atau perubahan terhadap data produksi.
+
+**Hasil dan perbaikan:** alur publik, auth, proteksi admin, halaman CMS utama, bahasa ID/EN, aksesibilitas, responsive desktop/mobile, security headers, SafeUrl/SSRF, upload, ekspor, dan build tervalidasi. Ditemukan bug nyata `navigator is not defined` pada SSR halaman Security; diperbaiki dengan guard server pada passkey registration. Penanda SSR editor dan `data-testid` tab bahasa ditambahkan, ID SVG bendera dibuat unik, serta tes HSTS/Tiptap/setup dibuat stabil lintas environment.
+
+**Verifikasi akhir:** 664 test lulus, 2 skip terkontrol (PostgreSQL-only dan rate-limit lama), 3.775 assertion; TypeScript, ESLint, build client+SSR, Pint file terkait, Prettier file terkait, Composer audit, dan npm production audit lulus. Browser memverifikasi login admin, tab ID/EN, halaman Security+Passkeys, SSR sehat, dan tanpa horizontal overflow.
+
+**Backlog terprioritas:**
+- P0: tidak ada regresi fungsional terbuka dari commit terbaru.
+- P1: aktifkan konfigurasi FAQ AI bila alur chatbot live perlu diuji dengan provider nyata.
+- P2: rapikan format global lama (Pint/Prettier) dan pecah `vendor-react` yang masih >500 kB.

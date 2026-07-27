@@ -94,6 +94,7 @@ export function RichTextEditor({
                 id={id}
                 aria-label={ariaLabel}
                 aria-busy="true"
+                data-testid={id ? `${id}-loading` : 'rich-text-editor-loading'}
                 className="min-h-[240px] w-full animate-pulse rounded-md border border-input bg-muted"
             />
         );

@@ -1,0 +1,30 @@
+{
+  "summary": "Post-fix comprehensive regression for merge 9d9d5ce completed successfully.",
+  "commit_analysis": {
+    "head": "9d9d5ce85cdd0a5e799bcac77eb81e4cd8c28bde",
+    "first_parent_scope": "73 files: security hardening, admin CRUD and production controls",
+    "second_parent_scope": "2 files: ID/EN language tabs and SVG flags"
+  },
+  "fixes": [
+    "Guarded navigator access so the Security/Passkeys page renders through Inertia SSR",
+    "Added deterministic language-tab and rich-editor SSR test markers",
+    "Made repeated SVG flag clip-path IDs unique",
+    "Stabilized HSTS, Tiptap SSR and environment setup tests"
+  ],
+  "verification": {
+    "pest": "664 passed, 2 controlled skips, 3775 assertions",
+    "frontend": "TypeScript, ESLint and client+SSR build passed",
+    "security": "Composer audit and npm production audit: 0 advisories",
+    "browser": "Public/auth/admin/language/security flows passed; no tested horizontal overflow"
+  },
+  "not_working": [
+    "Live FAQ chat is disabled in the local seeded configuration, so provider-backed chat E2E was not executed"
+  ],
+  "artifacts": [
+    "/app/test_reports/final-pest.log",
+    "/app/test_reports/final-build.log",
+    "/app/test_reports/e2e-home.png",
+    "/app/test_reports/e2e-language-tabs-fixed.png",
+    "/app/test_reports/e2e-security-ssr-fixed.png"
+  ]
+}
