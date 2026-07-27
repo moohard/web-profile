@@ -53,7 +53,15 @@
         @fonts
 
         @viteReactRefresh
-        @vite(['resources/css/app.css', 'resources/js/app.tsx', "resources/js/pages/{$page['component']}.tsx"])
+        @php($isPublicPage = str_starts_with($page['component'], 'public/'))
+        @php($isSettingsPage = str_starts_with($page['component'], 'settings/'))
+        @vite([
+            'resources/css/app.css',
+            $isPublicPage
+                ? 'resources/js/public.tsx'
+                : ($isSettingsPage ? 'resources/js/settings.tsx' : 'resources/js/app.tsx'),
+            "resources/js/pages/{$page['component']}.tsx",
+        ])
         <x-inertia::head>
             <title>{{ config('app.name', 'Papenajam') }}</title>
         </x-inertia::head>

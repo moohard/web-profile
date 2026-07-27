@@ -1,9 +1,11 @@
 import { Head, usePage } from '@inertiajs/react';
+import { LazyMotion, domAnimation } from 'motion/react';
 import type { ReactNode } from 'react';
 import { AccessibilityToolbar } from '@/components/public/accessibility-toolbar';
 import { AnnouncementTicker } from '@/components/public/announcement-ticker';
 import { FaqChat } from '@/components/public/faq-chat';
 import { Hero } from '@/components/public/hero';
+import { PublicFlashToaster } from '@/components/public/public-flash-toaster';
 import { SiteFooter } from '@/components/public/site-footer';
 import { SiteHeader } from '@/components/public/site-header';
 import { TopBar } from '@/components/public/top-bar';
@@ -89,7 +91,7 @@ export default function PublicLayout(props: PublicLayoutProps) {
     const siteName = props.siteName ?? 'Pengadilan Agama Penajam';
 
     return (
-        <>
+        <LazyMotion features={domAnimation} strict>
             <Head>
                 <link
                     rel="alternate"
@@ -196,6 +198,7 @@ export default function PublicLayout(props: PublicLayoutProps) {
             <WhatsappFloat />
             <FaqChat />
             <AccessibilityToolbar />
-        </>
+            <PublicFlashToaster />
+        </LazyMotion>
     );
 }

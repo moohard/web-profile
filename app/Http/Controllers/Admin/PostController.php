@@ -149,6 +149,7 @@ class PostController extends Controller
                 : null);
             $this->syncTranslations($post, $data['translations']);
         });
+        PublicLayoutProps::flushCache();
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Post berhasil dibuat.']);
 
@@ -195,6 +196,7 @@ class PostController extends Controller
                 : null);
             $this->syncTranslations($post, $data['translations']);
         });
+        PublicLayoutProps::flushCache();
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Post berhasil diperbarui.']);
 

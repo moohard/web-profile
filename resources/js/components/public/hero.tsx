@@ -13,7 +13,7 @@ import {
     Twitter,
     Youtube,
 } from 'lucide-react';
-import { motion, useReducedMotion } from 'motion/react';
+import { m, useReducedMotion } from 'motion/react';
 import { cn } from '@/lib/utils';
 
 export type HeroProps = {
@@ -115,11 +115,11 @@ export function Hero({
     const title = heading?.trim() ? heading : DEFAULT_HEADING;
     const subtitle = subheading?.trim() ? subheading : DEFAULT_SUBHEADING;
 
-    const rise = (delay: number) =>
+    const rise = (delay: number, initialOpacity = 0) =>
         reduce
             ? {}
             : {
-                  initial: { opacity: 0, y: 22 },
+                  initial: { opacity: initialOpacity, y: 22 },
                   animate: { opacity: 1, y: 0 },
                   transition: {
                       duration: 0.7,
@@ -184,23 +184,23 @@ export function Hero({
             >
                 <div>
                     {isHome ? (
-                        <motion.div
+                        <m.div
                             {...rise(0)}
                             className="inline-flex items-center gap-2.5 rounded-full border border-[var(--color-accent-gold)]/35 bg-white/[0.06] px-4 py-1.5 text-[0.7rem] font-semibold tracking-[0.16em] text-[var(--color-accent-gold)] uppercase backdrop-blur-sm"
                         >
                             <BadgeCheck className="size-4 shrink-0" />
                             Berpredikat Informatif
-                        </motion.div>
+                        </m.div>
                     ) : (
-                        <motion.span
+                        <m.span
                             {...rise(0)}
                             aria-hidden
                             className="rule-gold block h-px w-10 rounded-full"
                         />
                     )}
 
-                    <motion.h1
-                        {...rise(0.08)}
+                    <m.h1
+                        {...rise(0.08, 0.01)}
                         className={
                             isHome
                                 ? 'mt-7 max-w-2xl font-display text-[2.5rem] leading-[1.02] font-semibold tracking-[-0.02em] text-balance text-white sm:text-6xl lg:text-[4.25rem]'
@@ -208,9 +208,9 @@ export function Hero({
                         }
                     >
                         {isHome ? <SplitHeading text={title} /> : title}
-                    </motion.h1>
+                    </m.h1>
 
-                    <motion.p
+                    <m.p
                         {...rise(0.16)}
                         className={
                             isHome
@@ -219,9 +219,9 @@ export function Hero({
                         }
                     >
                         {subtitle}
-                    </motion.p>
+                    </m.p>
 
-                    <motion.div
+                    <m.div
                         {...rise(0.24)}
                         className={cn(
                             'mt-9 flex flex-wrap items-center gap-3',
@@ -252,38 +252,40 @@ export function Hero({
                             <Scale className="size-4" aria-hidden />
                             Cari Informasi Perkara
                         </a>
-                    </motion.div>
+                    </m.div>
 
-                    {isHome && socialLinks && Object.keys(socialLinks).length > 0 && (
-                        <motion.div
-                            {...rise(0.32)}
-                            className="mt-10 flex flex-wrap items-center gap-x-5 gap-y-3"
-                        >
-                            <span className="text-[0.7rem] font-semibold tracking-[0.18em] text-white/60 uppercase">
-                                Ikuti kami
-                            </span>
-                            <div className="flex flex-wrap items-center gap-2">
-                                {Object.entries(socialLinks).map(
-                                    ([name, url]) => (
-                                        <a
-                                            key={name}
-                                            href={url}
-                                            target="_blank"
-                                            rel="noreferrer"
-                                            aria-label={name}
-                                            className="inline-flex size-10 items-center justify-center rounded-full border border-white/12 bg-white/5 text-white transition-all duration-300 hover:-translate-y-0.5 hover:border-[var(--color-accent-gold)]/50 hover:text-[var(--color-accent-gold)]"
-                                        >
-                                            {getSocialIcon(name)}
-                                        </a>
-                                    ),
-                                )}
-                            </div>
-                        </motion.div>
-                    )}
+                    {isHome &&
+                        socialLinks &&
+                        Object.keys(socialLinks).length > 0 && (
+                            <m.div
+                                {...rise(0.32)}
+                                className="mt-10 flex flex-wrap items-center gap-x-5 gap-y-3"
+                            >
+                                <span className="text-[0.7rem] font-semibold tracking-[0.18em] text-white/60 uppercase">
+                                    Ikuti kami
+                                </span>
+                                <div className="flex flex-wrap items-center gap-2">
+                                    {Object.entries(socialLinks).map(
+                                        ([name, url]) => (
+                                            <a
+                                                key={name}
+                                                href={url}
+                                                target="_blank"
+                                                rel="noreferrer"
+                                                aria-label={name}
+                                                className="inline-flex size-10 items-center justify-center rounded-full border border-white/12 bg-white/5 text-white transition-all duration-300 hover:-translate-y-0.5 hover:border-[var(--color-accent-gold)]/50 hover:text-[var(--color-accent-gold)]"
+                                            >
+                                                {getSocialIcon(name)}
+                                            </a>
+                                        ),
+                                    )}
+                                </div>
+                            </m.div>
+                        )}
                 </div>
 
                 {isHome && (
-                    <motion.aside
+                    <m.aside
                         {...(reduce
                             ? {}
                             : {
@@ -387,7 +389,7 @@ export function Hero({
                                 );
                             })}
                         </div>
-                    </motion.aside>
+                    </m.aside>
                 )}
             </div>
 

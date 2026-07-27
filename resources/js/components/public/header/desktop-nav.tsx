@@ -1,5 +1,5 @@
 import { ChevronDown } from 'lucide-react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import type { PublicMenuItem } from '@/layouts/public-layout';
 import { cn } from '@/lib/utils';
@@ -124,7 +124,7 @@ export function DesktopNav({
 
             <AnimatePresence>
                 {openItem && (
-                    <motion.div
+                    <m.div
                         key={openItem.label}
                         initial={reduce ? false : { opacity: 0, y: -8 }}
                         animate={{ opacity: 1, y: 0 }}
@@ -138,7 +138,7 @@ export function DesktopNav({
                             currentPath={currentPath}
                             onNavigate={() => setOpenLabel(null)}
                         />
-                    </motion.div>
+                    </m.div>
                 )}
             </AnimatePresence>
         </nav>

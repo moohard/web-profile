@@ -9,7 +9,12 @@ import { defineConfig } from 'vite';
 export default defineConfig({
     plugins: [
         laravel({
-            input: ['resources/css/app.css', 'resources/js/app.tsx'],
+            input: [
+                'resources/css/app.css',
+                'resources/js/app.tsx',
+                'resources/js/public.tsx',
+                'resources/js/settings.tsx',
+            ],
             ssr: 'resources/js/ssr.tsx',
             refresh: true,
             fonts: [
@@ -57,8 +62,15 @@ export default defineConfig({
                         return 'vendor-radix';
                     }
 
-                    if (id.includes('react-dom') || id.includes('/react/')) {
-                        return 'vendor-react';
+                    if (id.includes('react-dom')) {
+                        return 'vendor-react-dom';
+                    }
+
+                    if (
+                        id.includes('/node_modules/react/') ||
+                        id.includes('/node_modules/scheduler/')
+                    ) {
+                        return 'vendor-react-core';
                     }
 
                     return undefined;

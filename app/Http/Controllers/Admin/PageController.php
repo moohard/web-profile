@@ -109,6 +109,7 @@ class PageController extends Controller
 
             $this->syncTranslations($page, $data['translations']);
         });
+        PublicLayoutProps::flushCache();
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Halaman berhasil dibuat.']);
 
@@ -150,6 +151,7 @@ class PageController extends Controller
 
             $this->syncTranslations($page, $data['translations']);
         });
+        PublicLayoutProps::flushCache();
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Halaman berhasil diperbarui.']);
 

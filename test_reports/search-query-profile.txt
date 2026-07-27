@@ -1,0 +1,26 @@
+1 | 0.14 | select * from "languages" where "code" = ? limit 1
+2 | 0.17 | select * from "post_translations" where "language_id" = ? and exists (select * from "posts" where "post_translations"."post_id" = "posts"."id" and "posts"."deleted_at" is null) and "status" = ? and ("published_at" is null or "published_at" <= ?) and ("title" like ? or "body" like ?) order by "published_at" desc limit 30
+3 | 0.15 | select * from "page_translations" where "language_id" = ? and "status" = ? and exists (select * from "pages" where "page_translations"."page_id" = "pages"."id" and "pages"."deleted_at" is null) and "title" like ? limit 15
+4 | 0.06 | select * from "cache" where "key" in (?)
+5 | 0.05 | select * from "languages" where "code" = ? limit 1
+6 | 0.06 | select "id", "code", "name" from "languages" where "is_active" = ? order by "is_default" desc, "sort_order" asc
+7 | 0.03 | select * from "cache" where "key" in (?)
+8 | 0.03 | select * from "languages" where "code" = ? limit 1
+9 | 0.03 | select * from "cache" where "key" in (?)
+10 | 0.03 | select * from "languages" where "code" = ? limit 1
+11 | 0.06 | select * from "languages" where "code" = ? limit 1
+12 | 0.04 | select * from "cache" where "key" in (?)
+13 | 0.05 | select * from "ai_configs" where "task" = ? and "enabled" = ? limit 1
+14 | 0.04 | select * from "cache" where "key" in (?)
+15 | 0.04 | select * from "languages" where "code" = ? limit 1
+16 | 0.04 | select * from "languages" where "code" = ? limit 1
+17 | 0.08 | select * from "widget_placements" where exists (select * from "widgets" where "widget_placements"."widget_id" = "widgets"."id" and "is_active" = ?) order by "sort_order" asc
+18 | 0.06 | select * from "widgets" where "widgets"."id" in (1, 2)
+19 | 0.08 | select * from "widget_translations" where "widget_translations"."widget_id" in (1, 2) and "language_id" = ?
+20 | 0.06 | select * from "widget_placement_targets" where "widget_placement_targets"."placement_id" in (1, 2)
+21 | 0.1 | select * from "cache" where "key" in (?)
+22 | 0.04 | select * from "cache" where "key" in (?)
+23 | 0.07 | select * from "cache" where "key" in (?)
+24 | 0.03 | select * from "cache" where "key" in (?)
+25 | 0.06 | select * from "cache" where "key" in (?)
+26 | 0.03 | select * from "cache" where "key" in (?)

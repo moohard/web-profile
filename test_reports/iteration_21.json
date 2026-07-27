@@ -1,0 +1,116 @@
+{
+  "summary": "Completed backend+frontend verification for optimization scope. Code splitting entry selection is correct, static JS closures reduced ~31-33%, max chunk <500KB. LCP targets passed on tested routes, but homepage warm TTFB median exceeded <100ms target in this environment.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {
+        "endpoint": "GET / (homepage)",
+        "issue": "Warm TTFB target (<100ms) not met in browser runs; medians observed 120.4ms and 181.2ms across repeated 3-run checks."
+      }
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [
+      {
+        "flow": "Web Vitals target compliance",
+        "issue": "Homepage warm TTFB remains above target despite code splitting success.",
+        "affected_selectors": []
+      }
+    ],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/tests/Feature/PerformanceOptimizationTest.php",
+    "/app/tests/Feature/SettingsControllerQueryProfileTest.php",
+    "/app/tests/Feature/Admin/ContentTypeCrudTest.php",
+    "/app/tests/Feature/Admin/PostCrudTest.php",
+    "/app/tests/Feature/Admin/PageCrudTest.php",
+    "/app/tests/Feature/Admin/AwardCrudTest.php",
+    "/app/tests/Feature/Admin/InnovationCrudTest.php",
+    "/app/tests/Feature/Admin/IntegrityZoneCrudTest.php",
+    "/app/tests/Feature/Public/ContactSubmitTest.php",
+    "/app/tests/Feature/Public/RatingSubmitTest.php",
+    "/app/tests/Feature/Public/TestimonialSubmitTest.php",
+    "/app/test_reports/pytest/iteration_21_pest.xml",
+    "/app/test_reports/pytest/iteration_21_targeted_crud.xml",
+    "/app/test_reports/pytest/iteration_21_settings_query_profile.xml"
+  ],
+  "action_items": [
+    "Investigate homepage server/render path to bring warm TTFB under 100ms in preview/prod-like runtime.",
+    "Add/standardize data-testid on remaining interactive admin/settings controls for more robust UI regression automation."
+  ],
+  "critical_code_review_comments": [
+    "Entry switching in app.blade.php is correct: public/* -> resources/js/public.tsx, settings/* -> resources/js/settings.tsx, others -> resources/js/app.tsx.",
+    "Public flash toast path is preserved: ContactController flashes toast and PublicFlashToaster lazy-loads Toaster only when flash.toast exists.",
+    "Profile save button still uses data-test (not data-testid), reducing selector consistency for automated UI tests."
+  ],
+  "updated_files": [
+    "/app/tests/Feature/SettingsControllerQueryProfileTest.php",
+    "/app/test_reports/iteration_21.json"
+  ],
+  "success_rate": {
+    "backend": "100%",
+    "frontend": "92%"
+  },
+  "seed_data_creation": "No new seed data created.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Measured static JS closures from manifest+asset sizes: home 753,473 bytes (~31.45% down vs 1,099,079), search 697,671 (~33.12% down vs 1,043,244), settings/profile 778,014 (~33.49% down vs 1,169,718), admin/settings 820,319. Largest chunk: rich-text-editor 402,722 (<500KB). Browser medians: home TTFB 120.4ms (and separate check 181.2ms), LCP 692ms; search TTFB 33.7ms LCP 312ms; admin/settings TTFB 76.6ms LCP 268ms; settings/profile TTFB 54.1ms LCP 184ms. SSR health endpoint http://127.0.0.1:13714/health returned 200 with no hydration/LazyMotion errors in console/pageerror logs.",
+  "rca of the issue": "Primary failing target is homepage warm TTFB. Reproduction: open '/' repeatedly in desktop browser (1920 width), collect responseStart-requestStart from navigation timing over 3 warm runs; observed median >100ms. Mitigation direction: profile Laravel homepage render pipeline (DB/cache hit path + middleware + SSR response assembly) and compare with faster routes (/pencarian, /settings/profile) which already meet target.",
+  "target_verification": {
+    "initial_bundle_down_gte_30": {
+      "status": "PASS",
+      "details": {
+        "home": "31.45%",
+        "search": "33.12%",
+        "settings_profile": "33.49%"
+      }
+    },
+    "no_chunk_over_500kb": {
+      "status": "PASS",
+      "details": "Largest JS chunk rich-text-editor-BIH_1kBu.js = 402,722 bytes"
+    },
+    "public_lcp_lt_1_5s": {
+      "status": "PASS",
+      "details": {
+        "home_median_ms": 692,
+        "search_median_ms": 312
+      }
+    },
+    "warm_ttfb_lt_100ms": {
+      "status": "FAIL",
+      "details": {
+        "home_median_ms": 120.4,
+        "home_recheck_median_ms": 181.2,
+        "search_median_ms": 33.7,
+        "admin_settings_median_ms": 76.6,
+        "settings_profile_median_ms": 54.1
+      }
+    },
+    "query_profile_targets": {
+      "status": "PASS",
+      "details": {
+        "home_warm_queries": "<=16 (passed via PerformanceOptimizationTest)",
+        "search_warm_queries": "<=14 (passed via PerformanceOptimizationTest)",
+        "settings_warm_queries": "<=5 (passed via SettingsControllerQueryProfileTest)"
+      }
+    },
+    "ui_functionality_identical_and_motion_ok": {
+      "status": "PASS",
+      "details": "Homepage/search/admin settings/profile flows render and navigate correctly; motion chunk present; no hydration errors observed."
+    },
+    "public_flash_toast_functional": {
+      "status": "PASS",
+      "details": "Verified by code path + feature tests: contact submit flashes toast in controller and PublicFlashToaster lazy-loads Toaster when flash exists."
+    },
+    "ssr_health": {
+      "status": "PASS",
+      "details": "GET http://127.0.0.1:13714/health => 200"
+    },
+    "cleanup_status": {
+      "status": "PASS",
+      "details": "No persistent test artifacts/data introduced in this run."
+    }
+  }
+}

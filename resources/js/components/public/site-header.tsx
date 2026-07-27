@@ -8,7 +8,7 @@ import {
     Search,
     X,
 } from 'lucide-react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import { LocaleSwitcher } from '@/components/locale-switcher';
 import { Button } from '@/components/ui/button';
@@ -257,11 +257,14 @@ function DesktopNav({
     const reduce = useReducedMotion();
     const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-    useEffect(() => () => {
-        if (timer.current) {
-            clearTimeout(timer.current);
-        }
-    }, []);
+    useEffect(
+        () => () => {
+            if (timer.current) {
+                clearTimeout(timer.current);
+            }
+        },
+        [],
+    );
 
     const openItem = items.find(
         (item) => item.label === openLabel && (item.children ?? []).length > 0,
@@ -354,7 +357,7 @@ function DesktopNav({
 
             <AnimatePresence>
                 {openItem && (
-                    <motion.div
+                    <m.div
                         key={openItem.label}
                         initial={reduce ? false : { opacity: 0, y: -8 }}
                         animate={{ opacity: 1, y: 0 }}
@@ -368,7 +371,7 @@ function DesktopNav({
                             currentPath={currentPath}
                             onNavigate={() => setOpenLabel(null)}
                         />
-                    </motion.div>
+                    </m.div>
                 )}
             </AnimatePresence>
         </nav>
@@ -647,7 +650,7 @@ export function SiteHeader({
 
             <AnimatePresence>
                 {searchOpen && (
-                    <motion.div
+                    <m.div
                         initial={{ opacity: 0, height: 0 }}
                         animate={{ opacity: 1, height: 'auto' }}
                         exit={{ opacity: 0, height: 0 }}
@@ -662,7 +665,7 @@ export function SiteHeader({
                                 className="max-w-2xl"
                             />
                         </div>
-                    </motion.div>
+                    </m.div>
                 )}
             </AnimatePresence>
         </header>

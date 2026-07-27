@@ -1,0 +1,42 @@
+1 | 0.13 | select * from "languages" where "code" = ? limit 1
+2 | 0.14 | select * from "post_translations" where "language_id" = ? and exists (select * from "posts" where "post_translations"."post_id" = "posts"."id" and "posts"."deleted_at" is null) and "status" = ? and ("published_at" is null or "published_at" <= ?) order by "published_at" desc limit 6
+3 | 0.05 | select * from "posts" where "posts"."id" in (1) and "posts"."deleted_at" is null
+4 | 0.07 | select * from "content_types" where "content_types"."id" in (2)
+5 | 0.05 | select * from "cache" where "key" in (?)
+6 | 0.05 | select * from "languages" where "code" = ? limit 1
+7 | 0.06 | select "id", "code", "name" from "languages" where "is_active" = ? order by "is_default" desc, "sort_order" asc
+8 | 0.03 | select * from "cache" where "key" in (?)
+9 | 0.04 | select * from "languages" where "code" = ? limit 1
+10 | 0.03 | select * from "cache" where "key" in (?)
+11 | 0.04 | select * from "languages" where "code" = ? limit 1
+12 | 0.07 | select * from "languages" where "code" = ? limit 1
+13 | 0.09 | select * from "widget_placements" where exists (select * from "widgets" where "widget_placements"."widget_id" = "widgets"."id" and "is_active" = ?) order by "sort_order" asc
+14 | 0.05 | select * from "widgets" where "widgets"."id" in (1, 2)
+15 | 0.08 | select * from "widget_translations" where "widget_translations"."widget_id" in (1, 2) and "language_id" = ?
+16 | 0.05 | select * from "widget_placement_targets" where "widget_placement_targets"."placement_id" in (1, 2)
+17 | 0.09 | select * from "cache" where "key" in (?)
+18 | 0.04 | select * from "cache" where "key" in (?)
+19 | 0.1 | select * from "cache" where "key" in (?)
+20 | 0.03 | select * from "cache" where "key" in (?)
+21 | 0.08 | select * from "cache" where "key" in (?)
+22 | 0.03 | select * from "cache" where "key" in (?)
+23 | 0.1 | select "name", "payload" from "settings" where "group" = ?
+24 | 0.07 | select * from "content_types" where "slug" = ? limit 1
+25 | 0.13 | select * from "post_translations" where "language_id" = ? and exists (select * from "posts" where "post_translations"."post_id" = "posts"."id" and "type_id" = ? and "posts"."deleted_at" is null) and "status" = ? and ("published_at" is null or "published_at" <= ?) order by "published_at" desc limit 8
+26 | 0.04 | select * from "content_types" where "slug" = ? limit 1
+27 | 0.08 | select * from "post_translations" where "language_id" = ? and exists (select * from "posts" where "post_translations"."post_id" = "posts"."id" and "type_id" = ? and "posts"."deleted_at" is null) and "status" = ? and ("published_at" is null or "published_at" <= ?) order by "published_at" desc limit 8
+28 | 0.04 | select * from "content_types" where "slug" = ? limit 1
+29 | 0.08 | select * from "post_translations" where "language_id" = ? and exists (select * from "posts" where "post_translations"."post_id" = "posts"."id" and "type_id" = ? and "posts"."deleted_at" is null) and "status" = ? and ("published_at" is null or "published_at" <= ?) order by "published_at" desc limit 8
+30 | 0.05 | select * from "languages" where "code" = ? limit 1
+31 | 0.06 | select * from "cache" where "key" in (?)
+32 | 0.04 | select * from "ai_configs" where "task" = ? and "enabled" = ? limit 1
+33 | 0.04 | select * from "cache" where "key" in (?)
+34 | 0.03 | select * from "languages" where "code" = ? limit 1
+35 | 0.06 | select "id", "title", "description", "image_path", "year", "link", "sort_order" from "awards" order by "sort_order" asc, "id" asc
+36 | 0.07 | select "id", "title", "icon", "link", "sort_order" from "innovations" order by "sort_order" asc, "id" asc
+37 | 0.06 | select "id", "title", "image_path", "link", "sort_order" from "integrity_zones" order by "sort_order" asc, "id" asc
+38 | 0.09 | select * from "homepage_links" where "group" = ? and "is_active" = ? order by "sort_order" asc, "id" asc
+39 | 0.06 | select * from "homepage_links" where "group" = ? and "is_active" = ? order by "sort_order" asc, "id" asc
+40 | 0.06 | select * from "homepage_links" where "group" = ? and "is_active" = ? order by "sort_order" asc, "id" asc
+41 | 0.06 | select * from "cache" where "key" in (?)
+42 | 0.04 | select * from "languages" where "code" = ? limit 1

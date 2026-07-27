@@ -40,6 +40,12 @@ class PublicLayoutProps
     {
         foreach (Language::query()->pluck('id') as $languageId) {
             Cache::forget("public_layout.{$languageId}");
+            Cache::forget("public_home.{$languageId}");
+        }
+
+        foreach (['public_region.version', 'public_search.version'] as $versionKey) {
+            $version = (int) Cache::get($versionKey, 1);
+            Cache::forever($versionKey, $version + 1);
         }
     }
 
@@ -194,8 +200,16 @@ class PublicLayoutProps
      */
     public static function region(?string $targetType = null, ?string $targetRef = null): array
     {
+        $languageId = Language::current()->id;
+        $version = Cache::rememberForever('public_region.version', fn (): int => 1);
+        $context = hash('sha256', ($targetType ?? '').'|'.($targetRef ?? ''));
+
         return [
-            'widgets' => self::resolveWidgets(Language::current()->id, $targetType, $targetRef),
+            'widgets' => Cache::remember(
+                "public_region.{$version}.{$languageId}.{$context}",
+                now()->addMinutes(15),
+                fn (): array => self::resolveWidgets($languageId, $targetType, $targetRef),
+            ),
         ];
     }
 

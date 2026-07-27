@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites>
+  <testsuite name="Tests\Feature\SettingsControllerQueryProfileTest" file="tests/Feature/SettingsControllerQueryProfileTest.php" tests="1" assertions="2" errors="0" failures="0" skipped="0" time="0.415562">
+    <testcase name="it profiles settings controller warm query count at five or less" file="tests/Feature/SettingsControllerQueryProfileTest.php::it profiles settings controller warm query count at five or less" class="Tests\Feature\SettingsControllerQueryProfileTest" classname="Tests.Feature.SettingsControllerQueryProfileTest" assertions="2" time="0.415562"/>
+  </testsuite>
+</testsuites>

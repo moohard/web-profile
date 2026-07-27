@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\IntegrityZoneRequest;
 use App\Models\IntegrityZone;
+use App\Support\PublicLayoutProps;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -28,6 +29,7 @@ class IntegrityZoneController extends Controller
     public function store(IntegrityZoneRequest $request): RedirectResponse
     {
         IntegrityZone::create($request->validated());
+        PublicLayoutProps::flushCache();
 
         return to_route('admin.integrity-zones.index');
     }
@@ -40,6 +42,7 @@ class IntegrityZoneController extends Controller
     public function update(IntegrityZoneRequest $request, IntegrityZone $integrityZone): RedirectResponse
     {
         $integrityZone->update($request->validated());
+        PublicLayoutProps::flushCache();
 
         return to_route('admin.integrity-zones.index');
     }
@@ -47,6 +50,7 @@ class IntegrityZoneController extends Controller
     public function destroy(IntegrityZone $integrityZone): RedirectResponse
     {
         $integrityZone->delete();
+        PublicLayoutProps::flushCache();
 
         return to_route('admin.integrity-zones.index');
     }

@@ -13,6 +13,7 @@ use App\Support\PublicLayoutProps;
 use App\Support\PublicLocaleLinks;
 use App\Support\Seo\SeoProps;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -29,45 +30,14 @@ class SearchController extends Controller
         $results = [];
 
         if ($query !== '') {
-            $like = '%'.str_replace(['%', '_'], ['\%', '\_'], $query).'%';
+            $version = Cache::rememberForever('public_search.version', fn (): int => 1);
+            $cacheKey = 'public_search.'.$version.'.'.$langId.'.'.hash('sha256', mb_strtolower($query));
 
-            $posts = PostTranslation::query()
-                ->with('post.type')
-                ->where('language_id', $langId)
-                ->whereHas('post')
-                ->published()
-                ->where(fn ($builder) => $builder
-                    ->where('title', 'like', $like)
-                    ->orWhere('body', 'like', $like))
-                ->orderByDesc('published_at')
-                ->limit(30)
-                ->get()
-                ->map(fn (PostTranslation $translation): array => [
-                    'id' => 'post-'.$translation->id,
-                    'title' => $translation->title,
-                    'excerpt' => excerpt($translation->body),
-                    'url' => LocaleUrl::for($locale, '/'.$translation->post->type->slug.'/'.$translation->slug),
-                    'type' => $translation->post->type->slug,
-                    'published_at' => $translation->published_at?->toIso8601String(),
-                ]);
-
-            $pages = PageTranslation::query()
-                ->where('language_id', $langId)
-                ->where('status', 'Published')
-                ->whereHas('page')
-                ->where('title', 'like', $like)
-                ->limit(15)
-                ->get()
-                ->map(fn (PageTranslation $translation): array => [
-                    'id' => 'page-'.$translation->id,
-                    'title' => $translation->title,
-                    'excerpt' => $translation->meta_description,
-                    'url' => LocaleUrl::for($locale, '/'.$translation->slug),
-                    'type' => 'halaman',
-                    'published_at' => null,
-                ]);
-
-            $results = $pages->concat($posts)->values()->all();
+            $results = Cache::remember(
+                $cacheKey,
+                now()->addMinutes(10),
+                fn (): array => $this->resultsFor($query, $langId, $locale),
+            );
         }
 
         $localeLinks = PublicLocaleLinks::home();
@@ -85,5 +55,49 @@ class SearchController extends Controller
                 ),
             ],
         ));
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function resultsFor(string $query, int $langId, string $locale): array
+    {
+        $like = '%'.str_replace(['%', '_'], ['\%', '\_'], $query).'%';
+
+        $posts = PostTranslation::query()
+            ->with('post.type')
+            ->where('language_id', $langId)
+            ->whereHas('post')
+            ->published()
+            ->where(fn ($builder) => $builder
+                ->where('title', 'like', $like)
+                ->orWhere('body', 'like', $like))
+            ->orderByDesc('published_at')
+            ->limit(30)
+            ->get()
+            ->map(fn (PostTranslation $translation): array => [
+                'id' => 'post-'.$translation->id,
+                'title' => $translation->title,
+                'excerpt' => excerpt($translation->body),
+                'url' => LocaleUrl::for($locale, '/'.$translation->post->type->slug.'/'.$translation->slug),
+                'type' => $translation->post->type->slug,
+                'published_at' => $translation->published_at?->toIso8601String(),
+            ]);
+
+        $pages = PageTranslation::query()
+            ->where('language_id', $langId)
+            ->where('status', 'Published')
+            ->whereHas('page')
+            ->where('title', 'like', $like)
+            ->limit(15)
+            ->get()
+            ->map(fn (PageTranslation $translation): array => [
+                'id' => 'page-'.$translation->id,
+                'title' => $translation->title,
+                'excerpt' => $translation->meta_description,
+                'url' => LocaleUrl::for($locale, '/'.$translation->slug),
+                'type' => 'halaman',
+                'published_at' => null,
+            ]);
+
+        return $pages->concat($posts)->values()->all();
     }
 }

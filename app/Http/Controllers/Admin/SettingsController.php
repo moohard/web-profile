@@ -24,6 +24,10 @@ class SettingsController extends Controller
         $seo = app(SeoSettings::class);
         $whatsapp = app(WhatsappSettings::class);
         $languages = Language::active()->get(['id', 'code', 'name']);
+        $footerText = SettingTranslation::query()
+            ->where('key', 'site.footer_text')
+            ->whereIn('language_id', $languages->pluck('id'))
+            ->pluck('value', 'language_id');
 
         return Inertia::render('admin/settings/index', [
             'site' => [
@@ -71,10 +75,7 @@ class SettingsController extends Controller
             ],
             'footerText' => $languages->map(fn (Language $language): array => [
                 'language_id' => $language->id,
-                'value' => SettingTranslation::query()
-                    ->where('key', 'site.footer_text')
-                    ->where('language_id', $language->id)
-                    ->value('value') ?? '',
+                'value' => $footerText->get($language->id) ?? '',
             ])->all(),
             'whatsapp' => [
                 'number' => $whatsapp->number,

@@ -1,4 +1,4 @@
-import { motion, useReducedMotion } from 'motion/react';
+import { m, useReducedMotion } from 'motion/react';
 import type { ReactNode } from 'react';
 
 export type RevealDirection = 'up' | 'left' | 'right' | 'scale';
@@ -48,15 +48,19 @@ export function Reveal({
             : variant.initial;
 
     return (
-        <motion.div
+        <m.div
             className={className}
             initial={initial}
             whileInView={variant.animate}
             viewport={{ once: true, margin: '-80px' }}
-            transition={{ duration: 0.55, delay, ease: [0.22, 1, 0.36, 1] }}
+            transition={{
+                duration: 0.55,
+                delay,
+                ease: [0.22, 1, 0.36, 1],
+            }}
         >
             {children}
-        </motion.div>
+        </m.div>
     );
 }
 

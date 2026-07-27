@@ -21,6 +21,8 @@ use Illuminate\Support\Facades\Cache;
  */
 class Language extends Model
 {
+    private static ?self $currentLanguage = null;
+
     /** @use HasFactory<LanguageFactory> */
     use HasFactory;
 
@@ -89,7 +91,14 @@ class Language extends Model
 
     public static function current(): self
     {
-        return static::where('code', app()->getLocale())->first() ?? static::defaultModel();
+        $locale = app()->getLocale();
+
+        if (static::$currentLanguage?->code === $locale) {
+            return static::$currentLanguage;
+        }
+
+        return static::$currentLanguage = static::where('code', $locale)->first()
+            ?? static::defaultModel();
     }
 
     public function isInUse(): bool
@@ -123,6 +132,7 @@ class Language extends Model
      */
     public static function flushCache(?string $previousCode = null): void
     {
+        static::$currentLanguage = null;
         Cache::forget('language.default_code');
         Cache::forget('language.default');
 

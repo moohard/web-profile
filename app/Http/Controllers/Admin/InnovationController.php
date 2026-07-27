@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\InnovationRequest;
 use App\Models\Innovation;
+use App\Support\PublicLayoutProps;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -28,6 +29,7 @@ class InnovationController extends Controller
     public function store(InnovationRequest $request): RedirectResponse
     {
         Innovation::create($request->validated());
+        PublicLayoutProps::flushCache();
 
         return to_route('admin.innovations.index');
     }
@@ -40,6 +42,7 @@ class InnovationController extends Controller
     public function update(InnovationRequest $request, Innovation $innovation): RedirectResponse
     {
         $innovation->update($request->validated());
+        PublicLayoutProps::flushCache();
 
         return to_route('admin.innovations.index');
     }
@@ -47,6 +50,7 @@ class InnovationController extends Controller
     public function destroy(Innovation $innovation): RedirectResponse
     {
         $innovation->delete();
+        PublicLayoutProps::flushCache();
 
         return to_route('admin.innovations.index');
     }
