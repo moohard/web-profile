@@ -1,0 +1,66 @@
+{
+  "anonymous_miss": {
+    "http": [
+      "HTTP/1.1 200 OK"
+    ],
+    "x_page_cache": [
+      "MISS"
+    ],
+    "has_csp": true,
+    "has_security_headers": true
+  },
+  "anonymous_hit1": {
+    "http": [
+      "HTTP/1.1 200 OK"
+    ],
+    "x_page_cache": [
+      "HIT"
+    ],
+    "has_csp": true,
+    "has_security_headers": true
+  },
+  "anonymous_hit2": {
+    "http": [
+      "HTTP/1.1 200 OK"
+    ],
+    "x_page_cache": [
+      "HIT"
+    ],
+    "has_csp": true,
+    "has_security_headers": true
+  },
+  "query_string": {
+    "http": [
+      "HTTP/1.1 200 OK"
+    ],
+    "x_page_cache": [],
+    "has_csp": true,
+    "has_security_headers": true
+  },
+  "inertia": {
+    "http": [
+      "HTTP/1.1 409 Conflict"
+    ],
+    "x_page_cache": [],
+    "has_csp": false,
+    "has_security_headers": false
+  },
+  "authenticated": {
+    "http": [
+      "HTTP/1.1 200 OK"
+    ],
+    "x_page_cache": [],
+    "has_csp": true,
+    "has_security_headers": true
+  },
+  "flash_first_home": {
+    "http": [
+      "HTTP/1.1 200 OK"
+    ],
+    "x_page_cache": [
+      "HIT"
+    ],
+    "has_csp": true,
+    "has_security_headers": true
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "nonce_pairs": [
+    {
+      "sample": "miss",
+      "csp_nonce": "wAZFHfBVrrke7z4CcfIL8TQ0ubzzIksFksehoks8",
+      "inline_nonce": "wAZFHfBVrrke7z4CcfIL8TQ0ubzzIksFksehoks8",
+      "match": true
+    },
+    {
+      "sample": "hit1",
+      "csp_nonce": "Dt5jCNN4GFKaJ0ypa39YNBALZPzsjxuSXdij71bs",
+      "inline_nonce": "Dt5jCNN4GFKaJ0ypa39YNBALZPzsjxuSXdij71bs",
+      "match": true
+    },
+    {
+      "sample": "hit2",
+      "csp_nonce": "bGgILibTLbk9Oj0AXcvoOGNUTyOmoaPE4zO4JcPu",
+      "inline_nonce": "bGgILibTLbk9Oj0AXcvoOGNUTyOmoaPE4zO4JcPu",
+      "match": true
+    }
+  ],
+  "distinct_inline_nonces": 3
+}

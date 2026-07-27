@@ -1,0 +1,16 @@
+{
+  "entry_closure_bytes": {
+    "home": 750706,
+    "search": 694904,
+    "settings_profile": 732585
+  },
+  "reduction_pct": {
+    "home": 31.7,
+    "search": 33.39,
+    "settings_profile": 37.37
+  },
+  "largest_js_chunk": {
+    "name": "assets/rich-text-editor-BIH_1kBu.js",
+    "bytes": 402722
+  }
+}

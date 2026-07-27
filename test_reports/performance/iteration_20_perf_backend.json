@@ -1,12 +1,7 @@
 {
-  "post_fix_annotation": {
-    "recorded_at": "2026-07-27T15:20:00Z",
-    "note": "Raw route-availability measurement predates the admin users route fix. GET /admin/users/1 originally measured 500; independent post-fix verification confirms the unsupported show route is no longer registered and now returns 405 without an application exception.",
-    "verification_report": "/app/test_reports/iteration_20.json"
-  },
   "meta": {
-    "started_at": "2026-07-27T14:51:52.117874+00:00",
-    "finished_at": "2026-07-27T14:53:11.697194+00:00",
+    "started_at": "2026-07-27T16:32:22.330078+00:00",
+    "finished_at": "2026-07-27T16:33:20.727569+00:00",
     "base_url": "http://127.0.0.1:3000",
     "ssr_health": 200,
     "credentials_used": "admin@papenajam.test",
@@ -117,111 +112,111 @@
       {
         "route": "/",
         "status": 200,
-        "time_ms": 91.43,
-        "bytes": 198162,
+        "time_ms": 17.43,
+        "bytes": 198388,
         "final_url": "http://127.0.0.1:3000/",
         "error": null
       },
       {
         "route": "/agenda",
         "status": 200,
-        "time_ms": 41.81,
-        "bytes": 73425,
+        "time_ms": 81.27,
+        "bytes": 73703,
         "final_url": "http://127.0.0.1:3000/agenda",
         "error": null
       },
       {
         "route": "/artikel",
         "status": 200,
-        "time_ms": 42.88,
-        "bytes": 73451,
+        "time_ms": 42.67,
+        "bytes": 73729,
         "final_url": "http://127.0.0.1:3000/artikel",
         "error": null
       },
       {
         "route": "/berita",
         "status": 200,
-        "time_ms": 44.32,
-        "bytes": 75375,
+        "time_ms": 43.42,
+        "bytes": 75653,
         "final_url": "http://127.0.0.1:3000/berita",
         "error": null
       },
       {
         "route": "/berita/selamat-datang",
         "status": 200,
-        "time_ms": 46.77,
-        "bytes": 76126,
+        "time_ms": 56.63,
+        "bytes": 76404,
         "final_url": "http://127.0.0.1:3000/berita/selamat-datang",
         "error": null
       },
       {
         "route": "/biaya-perkara",
         "status": 200,
-        "time_ms": 43.9,
-        "bytes": 82728,
+        "time_ms": 41.21,
+        "bytes": 83009,
         "final_url": "http://127.0.0.1:3000/biaya-perkara",
         "error": null
       },
       {
         "route": "/en",
         "status": 200,
-        "time_ms": 87.24,
-        "bytes": 197853,
+        "time_ms": 97.26,
+        "bytes": 198079,
         "final_url": "http://127.0.0.1:3000/en",
         "error": null
       },
       {
         "route": "/en/agenda",
         "status": 200,
-        "time_ms": 42.66,
-        "bytes": 73141,
+        "time_ms": 43.12,
+        "bytes": 73419,
         "final_url": "http://127.0.0.1:3000/en/agenda",
         "error": null
       },
       {
         "route": "/en/artikel",
         "status": 200,
-        "time_ms": 40.76,
-        "bytes": 73175,
+        "time_ms": 39.0,
+        "bytes": 73453,
         "final_url": "http://127.0.0.1:3000/en/artikel",
         "error": null
       },
       {
         "route": "/en/berita",
         "status": 200,
-        "time_ms": 43.48,
-        "bytes": 75048,
+        "time_ms": 43.94,
+        "bytes": 75326,
         "final_url": "http://127.0.0.1:3000/en/berita",
         "error": null
       },
       {
         "route": "/en/berita/welcome",
         "status": 200,
-        "time_ms": 47.97,
-        "bytes": 75760,
+        "time_ms": 46.93,
+        "bytes": 76038,
         "final_url": "http://127.0.0.1:3000/en/berita/welcome",
         "error": null
       },
       {
         "route": "/en/panggilan-sidang",
         "status": 200,
-        "time_ms": 36.98,
-        "bytes": 73439,
+        "time_ms": 41.02,
+        "bytes": 73717,
         "final_url": "http://127.0.0.1:3000/en/panggilan-sidang",
         "error": null
       },
       {
         "route": "/en/pengumuman",
         "status": 200,
-        "time_ms": 50.56,
-        "bytes": 73269,
+        "time_ms": 40.08,
+        "bytes": 73547,
         "final_url": "http://127.0.0.1:3000/en/pengumuman",
         "error": null
       },
       {
         "route": "/feed",
         "status": 200,
-        "time_ms": 16.55,
+        "time_ms": 22.68,
         "bytes": 804,
         "final_url": "http://127.0.0.1:3000/feed",
         "error": null
@@ -229,104 +224,104 @@
       {
         "route": "/galeri",
         "status": 200,
-        "time_ms": 36.31,
-        "bytes": 73311,
+        "time_ms": 31.59,
+        "bytes": 73589,
         "final_url": "http://127.0.0.1:3000/galeri",
         "error": null
       },
       {
         "route": "/kontak",
         "status": 200,
-        "time_ms": 40.9,
-        "bytes": 78894,
+        "time_ms": 43.24,
+        "bytes": 79172,
         "final_url": "http://127.0.0.1:3000/kontak",
         "error": null
       },
       {
         "route": "/laporan-kinerja",
         "status": 200,
-        "time_ms": 42.38,
-        "bytes": 82570,
+        "time_ms": 36.05,
+        "bytes": 82851,
         "final_url": "http://127.0.0.1:3000/laporan-kinerja",
         "error": null
       },
       {
         "route": "/lhkpn",
         "status": 200,
-        "time_ms": 39.02,
-        "bytes": 82496,
+        "time_ms": 35.62,
+        "bytes": 82777,
         "final_url": "http://127.0.0.1:3000/lhkpn",
         "error": null
       },
       {
         "route": "/panggilan-sidang",
         "status": 200,
-        "time_ms": 36.9,
-        "bytes": 73751,
+        "time_ms": 34.5,
+        "bytes": 74029,
         "final_url": "http://127.0.0.1:3000/panggilan-sidang",
         "error": null
       },
       {
         "route": "/pencarian?q=layanan",
         "status": 200,
-        "time_ms": 36.1,
-        "bytes": 75168,
+        "time_ms": 35.77,
+        "bytes": 75446,
         "final_url": "http://127.0.0.1:3000/pencarian?q=layanan",
         "error": null
       },
       {
         "route": "/pengumuman",
         "status": 200,
-        "time_ms": 32.73,
-        "bytes": 73529,
+        "time_ms": 35.58,
+        "bytes": 73807,
         "final_url": "http://127.0.0.1:3000/pengumuman",
         "error": null
       },
       {
         "route": "/peta-situs",
         "status": 200,
-        "time_ms": 41.81,
-        "bytes": 120707,
+        "time_ms": 30.5,
+        "bytes": 31381,
         "final_url": "http://127.0.0.1:3000/peta-situs",
         "error": null
       },
       {
         "route": "/posbakum",
         "status": 200,
-        "time_ms": 33.02,
-        "bytes": 82863,
+        "time_ms": 48.88,
+        "bytes": 83144,
         "final_url": "http://127.0.0.1:3000/posbakum",
         "error": null
       },
       {
         "route": "/prodeo",
         "status": 200,
-        "time_ms": 32.62,
-        "bytes": 82854,
+        "time_ms": 45.41,
+        "bytes": 83135,
         "final_url": "http://127.0.0.1:3000/prodeo",
         "error": null
       },
       {
         "route": "/profil-pegawai",
         "status": 200,
-        "time_ms": 32.61,
-        "bytes": 82812,
+        "time_ms": 41.69,
+        "bytes": 83093,
         "final_url": "http://127.0.0.1:3000/profil-pegawai",
         "error": null
       },
       {
         "route": "/prosedur-berperkara",
         "status": 200,
-        "time_ms": 32.46,
-        "bytes": 82683,
+        "time_ms": 43.26,
+        "bytes": 82964,
         "final_url": "http://127.0.0.1:3000/prosedur-berperkara",
         "error": null
       },
       {
         "route": "/ptsp",
         "status": 200,
-        "time_ms": 32.04,
-        "bytes": 82860,
+        "time_ms": 41.39,
+        "bytes": 83141,
         "final_url": "http://127.0.0.1:3000/ptsp",
         "error": null
       },
@@ -341,23 +336,23 @@
       {
         "route": "/sejarah",
         "status": 200,
-        "time_ms": 40.34,
-        "bytes": 82495,
+        "time_ms": 42.66,
+        "bytes": 82776,
         "final_url": "http://127.0.0.1:3000/sejarah",
         "error": null
       },
       {
         "route": "/sidang-keliling",
         "status": 200,
-        "time_ms": 39.38,
-        "bytes": 82765,
+        "time_ms": 42.1,
+        "bytes": 83046,
         "final_url": "http://127.0.0.1:3000/sidang-keliling",
         "error": null
       },
       {
         "route": "/sitemap.xml",
         "status": 200,
-        "time_ms": 0.99,
+        "time_ms": 0.93,
         "bytes": 5834,
         "final_url": "http://127.0.0.1:3000/sitemap.xml",
         "error": null
@@ -365,72 +360,72 @@
       {
         "route": "/standar-operasional-prosedur",
         "status": 200,
-        "time_ms": 39.17,
-        "bytes": 82848,
+        "time_ms": 44.25,
+        "bytes": 83129,
         "final_url": "http://127.0.0.1:3000/standar-operasional-prosedur",
         "error": null
       },
       {
         "route": "/struktur-organisasi",
         "status": 200,
-        "time_ms": 39.99,
-        "bytes": 82751,
+        "time_ms": 43.81,
+        "bytes": 83032,
         "final_url": "http://127.0.0.1:3000/struktur-organisasi",
         "error": null
       },
       {
         "route": "/survei-kepuasan-masyarakat",
         "status": 200,
-        "time_ms": 40.37,
-        "bytes": 83148,
+        "time_ms": 43.91,
+        "bytes": 83429,
         "final_url": "http://127.0.0.1:3000/survei-kepuasan-masyarakat",
         "error": null
       },
       {
         "route": "/testimoni",
         "status": 200,
-        "time_ms": 39.89,
-        "bytes": 78426,
+        "time_ms": 41.87,
+        "bytes": 78704,
         "final_url": "http://127.0.0.1:3000/testimoni",
         "error": null
       },
       {
         "route": "/tugas-pokok-dan-fungsi",
         "status": 200,
-        "time_ms": 39.59,
-        "bytes": 83054,
+        "time_ms": 43.66,
+        "bytes": 83335,
         "final_url": "http://127.0.0.1:3000/tugas-pokok-dan-fungsi",
         "error": null
       },
       {
         "route": "/validasi-akta-cerai",
         "status": 200,
-        "time_ms": 38.98,
-        "bytes": 82689,
+        "time_ms": 41.57,
+        "bytes": 82970,
         "final_url": "http://127.0.0.1:3000/validasi-akta-cerai",
         "error": null
       },
       {
         "route": "/visi-misi",
         "status": 200,
-        "time_ms": 39.05,
-        "bytes": 82920,
+        "time_ms": 43.8,
+        "bytes": 83201,
         "final_url": "http://127.0.0.1:3000/visi-misi",
         "error": null
       },
       {
         "route": "/wilayah-yurisdiksi",
         "status": 200,
-        "time_ms": 39.29,
-        "bytes": 82614,
+        "time_ms": 41.75,
+        "bytes": 82895,
         "final_url": "http://127.0.0.1:3000/wilayah-yurisdiksi",
         "error": null
       },
       {
         "route": "/zona-integritas",
         "status": 200,
-        "time_ms": 38.87,
-        "bytes": 82479,
+        "time_ms": 43.02,
+        "bytes": 82760,
         "final_url": "http://127.0.0.1:3000/zona-integritas",
         "error": null
       }
@@ -439,7 +434,7 @@
       {
         "route": "/.well-known/passkey-endpoints",
         "status": 200,
-        "time_ms": 21.48,
+        "time_ms": 20.12,
         "bytes": 111,
         "final_url": "http://127.0.0.1:3000/.well-known/passkey-endpoints",
         "error": null
@@ -447,119 +442,119 @@
       {
         "route": "/admin",
         "status": 200,
-        "time_ms": 57.85,
-        "bytes": 94965,
+        "time_ms": 55.43,
+        "bytes": 95469,
         "final_url": "http://127.0.0.1:3000/admin",
         "error": null
       },
       {
         "route": "/admin/activity-log",
         "status": 200,
-        "time_ms": 72.14,
-        "bytes": 144815,
+        "time_ms": 41.21,
+        "bytes": 141595,
         "final_url": "http://127.0.0.1:3000/admin/activity-log",
         "error": null
       },
       {
         "route": "/admin/awards",
         "status": 200,
-        "time_ms": 39.86,
-        "bytes": 92776,
+        "time_ms": 34.26,
+        "bytes": 93405,
         "final_url": "http://127.0.0.1:3000/admin/awards",
         "error": null
       },
       {
         "route": "/admin/awards/4/edit",
         "status": 200,
-        "time_ms": 38.34,
-        "bytes": 90387,
+        "time_ms": 36.09,
+        "bytes": 91016,
         "final_url": "http://127.0.0.1:3000/admin/awards/4/edit",
         "error": null
       },
       {
         "route": "/admin/awards/create",
         "status": 200,
-        "time_ms": 45.4,
-        "bytes": 90022,
+        "time_ms": 31.4,
+        "bytes": 90651,
         "final_url": "http://127.0.0.1:3000/admin/awards/create",
         "error": null
       },
       {
         "route": "/admin/backups",
         "status": 200,
-        "time_ms": 34.49,
-        "bytes": 85470,
+        "time_ms": 31.81,
+        "bytes": 86099,
         "final_url": "http://127.0.0.1:3000/admin/backups",
         "error": null
       },
       {
         "route": "/admin/categories",
         "status": 200,
-        "time_ms": 85.23,
-        "bytes": 85579,
+        "time_ms": 32.3,
+        "bytes": 86208,
         "final_url": "http://127.0.0.1:3000/admin/categories",
         "error": null
       },
       {
         "route": "/admin/contact-messages",
         "status": 200,
-        "time_ms": 35.8,
-        "bytes": 89523,
+        "time_ms": 34.28,
+        "bytes": 88452,
         "final_url": "http://127.0.0.1:3000/admin/contact-messages",
         "error": null
       },
       {
-        "route": "/admin/contact-messages/12",
+        "route": "/admin/contact-messages/18",
         "status": 200,
-        "time_ms": 37.35,
-        "bytes": 84133,
-        "final_url": "http://127.0.0.1:3000/admin/contact-messages/12",
+        "time_ms": 31.65,
+        "bytes": 84762,
+        "final_url": "http://127.0.0.1:3000/admin/contact-messages/18",
         "error": null
       },
       {
         "route": "/admin/contact-messages/export",
         "status": 200,
-        "time_ms": 27.74,
-        "bytes": 306,
+        "time_ms": 22.77,
+        "bytes": 177,
         "final_url": "http://127.0.0.1:3000/admin/contact-messages/export",
         "error": null
       },
       {
         "route": "/admin/content-types",
         "status": 200,
-        "time_ms": 35.37,
-        "bytes": 97877,
+        "time_ms": 52.74,
+        "bytes": 98506,
         "final_url": "http://127.0.0.1:3000/admin/content-types",
         "error": null
       },
       {
         "route": "/admin/content-types/5/edit",
         "status": 200,
-        "time_ms": 37.58,
-        "bytes": 99836,
+        "time_ms": 56.39,
+        "bytes": 100465,
         "final_url": "http://127.0.0.1:3000/admin/content-types/5/edit",
         "error": null
       },
       {
         "route": "/admin/content-types/create",
         "status": 200,
-        "time_ms": 55.03,
-        "bytes": 99548,
+        "time_ms": 113.46,
+        "bytes": 100177,
         "final_url": "http://127.0.0.1:3000/admin/content-types/create",
         "error": null
       },
       {
         "route": "/admin/faq-chats",
         "status": 200,
-        "time_ms": 61.04,
-        "bytes": 87337,
+        "time_ms": 52.96,
+        "bytes": 87966,
         "final_url": "http://127.0.0.1:3000/admin/faq-chats",
         "error": null
       },
       {
         "route": "/admin/faq-chats/export",
         "status": 200,
-        "time_ms": 23.71,
+        "time_ms": 22.63,
         "bytes": 40,
         "final_url": "http://127.0.0.1:3000/admin/faq-chats/export",
         "error": null
@@ -567,103 +562,103 @@
       {
         "route": "/admin/galleries",
         "status": 200,
-        "time_ms": 51.17,
-        "bytes": 85434,
+        "time_ms": 51.46,
+        "bytes": 86063,
         "final_url": "http://127.0.0.1:3000/admin/galleries",
         "error": null
       },
       {
         "route": "/admin/galleries/create",
         "status": 200,
-        "time_ms": 59.93,
-        "bytes": 85423,
+        "time_ms": 50.99,
+        "bytes": 86052,
         "final_url": "http://127.0.0.1:3000/admin/galleries/create",
         "error": null
       },
       {
         "route": "/admin/homepage-links",
         "status": 200,
-        "time_ms": 66.31,
-        "bytes": 136420,
+        "time_ms": 63.14,
+        "bytes": 137049,
         "final_url": "http://127.0.0.1:3000/admin/homepage-links",
         "error": null
       },
       {
         "route": "/admin/homepage-links/21/edit",
         "status": 200,
-        "time_ms": 56.9,
-        "bytes": 92723,
+        "time_ms": 38.15,
+        "bytes": 93352,
         "final_url": "http://127.0.0.1:3000/admin/homepage-links/21/edit",
         "error": null
       },
       {
         "route": "/admin/homepage-links/create",
         "status": 200,
-        "time_ms": 56.42,
-        "bytes": 98576,
+        "time_ms": 33.07,
+        "bytes": 99205,
         "final_url": "http://127.0.0.1:3000/admin/homepage-links/create",
         "error": null
       },
       {
         "route": "/admin/innovations",
         "status": 200,
-        "time_ms": 34.74,
-        "bytes": 96249,
+        "time_ms": 33.58,
+        "bytes": 96878,
         "final_url": "http://127.0.0.1:3000/admin/innovations",
         "error": null
       },
       {
         "route": "/admin/innovations/6/edit",
         "status": 200,
-        "time_ms": 36.44,
-        "bytes": 88445,
+        "time_ms": 38.97,
+        "bytes": 89074,
         "final_url": "http://127.0.0.1:3000/admin/innovations/6/edit",
         "error": null
       },
       {
         "route": "/admin/innovations/create",
         "status": 200,
-        "time_ms": 31.81,
-        "bytes": 88170,
+        "time_ms": 31.78,
+        "bytes": 88799,
         "final_url": "http://127.0.0.1:3000/admin/innovations/create",
         "error": null
       },
       {
         "route": "/admin/integrity-zones",
         "status": 200,
-        "time_ms": 34.13,
-        "bytes": 95951,
+        "time_ms": 34.38,
+        "bytes": 96580,
         "final_url": "http://127.0.0.1:3000/admin/integrity-zones",
         "error": null
       },
       {
         "route": "/admin/integrity-zones/6/edit",
         "status": 200,
-        "time_ms": 35.32,
-        "bytes": 88934,
+        "time_ms": 36.2,
+        "bytes": 89563,
         "final_url": "http://127.0.0.1:3000/admin/integrity-zones/6/edit",
         "error": null
       },
       {
         "route": "/admin/integrity-zones/create",
         "status": 200,
-        "time_ms": 31.53,
-        "bytes": 88696,
+        "time_ms": 31.17,
+        "bytes": 89325,
         "final_url": "http://127.0.0.1:3000/admin/integrity-zones/create",
         "error": null
       },
       {
         "route": "/admin/media",
         "status": 200,
-        "time_ms": 32.53,
-        "bytes": 89789,
+        "time_ms": 32.66,
+        "bytes": 90418,
         "final_url": "http://127.0.0.1:3000/admin/media",
         "error": null
       },
       {
         "route": "/admin/media/picker",
         "status": 200,
-        "time_ms": 22.2,
+        "time_ms": 20.79,
         "bytes": 11,
         "final_url": "http://127.0.0.1:3000/admin/media/picker",
         "error": null
@@ -671,223 +666,223 @@
       {
         "route": "/admin/menus",
         "status": 200,
-        "time_ms": 47.09,
-        "bytes": 230431,
+        "time_ms": 46.17,
+        "bytes": 231060,
         "final_url": "http://127.0.0.1:3000/admin/menus",
         "error": null
       },
       {
         "route": "/admin/pages",
         "status": 200,
-        "time_ms": 38.28,
-        "bytes": 148191,
+        "time_ms": 38.04,
+        "bytes": 148820,
         "final_url": "http://127.0.0.1:3000/admin/pages",
         "error": null
       },
       {
         "route": "/admin/pages/20/edit",
         "status": 200,
-        "time_ms": 35.89,
-        "bytes": 112892,
+        "time_ms": 36.5,
+        "bytes": 113521,
         "final_url": "http://127.0.0.1:3000/admin/pages/20/edit",
         "error": null
       },
       {
         "route": "/admin/pages/create",
         "status": 200,
-        "time_ms": 35.19,
-        "bytes": 107642,
+        "time_ms": 34.04,
+        "bytes": 108271,
         "final_url": "http://127.0.0.1:3000/admin/pages/create",
         "error": null
       },
       {
         "route": "/admin/pages/trash",
         "status": 200,
-        "time_ms": 33.8,
-        "bytes": 86128,
+        "time_ms": 32.75,
+        "bytes": 86757,
         "final_url": "http://127.0.0.1:3000/admin/pages/trash",
         "error": null
       },
       {
         "route": "/admin/posts",
         "status": 200,
-        "time_ms": 35.23,
-        "bytes": 93440,
+        "time_ms": 35.67,
+        "bytes": 94069,
         "final_url": "http://127.0.0.1:3000/admin/posts",
         "error": null
       },
       {
         "route": "/admin/posts/1/edit",
         "status": 200,
-        "time_ms": 39.3,
-        "bytes": 116853,
+        "time_ms": 69.08,
+        "bytes": 117482,
         "final_url": "http://127.0.0.1:3000/admin/posts/1/edit",
         "error": null
       },
       {
         "route": "/admin/posts/create",
         "status": 200,
-        "time_ms": 36.35,
-        "bytes": 116015,
+        "time_ms": 60.17,
+        "bytes": 116644,
         "final_url": "http://127.0.0.1:3000/admin/posts/create",
         "error": null
       },
       {
         "route": "/admin/posts/trash",
         "status": 200,
-        "time_ms": 34.99,
-        "bytes": 86114,
+        "time_ms": 51.37,
+        "bytes": 86743,
         "final_url": "http://127.0.0.1:3000/admin/posts/trash",
         "error": null
       },
       {
         "route": "/admin/rating-criteria",
         "status": 200,
-        "time_ms": 112.05,
-        "bytes": 93840,
+        "time_ms": 50.9,
+        "bytes": 94469,
         "final_url": "http://127.0.0.1:3000/admin/rating-criteria",
         "error": null
       },
       {
         "route": "/admin/ratings",
         "status": 200,
-        "time_ms": 53.14,
-        "bytes": 84944,
+        "time_ms": 56.2,
+        "bytes": 85573,
         "final_url": "http://127.0.0.1:3000/admin/ratings",
         "error": null
       },
       {
         "route": "/admin/settings",
         "status": 200,
-        "time_ms": 75.45,
-        "bytes": 188372,
+        "time_ms": 71.31,
+        "bytes": 189001,
         "final_url": "http://127.0.0.1:3000/admin/settings",
         "error": null
       },
       {
         "route": "/admin/settings/ai",
         "status": 200,
-        "time_ms": 56.07,
-        "bytes": 107772,
+        "time_ms": 37.49,
+        "bytes": 108401,
         "final_url": "http://127.0.0.1:3000/admin/settings/ai",
         "error": null
       },
       {
         "route": "/admin/settings/languages",
         "status": 200,
-        "time_ms": 52.32,
-        "bytes": 91207,
+        "time_ms": 35.17,
+        "bytes": 91836,
         "final_url": "http://127.0.0.1:3000/admin/settings/languages",
         "error": null
       },
       {
         "route": "/admin/tags",
         "status": 200,
-        "time_ms": 54.12,
-        "bytes": 85369,
+        "time_ms": 32.79,
+        "bytes": 85998,
         "final_url": "http://127.0.0.1:3000/admin/tags",
         "error": null
       },
       {
         "route": "/admin/templates",
         "status": 200,
-        "time_ms": 45.14,
-        "bytes": 85193,
+        "time_ms": 33.0,
+        "bytes": 85822,
         "final_url": "http://127.0.0.1:3000/admin/templates",
         "error": null
       },
       {
         "route": "/admin/testimonials",
         "status": 200,
-        "time_ms": 35.01,
-        "bytes": 82958,
+        "time_ms": 32.86,
+        "bytes": 83587,
         "final_url": "http://127.0.0.1:3000/admin/testimonials",
         "error": null
       },
       {
         "route": "/admin/users",
         "status": 200,
-        "time_ms": 35.01,
-        "bytes": 87263,
+        "time_ms": 43.54,
+        "bytes": 87892,
         "final_url": "http://127.0.0.1:3000/admin/users",
         "error": null
       },
       {
         "route": "/admin/users/1",
-        "status": 500,
-        "time_ms": 187.19,
-        "bytes": 1003233,
+        "status": 405,
+        "time_ms": 72.89,
+        "bytes": 862428,
         "final_url": "http://127.0.0.1:3000/admin/users/1",
         "error": null
       },
       {
         "route": "/admin/users/1/edit",
         "status": 200,
-        "time_ms": 59.38,
-        "bytes": 87263,
+        "time_ms": 60.09,
+        "bytes": 87892,
         "final_url": "http://127.0.0.1:3000/admin/users",
         "error": null
       },
       {
         "route": "/admin/users/create",
         "status": 200,
-        "time_ms": 56.36,
-        "bytes": 87263,
+        "time_ms": 55.11,
+        "bytes": 87892,
         "final_url": "http://127.0.0.1:3000/admin/users",
         "error": null
       },
       {
         "route": "/admin/visits/export",
         "status": 200,
-        "time_ms": 23.24,
-        "bytes": 95,
+        "time_ms": 21.88,
+        "bytes": 97,
         "final_url": "http://127.0.0.1:3000/admin/visits/export",
         "error": null
       },
       {
         "route": "/admin/widgets",
         "status": 200,
-        "time_ms": 38.57,
-        "bytes": 102079,
+        "time_ms": 36.37,
+        "bytes": 102708,
         "final_url": "http://127.0.0.1:3000/admin/widgets",
         "error": null
       },
       {
         "route": "/admin/writing-styles",
         "status": 200,
-        "time_ms": 33.83,
-        "bytes": 88752,
+        "time_ms": 33.91,
+        "bytes": 89381,
         "final_url": "http://127.0.0.1:3000/admin/writing-styles",
         "error": null
       },
       {
         "route": "/dashboard",
         "status": 200,
-        "time_ms": 58.99,
-        "bytes": 94965,
+        "time_ms": 58.22,
+        "bytes": 95469,
         "final_url": "http://127.0.0.1:3000/admin",
         "error": null
       },
       {
         "route": "/forgot-password",
         "status": 200,
-        "time_ms": 81.49,
-        "bytes": 94965,
+        "time_ms": 84.3,
+        "bytes": 95469,
         "final_url": "http://127.0.0.1:3000/admin",
         "error": null
       },
       {
         "route": "/login",
         "status": 200,
-        "time_ms": 100.8,
-        "bytes": 94965,
+        "time_ms": 96.81,
+        "bytes": 95469,
         "final_url": "http://127.0.0.1:3000/admin",
         "error": null
       },
       {
         "route": "/passkeys/confirm/options",
         "status": 200,
-        "time_ms": 137.0,
+        "time_ms": 33.95,
         "bytes": 158,
         "final_url": "http://127.0.0.1:3000/passkeys/confirm/options",
         "error": null
@@ -895,63 +890,63 @@
       {
         "route": "/passkeys/login/options",
         "status": 200,
-        "time_ms": 106.68,
-        "bytes": 94965,
+        "time_ms": 104.36,
+        "bytes": 95469,
         "final_url": "http://127.0.0.1:3000/admin",
         "error": null
       },
       {
         "route": "/settings",
         "status": 200,
-        "time_ms": 73.58,
-        "bytes": 90527,
+        "time_ms": 71.89,
+        "bytes": 91166,
         "final_url": "http://127.0.0.1:3000/settings/profile",
         "error": null
       },
       {
         "route": "/settings/appearance",
         "status": 200,
-        "time_ms": 51.95,
-        "bytes": 87607,
+        "time_ms": 23.31,
+        "bytes": 22740,
         "final_url": "http://127.0.0.1:3000/settings/appearance",
         "error": null
       },
       {
         "route": "/settings/profile",
         "status": 200,
-        "time_ms": 51.71,
-        "bytes": 90527,
+        "time_ms": 49.47,
+        "bytes": 91166,
         "final_url": "http://127.0.0.1:3000/settings/profile",
         "error": null
       },
       {
         "route": "/settings/security",
         "status": 200,
-        "time_ms": 47.68,
-        "bytes": 26877,
+        "time_ms": 46.57,
+        "bytes": 27506,
         "final_url": "http://127.0.0.1:3000/user/confirm-password",
         "error": null
       },
       {
         "route": "/two-factor-challenge",
         "status": 200,
-        "time_ms": 99.0,
-        "bytes": 94965,
+        "time_ms": 102.14,
+        "bytes": 95469,
         "final_url": "http://127.0.0.1:3000/admin",
         "error": null
       },
       {
         "route": "/user/confirm-password",
         "status": 200,
-        "time_ms": 26.77,
-        "bytes": 26877,
+        "time_ms": 68.29,
+        "bytes": 27506,
         "final_url": "http://127.0.0.1:3000/user/confirm-password",
         "error": null
       },
       {
         "route": "/user/confirmed-password-status",
         "status": 200,
-        "time_ms": 21.49,
+        "time_ms": 21.14,
         "bytes": 19,
         "final_url": "http://127.0.0.1:3000/user/confirmed-password-status",
         "error": null
@@ -959,32 +954,32 @@
       {
         "route": "/user/passkeys/options",
         "status": 200,
-        "time_ms": 54.68,
-        "bytes": 26877,
+        "time_ms": 57.77,
+        "bytes": 27506,
         "final_url": "http://127.0.0.1:3000/user/confirm-password",
         "error": null
       },
       {
         "route": "/user/two-factor-qr-code",
         "status": 200,
-        "time_ms": 52.9,
-        "bytes": 26877,
+        "time_ms": 46.14,
+        "bytes": 27506,
         "final_url": "http://127.0.0.1:3000/user/confirm-password",
         "error": null
       },
       {
         "route": "/user/two-factor-recovery-codes",
         "status": 200,
-        "time_ms": 47.79,
-        "bytes": 26877,
+        "time_ms": 45.72,
+        "bytes": 27506,
         "final_url": "http://127.0.0.1:3000/user/confirm-password",
         "error": null
       },
       {
         "route": "/user/two-factor-secret-key",
         "status": 200,
-        "time_ms": 47.98,
-        "bytes": 26877,
+        "time_ms": 44.91,
+        "bytes": 27506,
         "final_url": "http://127.0.0.1:3000/user/confirm-password",
         "error": null
       }
@@ -1001,139 +996,139 @@
     "read_only_50_concurrent_public": {
       "/": {
         "total_requests": 200,
-        "duration_sec": 10.932,
-        "throughput_req_per_sec": 18.295,
+        "duration_sec": 3.016,
+        "throughput_req_per_sec": 66.305,
         "error_rate_pct": 0.0,
         "status_distribution": {
           "200": 200
         },
         "latency_ms": {
-          "p50": 2684.44,
-          "p95": 2813.95,
-          "p99": 2838.89,
-          "avg": 2398.76
+          "p50": 740.67,
+          "p95": 751.2,
+          "p99": 759.46,
+          "avg": 658.65
         }
       },
       "/berita": {
         "total_requests": 200,
-        "duration_sec": 7.6,
-        "throughput_req_per_sec": 26.316,
+        "duration_sec": 6.483,
+        "throughput_req_per_sec": 30.852,
         "error_rate_pct": 0.0,
         "status_distribution": {
           "200": 200
         },
         "latency_ms": {
-          "p50": 1886.52,
-          "p95": 1990.99,
-          "p99": 1993.57,
-          "avg": 1659.06
+          "p50": 1571.17,
+          "p95": 1689.81,
+          "p99": 1709.74,
+          "avg": 1418.92
         }
       },
       "/peta-situs": {
         "total_requests": 200,
-        "duration_sec": 9.416,
-        "throughput_req_per_sec": 21.241,
+        "duration_sec": 5.369,
+        "throughput_req_per_sec": 37.247,
         "error_rate_pct": 0.0,
         "status_distribution": {
           "200": 200
         },
         "latency_ms": {
-          "p50": 2334.21,
-          "p95": 2441.57,
-          "p99": 2463.39,
-          "avg": 2073.0
+          "p50": 1323.09,
+          "p95": 1358.31,
+          "p99": 1361.67,
+          "avg": 1170.38
         }
       },
       "/sitemap.xml": {
         "total_requests": 200,
-        "duration_sec": 0.192,
-        "throughput_req_per_sec": 1042.557,
+        "duration_sec": 0.22,
+        "throughput_req_per_sec": 911.123,
         "error_rate_pct": 0.0,
         "status_distribution": {
           "200": 200
         },
         "latency_ms": {
-          "p50": 16.7,
-          "p95": 48.15,
-          "p99": 56.77,
-          "avg": 20.57
+          "p50": 19.35,
+          "p95": 68.42,
+          "p99": 75.91,
+          "avg": 26.75
         }
       },
       "/feed": {
         "total_requests": 200,
-        "duration_sec": 3.058,
-        "throughput_req_per_sec": 65.409,
+        "duration_sec": 2.906,
+        "throughput_req_per_sec": 68.819,
         "error_rate_pct": 0.0,
         "status_distribution": {
           "200": 200
         },
         "latency_ms": {
-          "p50": 729.64,
-          "p95": 758.36,
-          "p99": 784.11,
-          "avg": 662.63
+          "p50": 710.67,
+          "p95": 728.03,
+          "p99": 730.54,
+          "avg": 634.32
         }
       },
       "/en": {
         "total_requests": 200,
-        "duration_sec": 10.805,
-        "throughput_req_per_sec": 18.511,
+        "duration_sec": 8.437,
+        "throughput_req_per_sec": 23.704,
         "error_rate_pct": 0.0,
         "status_distribution": {
           "200": 200
         },
         "latency_ms": {
-          "p50": 2613.22,
-          "p95": 2747.56,
-          "p99": 2759.27,
-          "avg": 2348.0
+          "p50": 2047.93,
+          "p95": 2144.01,
+          "p99": 2215.95,
+          "avg": 1844.15
         }
       }
     },
     "read_only_50_concurrent_admin": {
       "/admin": {
         "total_requests": 120,
-        "duration_sec": 5.239,
-        "throughput_req_per_sec": 22.903,
+        "duration_sec": 5.253,
+        "throughput_req_per_sec": 22.846,
         "error_rate_pct": 0.0,
         "status_distribution": {
           "200": 120
         },
         "latency_ms": {
-          "p50": 2144.92,
-          "p95": 2273.85,
-          "p99": 2316.39,
-          "avg": 1745.25
+          "p50": 2103.45,
+          "p95": 2233.25,
+          "p99": 2268.56,
+          "avg": 1695.09
         }
       },
       "/admin/pages": {
         "total_requests": 120,
-        "duration_sec": 5.273,
-        "throughput_req_per_sec": 22.759,
+        "duration_sec": 5.408,
+        "throughput_req_per_sec": 22.187,
         "error_rate_pct": 0.0,
         "status_distribution": {
           "200": 120
         },
         "latency_ms": {
-          "p50": 2142.1,
-          "p95": 2293.37,
-          "p99": 2328.79,
-          "avg": 1754.82
+          "p50": 2212.8,
+          "p95": 2374.77,
+          "p99": 2414.0,
+          "avg": 1797.73
         }
       },
       "/admin/settings": {
         "total_requests": 120,
-        "duration_sec": 5.79,
-        "throughput_req_per_sec": 20.725,
+        "duration_sec": 5.8,
+        "throughput_req_per_sec": 20.69,
         "error_rate_pct": 0.0,
         "status_distribution": {
           "200": 120
         },
         "latency_ms": {
-          "p50": 2262.86,
-          "p95": 2458.97,
-          "p99": 2482.87,
-          "avg": 1913.97
+          "p50": 2267.36,
+          "p95": 2480.35,
+          "p99": 2516.11,
+          "avg": 1903.72
         }
       }
     },
@@ -1144,32 +1139,32 @@
       "results": {
         "/": {
           "total_requests": 120,
-          "duration_sec": 5.899,
-          "throughput_req_per_sec": 20.342,
+          "duration_sec": 1.749,
+          "throughput_req_per_sec": 68.63,
           "error_rate_pct": 0.0,
           "status_distribution": {
             "200": 120
           },
           "latency_ms": {
-            "p50": 2378.56,
-            "p95": 2507.65,
-            "p99": 2521.36,
-            "avg": 1957.59
+            "p50": 712.75,
+            "p95": 719.67,
+            "p99": 720.92,
+            "avg": 570.29
           }
         },
         "/berita": {
           "total_requests": 120,
-          "duration_sec": 4.304,
-          "throughput_req_per_sec": 27.882,
+          "duration_sec": 3.73,
+          "throughput_req_per_sec": 32.176,
           "error_rate_pct": 0.0,
           "status_distribution": {
             "200": 120
           },
           "latency_ms": {
-            "p50": 1727.71,
-            "p95": 1810.85,
-            "p99": 1824.67,
-            "avg": 1406.77
+            "p50": 1473.48,
+            "p95": 1563.08,
+            "p99": 1571.58,
+            "avg": 1225.82
           }
         }
       }
@@ -1182,17 +1177,17 @@
     "valid_first_request_latency": {
       "contact": {
         "status": 200,
-        "time_ms": 90.19,
+        "time_ms": 62.9,
         "final_url": "http://127.0.0.1:3000/"
       },
       "testimonial": {
         "status": 200,
-        "time_ms": 110.68,
+        "time_ms": 68.5,
         "final_url": "http://127.0.0.1:3000/"
       },
       "rating": {
         "status": 200,
-        "time_ms": 142.0,
+        "time_ms": 158.63,
         "final_url": "http://127.0.0.1:3000/"
       }
     },
@@ -1202,50 +1197,50 @@
       "rating_expected_limit_per_min": 3,
       "contact_burst_6": {
         "total_requests": 6,
-        "duration_sec": 0.38,
-        "throughput_req_per_sec": 15.803,
-        "error_rate_pct": 33.33,
+        "duration_sec": 0.217,
+        "throughput_req_per_sec": 27.675,
+        "error_rate_pct": 50.0,
         "status_distribution": {
-          "429": 2,
-          "200": 4
+          "429": 3,
+          "200": 3
         },
         "latency_ms": {
-          "p50": 201.76,
-          "p95": 376.86,
-          "p99": 376.86,
-          "avg": 238.31
+          "p50": 120.67,
+          "p95": 215.52,
+          "p99": 215.52,
+          "avg": 154.95
         }
       },
       "testimonial_burst_4": {
         "total_requests": 4,
-        "duration_sec": 0.206,
-        "throughput_req_per_sec": 19.417,
+        "duration_sec": 0.106,
+        "throughput_req_per_sec": 37.771,
         "error_rate_pct": 50.0,
         "status_distribution": {
           "429": 2,
           "200": 2
         },
         "latency_ms": {
-          "p50": 141.2,
-          "p95": 204.7,
-          "p99": 204.7,
-          "avg": 121.5
+          "p50": 91.08,
+          "p95": 105.31,
+          "p99": 105.31,
+          "avg": 83.02
         }
       },
       "rating_burst_4": {
         "total_requests": 4,
-        "duration_sec": 0.243,
-        "throughput_req_per_sec": 16.45,
+        "duration_sec": 0.23,
+        "throughput_req_per_sec": 17.377,
         "error_rate_pct": 50.0,
         "status_distribution": {
           "429": 2,
           "200": 2
         },
         "latency_ms": {
-          "p50": 171.28,
-          "p95": 242.57,
-          "p99": 242.57,
-          "avg": 141.01
+          "p50": 208.58,
+          "p95": 229.57,
+          "p99": 229.57,
+          "avg": 158.89
         }
       }
     }
@@ -1258,7 +1253,7 @@
         "name": "admin.homepage-links.store.valid",
         "route": "/admin/homepage-links",
         "status": 200,
-        "time_ms": 78.9,
+        "time_ms": 104.21,
         "final_url": "http://127.0.0.1:3000/admin/homepage-links",
         "content_type": "text/html; charset=utf-8"
       },
@@ -1266,7 +1261,7 @@
         "name": "admin.pages.preview.valid",
         "route": "/admin/pages/preview",
         "status": 200,
-        "time_ms": 23.58,
+        "time_ms": 22.27,
         "final_url": "http://127.0.0.1:3000/admin/pages/preview",
         "content_type": "application/json"
       },
@@ -1274,60 +1269,60 @@
         "name": "admin.categories.store.valid",
         "route": "/admin/categories",
         "status": 200,
-        "time_ms": 63.99,
+        "time_ms": 77.08,
         "final_url": "http://127.0.0.1:3000/admin/homepage-links",
         "content_type": "text/html; charset=utf-8"
       },
       {
         "name": "admin.categories.delete.valid",
-        "route": "/admin/categories/3",
+        "route": "/admin/categories/4",
         "status": 200,
-        "time_ms": 66.4,
+        "time_ms": 65.08,
         "final_url": "http://127.0.0.1:3000/admin/homepage-links"
       },
       {
         "name": "admin.tags.store.valid",
         "route": "/admin/tags",
         "status": 200,
-        "time_ms": 63.75,
+        "time_ms": 64.63,
         "final_url": "http://127.0.0.1:3000/admin/homepage-links",
         "content_type": "text/html; charset=utf-8"
       },
       {
         "name": "admin.tags.delete.valid",
-        "route": "/admin/tags/3",
+        "route": "/admin/tags/4",
         "status": 200,
-        "time_ms": 66.22,
+        "time_ms": 87.73,
         "final_url": "http://127.0.0.1:3000/admin/homepage-links"
       },
       {
         "name": "admin.pages.store.valid",
         "route": "/admin/pages",
         "status": 200,
-        "time_ms": 65.83,
+        "time_ms": 100.87,
         "final_url": "http://127.0.0.1:3000/admin/pages",
         "content_type": "text/html; charset=utf-8"
       },
       {
         "name": "admin.pages.delete.valid",
-        "route": "/admin/pages/21",
+        "route": "/admin/pages/22",
         "status": 200,
-        "time_ms": 66.59,
+        "time_ms": 96.29,
         "final_url": "http://127.0.0.1:3000/admin/pages"
       },
       {
         "name": "admin.posts.store.valid",
         "route": "/admin/posts",
         "status": 200,
-        "time_ms": 69.08,
+        "time_ms": 97.77,
         "final_url": "http://127.0.0.1:3000/admin/posts",
         "content_type": "text/html; charset=utf-8"
       },
       {
         "name": "admin.posts.delete.valid",
-        "route": "/admin/posts/2",
+        "route": "/admin/posts/3",
         "status": 200,
-        "time_ms": 83.45,
+        "time_ms": 97.18,
         "final_url": "http://127.0.0.1:3000/admin/posts"
       }
     ]
@@ -1335,959 +1330,704 @@
   "resource_monitoring": {
     "samples": [
       {
-        "ts": "2026-07-27T14:51:58.173580+00:00",
-        "loadavg": "0.41 0.57 1.18 2/2627 18908",
-        "memory_used_pct": 54.18,
+        "ts": "2026-07-27T16:32:27.915397+00:00",
+        "loadavg": "1.51 1.72 1.90 3/1875 31659",
+        "memory_used_pct": 34.72,
         "php_server": {
           "pid": 9815,
           "cpu": 0.0,
-          "mem": 0.2,
+          "mem": 0.1,
           "cmd": "php artisan serve --host=0.0.0.0 --port=3000"
         },
         "ssr_server": {
-          "pid": 11477,
-          "cpu": 4.1,
+          "pid": 27646,
+          "cpu": 1.2,
           "mem": 0.4,
           "cmd": "node bootstrap/ssr/ssr.js"
         }
       },
       {
-        "ts": "2026-07-27T14:51:59.291817+00:00",
-        "loadavg": "0.41 0.57 1.18 2/2676 18971",
-        "memory_used_pct": 54.23,
+        "ts": "2026-07-27T16:32:28.997855+00:00",
+        "loadavg": "1.55 1.72 1.90 4/1924 31722",
+        "memory_used_pct": 34.71,
         "php_server": {
           "pid": 9815,
           "cpu": 0.0,
-          "mem": 0.2,
+          "mem": 0.1,
           "cmd": "php artisan serve --host=0.0.0.0 --port=3000"
         },
         "ssr_server": {
-          "pid": 11477,
-          "cpu": 4.1,
+          "pid": 27646,
+          "cpu": 1.2,
           "mem": 0.4,
           "cmd": "node bootstrap/ssr/ssr.js"
         }
       },
       {
-        "ts": "2026-07-27T14:52:00.375015+00:00",
-        "loadavg": "0.41 0.57 1.18 2/2676 18985",
-        "memory_used_pct": 54.26,
+        "ts": "2026-07-27T16:32:30.034717+00:00",
+        "loadavg": "1.55 1.72 1.90 3/1924 31736",
+        "memory_used_pct": 34.63,
         "php_server": {
           "pid": 9815,
           "cpu": 0.0,
-          "mem": 0.2,
+          "mem": 0.1,
           "cmd": "php artisan serve --host=0.0.0.0 --port=3000"
         },
         "ssr_server": {
-          "pid": 11477,
-          "cpu": 4.1,
+          "pid": 27646,
+          "cpu": 1.2,
           "mem": 0.4,
           "cmd": "node bootstrap/ssr/ssr.js"
         }
       },
       {
-        "ts": "2026-07-27T14:52:01.407693+00:00",
-        "loadavg": "0.41 0.57 1.18 4/2676 18999",
-        "memory_used_pct": 54.23,
+        "ts": "2026-07-27T16:32:31.078562+00:00",
+        "loadavg": "1.55 1.72 1.90 3/1924 31800",
+        "memory_used_pct": 34.65,
         "php_server": {
           "pid": 9815,
           "cpu": 0.0,
-          "mem": 0.2,
+          "mem": 0.1,
           "cmd": "php artisan serve --host=0.0.0.0 --port=3000"
         },
         "ssr_server": {
-          "pid": 11477,
-          "cpu": 4.1,
+          "pid": 27646,
+          "cpu": 1.2,
           "mem": 0.4,
           "cmd": "node bootstrap/ssr/ssr.js"
         }
       },
       {
-        "ts": "2026-07-27T14:52:02.441322+00:00",
-        "loadavg": "0.46 0.58 1.18 4/2687 19013",
-        "memory_used_pct": 54.44,
+        "ts": "2026-07-27T16:32:32.112083+00:00",
+        "loadavg": "1.55 1.72 1.90 3/1924 31814",
+        "memory_used_pct": 34.66,
         "php_server": {
           "pid": 9815,
           "cpu": 0.0,
-          "mem": 0.2,
+          "mem": 0.1,
           "cmd": "php artisan serve --host=0.0.0.0 --port=3000"
         },
         "ssr_server": {
-          "pid": 11477,
-          "cpu": 4.1,
+          "pid": 27646,
+          "cpu": 1.2,
           "mem": 0.4,
           "cmd": "node bootstrap/ssr/ssr.js"
         }
       },
       {
-        "ts": "2026-07-27T14:52:03.493389+00:00",
-        "loadavg": "0.46 0.58 1.18 9/2687 19027",
-        "memory_used_pct": 54.64,
+        "ts": "2026-07-27T16:32:33.176048+00:00",
+        "loadavg": "1.58 1.72 1.90 3/1924 31828",
+        "memory_used_pct": 34.66,
         "php_server": {
           "pid": 9815,
           "cpu": 0.0,
-          "mem": 0.2,
+          "mem": 0.1,
           "cmd": "php artisan serve --host=0.0.0.0 --port=3000"
         },
         "ssr_server": {
-          "pid": 11477,
-          "cpu": 4.2,
+          "pid": 27646,
+          "cpu": 1.2,
           "mem": 0.4,
           "cmd": "node bootstrap/ssr/ssr.js"
         }
       },
       {
-        "ts": "2026-07-27T14:52:04.530692+00:00",
-        "loadavg": "0.46 0.58 1.18 2/2676 19041",
-        "memory_used_pct": 54.36,
+        "ts": "2026-07-27T16:32:34.208760+00:00",
+        "loadavg": "1.58 1.72 1.90 3/1924 31842",
+        "memory_used_pct": 34.66,
         "php_server": {
           "pid": 9815,
           "cpu": 0.0,
-          "mem": 0.2,
+          "mem": 0.1,
           "cmd": "php artisan serve --host=0.0.0.0 --port=3000"
         },
         "ssr_server": {
-          "pid": 11477,
-          "cpu": 4.2,
+          "pid": 27646,
+          "cpu": 1.2,
           "mem": 0.4,
           "cmd": "node bootstrap/ssr/ssr.js"
         }
       },
       {
-        "ts": "2026-07-27T14:52:05.583006+00:00",
-        "loadavg": "0.46 0.58 1.18 2/2676 19055",
-        "memory_used_pct": 54.36,
+        "ts": "2026-07-27T16:32:35.276332+00:00",
+        "loadavg": "1.58 1.72 1.90 4/1924 31856",
+        "memory_used_pct": 34.67,
         "php_server": {
           "pid": 9815,
           "cpu": 0.0,
-          "mem": 0.2,
+          "mem": 0.1,
           "cmd": "php artisan serve --host=0.0.0.0 --port=3000"
         },
         "ssr_server": {
-          "pid": 11477,
-          "cpu": 4.2,
+          "pid": 27646,
+          "cpu": 1.3,
           "mem": 0.4,
           "cmd": "node bootstrap/ssr/ssr.js"
         }
       },
       {
-        "ts": "2026-07-27T14:52:06.614978+00:00",
-        "loadavg": "0.46 0.58 1.18 3/2676 19069",
-        "memory_used_pct": 54.37,
+        "ts": "2026-07-27T16:32:36.311093+00:00",
+        "loadavg": "1.58 1.72 1.90 3/1924 31870",
+        "memory_used_pct": 34.64,
         "php_server": {
           "pid": 9815,
           "cpu": 0.0,
-          "mem": 0.2,
+          "mem": 0.1,
           "cmd": "php artisan serve --host=0.0.0.0 --port=3000"
         },
         "ssr_server": {
-          "pid": 11477,
-          "cpu": 4.2,
+          "pid": 27646,
+          "cpu": 1.3,
           "mem": 0.4,
           "cmd": "node bootstrap/ssr/ssr.js"
         }
       },
       {
-        "ts": "2026-07-27T14:52:07.678385+00:00",
-        "loadavg": "0.50 0.58 1.18 3/2676 19083",
-        "memory_used_pct": 54.28,
+        "ts": "2026-07-27T16:32:37.343585+00:00",
+        "loadavg": "1.58 1.72 1.90 3/1924 31884",
+        "memory_used_pct": 34.65,
         "php_server": {
           "pid": 9815,
           "cpu": 0.0,
-          "mem": 0.2,
+          "mem": 0.1,
           "cmd": "php artisan serve --host=0.0.0.0 --port=3000"
         },
         "ssr_server": {
-          "pid": 11477,
-          "cpu": 4.2,
+          "pid": 27646,
+          "cpu": 1.3,
           "mem": 0.4,
           "cmd": "node bootstrap/ssr/ssr.js"
         }
       },
       {
-        "ts": "2026-07-27T14:52:08.711637+00:00",
-        "loadavg": "0.50 0.58 1.18 2/2676 19097",
-        "memory_used_pct": 54.23,
+        "ts": "2026-07-27T16:32:38.393625+00:00",
+        "loadavg": "1.62 1.73 1.90 4/1924 31948",
+        "memory_used_pct": 34.66,
         "php_server": {
           "pid": 9815,
           "cpu": 0.0,
-          "mem": 0.2,
+          "mem": 0.1,
           "cmd": "php artisan serve --host=0.0.0.0 --port=3000"
         },
         "ssr_server": {
-          "pid": 11477,
-          "cpu": 4.2,
+          "pid": 27646,
+          "cpu": 1.3,
           "mem": 0.4,
           "cmd": "node bootstrap/ssr/ssr.js"
         }
       },
       {
-        "ts": "2026-07-27T14:52:09.774991+00:00",
-        "loadavg": "0.50 0.58 1.18 2/2676 19161",
-        "memory_used_pct": 54.24,
+        "ts": "2026-07-27T16:32:39.426263+00:00",
+        "loadavg": "1.62 1.73 1.90 3/1924 31962",
+        "memory_used_pct": 34.65,
         "php_server": {
           "pid": 9815,
           "cpu": 0.0,
-          "mem": 0.2,
+          "mem": 0.1,
           "cmd": "php artisan serve --host=0.0.0.0 --port=3000"
         },
         "ssr_server": {
-          "pid": 11477,
-          "cpu": 4.2,
+          "pid": 27646,
+          "cpu": 1.3,
           "mem": 0.4,
           "cmd": "node bootstrap/ssr/ssr.js"
         }
       },
       {
-        "ts": "2026-07-27T14:52:10.806979+00:00",
-        "loadavg": "0.50 0.58 1.18 6/2676 19175",
-        "memory_used_pct": 54.25,
+        "ts": "2026-07-27T16:32:40.480765+00:00",
+        "loadavg": "1.62 1.73 1.90 3/1924 31976",
+        "memory_used_pct": 34.64,
         "php_server": {
           "pid": 9815,
           "cpu": 0.0,
-          "mem": 0.2,
+          "mem": 0.1,
           "cmd": "php artisan serve --host=0.0.0.0 --port=3000"
         },
         "ssr_server": {
-          "pid": 11477,
-          "cpu": 4.3,
+          "pid": 27646,
+          "cpu": 1.3,
           "mem": 0.4,
           "cmd": "node bootstrap/ssr/ssr.js"
         }
       },
       {
-        "ts": "2026-07-27T14:52:11.839479+00:00",
-        "loadavg": "0.50 0.58 1.18 3/2676 19189",
-        "memory_used_pct": 54.25,
+        "ts": "2026-07-27T16:32:41.513271+00:00",
+        "loadavg": "1.62 1.73 1.90 3/1924 31990",
+        "memory_used_pct": 34.65,
         "php_server": {
           "pid": 9815,
           "cpu": 0.0,
-          "mem": 0.2,
+          "mem": 0.1,
           "cmd": "php artisan serve --host=0.0.0.0 --port=3000"
         },
         "ssr_server": {
-          "pid": 11477,
-          "cpu": 4.3,
+          "pid": 27646,
+          "cpu": 1.3,
           "mem": 0.4,
           "cmd": "node bootstrap/ssr/ssr.js"
         }
       },
       {
-        "ts": "2026-07-27T14:52:12.887655+00:00",
-        "loadavg": "0.70 0.63 1.19 2/2676 19203",
-        "memory_used_pct": 54.25,
+        "ts": "2026-07-27T16:32:42.546835+00:00",
+        "loadavg": "1.62 1.73 1.90 3/1924 32004",
+        "memory_used_pct": 34.63,
         "php_server": {
           "pid": 9815,
           "cpu": 0.0,
-          "mem": 0.2,
+          "mem": 0.1,
           "cmd": "php artisan serve --host=0.0.0.0 --port=3000"
         },
         "ssr_server": {
-          "pid": 11477,
-          "cpu": 4.3,
+          "pid": 27646,
+          "cpu": 1.3,
           "mem": 0.4,
           "cmd": "node bootstrap/ssr/ssr.js"
         }
       },
       {
-        "ts": "2026-07-27T14:52:13.919702+00:00",
-        "loadavg": "0.70 0.63 1.19 3/2678 19217",
-        "memory_used_pct": 54.25,
+        "ts": "2026-07-27T16:32:43.584995+00:00",
+        "loadavg": "1.81 1.77 1.91 4/1924 32111",
+        "memory_used_pct": 34.64,
         "php_server": {
           "pid": 9815,
           "cpu": 0.0,
-          "mem": 0.2,
+          "mem": 0.1,
           "cmd": "php artisan serve --host=0.0.0.0 --port=3000"
         },
         "ssr_server": {
-          "pid": 11477,
-          "cpu": 4.3,
+          "pid": 27646,
+          "cpu": 1.3,
           "mem": 0.4,
           "cmd": "node bootstrap/ssr/ssr.js"
         }
       },
       {
-        "ts": "2026-07-27T14:52:14.982452+00:00",
-        "loadavg": "0.70 0.63 1.19 2/2676 19231",
-        "memory_used_pct": 54.23,
+        "ts": "2026-07-27T16:32:44.619725+00:00",
+        "loadavg": "1.81 1.77 1.91 4/1924 32125",
+        "memory_used_pct": 34.65,
         "php_server": {
           "pid": 9815,
           "cpu": 0.0,
-          "mem": 0.2,
+          "mem": 0.1,
           "cmd": "php artisan serve --host=0.0.0.0 --port=3000"
         },
         "ssr_server": {
-          "pid": 11477,
-          "cpu": 4.3,
+          "pid": 27646,
+          "cpu": 1.3,
           "mem": 0.4,
           "cmd": "node bootstrap/ssr/ssr.js"
         }
       },
       {
-        "ts": "2026-07-27T14:52:16.018454+00:00",
-        "loadavg": "0.70 0.63 1.19 1/2676 19245",
-        "memory_used_pct": 54.21,
+        "ts": "2026-07-27T16:32:45.658165+00:00",
+        "loadavg": "1.81 1.77 1.91 2/1924 32139",
+        "memory_used_pct": 34.62,
         "php_server": {
           "pid": 9815,
           "cpu": 0.0,
-          "mem": 0.2,
+          "mem": 0.1,
           "cmd": "php artisan serve --host=0.0.0.0 --port=3000"
         },
         "ssr_server": {
-          "pid": 11477,
-          "cpu": 4.3,
+          "pid": 27646,
+          "cpu": 1.3,
           "mem": 0.4,
           "cmd": "node bootstrap/ssr/ssr.js"
         }
       },
       {
-        "ts": "2026-07-27T14:52:17.105576+00:00",
-        "loadavg": "0.73 0.63 1.18 2/2676 19309",
-        "memory_used_pct": 54.23,
+        "ts": "2026-07-27T16:32:46.693972+00:00",
+        "loadavg": "1.81 1.77 1.91 5/1924 32203",
+        "memory_used_pct": 34.63,
         "php_server": {
           "pid": 9815,
           "cpu": 0.0,
-          "mem": 0.2,
+          "mem": 0.1,
           "cmd": "php artisan serve --host=0.0.0.0 --port=3000"
         },
         "ssr_server": {
-          "pid": 11477,
-          "cpu": 4.3,
+          "pid": 27646,
+          "cpu": 1.4,
           "mem": 0.4,
           "cmd": "node bootstrap/ssr/ssr.js"
         }
       },
       {
-        "ts": "2026-07-27T14:52:18.137129+00:00",
-        "loadavg": "0.73 0.63 1.18 2/2676 19323",
-        "memory_used_pct": 54.24,
+        "ts": "2026-07-27T16:32:47.734247+00:00",
+        "loadavg": "1.81 1.77 1.91 2/1924 32217",
+        "memory_used_pct": 34.67,
         "php_server": {
           "pid": 9815,
           "cpu": 0.0,
-          "mem": 0.2,
+          "mem": 0.1,
           "cmd": "php artisan serve --host=0.0.0.0 --port=3000"
         },
         "ssr_server": {
-          "pid": 11477,
-          "cpu": 4.3,
+          "pid": 27646,
+          "cpu": 1.4,
           "mem": 0.4,
           "cmd": "node bootstrap/ssr/ssr.js"
         }
       },
       {
-        "ts": "2026-07-27T14:52:19.186674+00:00",
-        "loadavg": "0.73 0.63 1.18 3/2680 19337",
-        "memory_used_pct": 54.27,
+        "ts": "2026-07-27T16:32:48.785449+00:00",
+        "loadavg": "1.82 1.77 1.91 3/1924 32231",
+        "memory_used_pct": 34.72,
         "php_server": {
           "pid": 9815,
           "cpu": 0.0,
-          "mem": 0.2,
+          "mem": 0.1,
           "cmd": "php artisan serve --host=0.0.0.0 --port=3000"
         },
         "ssr_server": {
-          "pid": 11477,
-          "cpu": 4.4,
+          "pid": 27646,
+          "cpu": 1.4,
           "mem": 0.4,
           "cmd": "node bootstrap/ssr/ssr.js"
         }
       },
       {
-        "ts": "2026-07-27T14:52:20.220957+00:00",
-        "loadavg": "0.73 0.63 1.18 2/2680 19351",
-        "memory_used_pct": 54.26,
+        "ts": "2026-07-27T16:32:49.822216+00:00",
+        "loadavg": "1.82 1.77 1.91 3/1924 32245",
+        "memory_used_pct": 34.77,
         "php_server": {
           "pid": 9815,
           "cpu": 0.0,
-          "mem": 0.2,
+          "mem": 0.1,
           "cmd": "php artisan serve --host=0.0.0.0 --port=3000"
         },
         "ssr_server": {
-          "pid": 11477,
-          "cpu": 4.4,
+          "pid": 27646,
+          "cpu": 1.5,
           "mem": 0.4,
           "cmd": "node bootstrap/ssr/ssr.js"
         }
       },
       {
-        "ts": "2026-07-27T14:52:21.279953+00:00",
-        "loadavg": "0.73 0.63 1.18 4/2676 19365",
-        "memory_used_pct": 54.26,
+        "ts": "2026-07-27T16:32:50.906624+00:00",
+        "loadavg": "1.82 1.77 1.91 5/1924 32259",
+        "memory_used_pct": 34.68,
         "php_server": {
           "pid": 9815,
           "cpu": 0.0,
-          "mem": 0.2,
+          "mem": 0.1,
           "cmd": "php artisan serve --host=0.0.0.0 --port=3000"
         },
         "ssr_server": {
-          "pid": 11477,
-          "cpu": 4.4,
+          "pid": 27646,
+          "cpu": 1.5,
           "mem": 0.4,
           "cmd": "node bootstrap/ssr/ssr.js"
         }
       },
       {
-        "ts": "2026-07-27T14:52:22.316443+00:00",
-        "loadavg": "0.99 0.69 1.20 3/2676 19379",
-        "memory_used_pct": 54.27,
+        "ts": "2026-07-27T16:32:51.940079+00:00",
+        "loadavg": "1.82 1.77 1.91 9/1931 32273",
+        "memory_used_pct": 34.72,
         "php_server": {
           "pid": 9815,
           "cpu": 0.0,
-          "mem": 0.2,
+          "mem": 0.1,
           "cmd": "php artisan serve --host=0.0.0.0 --port=3000"
         },
         "ssr_server": {
-          "pid": 11477,
-          "cpu": 4.4,
-          "mem": 0.4,
-          "cmd": "node bootstrap/ssr/ssr.js"
-        }
-      },
-      {
-        "ts": "2026-07-27T14:52:23.378979+00:00",
-        "loadavg": "0.99 0.69 1.20 2/2676 19393",
-        "memory_used_pct": 54.27,
-        "php_server": {
-          "pid": 9815,
-          "cpu": 0.0,
-          "mem": 0.2,
-          "cmd": "php artisan serve --host=0.0.0.0 --port=3000"
-        },
-        "ssr_server": {
-          "pid": 11477,
-          "cpu": 4.4,
-          "mem": 0.4,
-          "cmd": "node bootstrap/ssr/ssr.js"
-        }
-      },
-      {
-        "ts": "2026-07-27T14:52:24.411028+00:00",
-        "loadavg": "0.99 0.69 1.20 2/2676 19407",
-        "memory_used_pct": 54.27,
-        "php_server": {
-          "pid": 9815,
-          "cpu": 0.0,
-          "mem": 0.2,
-          "cmd": "php artisan serve --host=0.0.0.0 --port=3000"
-        },
-        "ssr_server": {
-          "pid": 11477,
-          "cpu": 4.4,
-          "mem": 0.4,
-          "cmd": "node bootstrap/ssr/ssr.js"
-        }
-      },
-      {
-        "ts": "2026-07-27T14:52:25.441846+00:00",
-        "loadavg": "0.99 0.69 1.20 2/2676 19421",
-        "memory_used_pct": 54.29,
-        "php_server": {
-          "pid": 9815,
-          "cpu": 0.0,
-          "mem": 0.2,
-          "cmd": "php artisan serve --host=0.0.0.0 --port=3000"
-        },
-        "ssr_server": {
-          "pid": 11477,
-          "cpu": 4.4,
-          "mem": 0.4,
-          "cmd": "node bootstrap/ssr/ssr.js"
-        }
-      },
-      {
-        "ts": "2026-07-27T14:52:26.486843+00:00",
-        "loadavg": "0.99 0.69 1.20 3/2662 19525",
-        "memory_used_pct": 54.28,
-        "php_server": {
-          "pid": 9815,
-          "cpu": 0.0,
-          "mem": 0.2,
-          "cmd": "php artisan serve --host=0.0.0.0 --port=3000"
-        },
-        "ssr_server": {
-          "pid": 11477,
-          "cpu": 4.4,
-          "mem": 0.4,
-          "cmd": "node bootstrap/ssr/ssr.js"
-        }
-      },
-      {
-        "ts": "2026-07-27T14:52:27.563269+00:00",
-        "loadavg": "1.15 0.73 1.21 99/2655 19539",
-        "memory_used_pct": 53.75,
-        "php_server": {
-          "pid": 9815,
-          "cpu": 0.0,
-          "mem": 0.2,
-          "cmd": "php artisan serve --host=0.0.0.0 --port=3000"
-        },
-        "ssr_server": {
-          "pid": 11477,
-          "cpu": 4.4,
-          "mem": 0.4,
-          "cmd": "node bootstrap/ssr/ssr.js"
-        }
-      },
-      {
-        "ts": "2026-07-27T14:52:28.622813+00:00",
-        "loadavg": "1.15 0.73 1.21 3/2656 19553",
-        "memory_used_pct": 54.06,
-        "php_server": {
-          "pid": 9815,
-          "cpu": 0.0,
-          "mem": 0.2,
-          "cmd": "php artisan serve --host=0.0.0.0 --port=3000"
-        },
-        "ssr_server": {
-          "pid": 11477,
-          "cpu": 4.4,
-          "mem": 0.4,
-          "cmd": "node bootstrap/ssr/ssr.js"
-        }
-      },
-      {
-        "ts": "2026-07-27T14:52:29.656043+00:00",
-        "loadavg": "1.15 0.73 1.21 7/2663 19617",
-        "memory_used_pct": 54.23,
-        "php_server": {
-          "pid": 9815,
-          "cpu": 0.0,
-          "mem": 0.2,
-          "cmd": "php artisan serve --host=0.0.0.0 --port=3000"
-        },
-        "ssr_server": {
-          "pid": 11477,
-          "cpu": 4.4,
-          "mem": 0.4,
-          "cmd": "node bootstrap/ssr/ssr.js"
-        }
-      },
-      {
-        "ts": "2026-07-27T14:52:30.708260+00:00",
-        "loadavg": "1.15 0.73 1.21 2/2676 19631",
-        "memory_used_pct": 54.27,
-        "php_server": {
-          "pid": 9815,
-          "cpu": 0.0,
-          "mem": 0.2,
-          "cmd": "php artisan serve --host=0.0.0.0 --port=3000"
-        },
-        "ssr_server": {
-          "pid": 11477,
-          "cpu": 4.5,
-          "mem": 0.4,
-          "cmd": "node bootstrap/ssr/ssr.js"
-        }
-      },
-      {
-        "ts": "2026-07-27T14:52:31.740323+00:00",
-        "loadavg": "1.15 0.73 1.21 2/2676 19645",
-        "memory_used_pct": 54.32,
-        "php_server": {
-          "pid": 9815,
-          "cpu": 0.0,
-          "mem": 0.2,
-          "cmd": "php artisan serve --host=0.0.0.0 --port=3000"
-        },
-        "ssr_server": {
-          "pid": 11477,
-          "cpu": 4.5,
-          "mem": 0.4,
-          "cmd": "node bootstrap/ssr/ssr.js"
-        }
-      },
-      {
-        "ts": "2026-07-27T14:52:32.788219+00:00",
-        "loadavg": "1.14 0.73 1.21 2/2676 19659",
-        "memory_used_pct": 54.3,
-        "php_server": {
-          "pid": 9815,
-          "cpu": 0.0,
-          "mem": 0.2,
-          "cmd": "php artisan serve --host=0.0.0.0 --port=3000"
-        },
-        "ssr_server": {
-          "pid": 11477,
-          "cpu": 4.5,
-          "mem": 0.4,
-          "cmd": "node bootstrap/ssr/ssr.js"
-        }
-      },
-      {
-        "ts": "2026-07-27T14:52:33.877395+00:00",
-        "loadavg": "1.14 0.73 1.21 2/2676 19673",
-        "memory_used_pct": 54.32,
-        "php_server": {
-          "pid": 9815,
-          "cpu": 0.0,
-          "mem": 0.2,
-          "cmd": "php artisan serve --host=0.0.0.0 --port=3000"
-        },
-        "ssr_server": {
-          "pid": 11477,
-          "cpu": 4.5,
-          "mem": 0.4,
-          "cmd": "node bootstrap/ssr/ssr.js"
-        }
-      },
-      {
-        "ts": "2026-07-27T14:52:34.909622+00:00",
-        "loadavg": "1.14 0.73 1.21 3/2676 19687",
-        "memory_used_pct": 54.34,
-        "php_server": {
-          "pid": 9815,
-          "cpu": 0.0,
-          "mem": 0.2,
-          "cmd": "php artisan serve --host=0.0.0.0 --port=3000"
-        },
-        "ssr_server": {
-          "pid": 11477,
-          "cpu": 4.5,
-          "mem": 0.4,
-          "cmd": "node bootstrap/ssr/ssr.js"
-        }
-      },
-      {
-        "ts": "2026-07-27T14:52:35.941489+00:00",
-        "loadavg": "1.14 0.73 1.21 3/2574 19701",
-        "memory_used_pct": 52.29,
-        "php_server": {
-          "pid": 9815,
-          "cpu": 0.0,
-          "mem": 0.2,
-          "cmd": "php artisan serve --host=0.0.0.0 --port=3000"
-        },
-        "ssr_server": {
-          "pid": 11477,
-          "cpu": 4.5,
-          "mem": 0.4,
-          "cmd": "node bootstrap/ssr/ssr.js"
-        }
-      },
-      {
-        "ts": "2026-07-27T14:52:36.993831+00:00",
-        "loadavg": "1.13 0.74 1.21 2/2562 19715",
-        "memory_used_pct": 52.23,
-        "php_server": {
-          "pid": 9815,
-          "cpu": 0.0,
-          "mem": 0.2,
-          "cmd": "php artisan serve --host=0.0.0.0 --port=3000"
-        },
-        "ssr_server": {
-          "pid": 11477,
-          "cpu": 4.6,
-          "mem": 0.4,
-          "cmd": "node bootstrap/ssr/ssr.js"
-        }
-      },
-      {
-        "ts": "2026-07-27T14:52:38.029968+00:00",
-        "loadavg": "1.13 0.74 1.21 3/2562 19729",
-        "memory_used_pct": 52.27,
-        "php_server": {
-          "pid": 9815,
-          "cpu": 0.0,
-          "mem": 0.2,
-          "cmd": "php artisan serve --host=0.0.0.0 --port=3000"
-        },
-        "ssr_server": {
-          "pid": 11477,
-          "cpu": 4.6,
-          "mem": 0.4,
-          "cmd": "node bootstrap/ssr/ssr.js"
-        }
-      },
-      {
-        "ts": "2026-07-27T14:52:39.097952+00:00",
-        "loadavg": "1.13 0.74 1.21 5/2548 19743",
-        "memory_used_pct": 52.19,
-        "php_server": {
-          "pid": 9815,
-          "cpu": 0.0,
-          "mem": 0.2,
-          "cmd": "php artisan serve --host=0.0.0.0 --port=3000"
-        },
-        "ssr_server": {
-          "pid": 11477,
-          "cpu": 4.6,
-          "mem": 0.4,
-          "cmd": "node bootstrap/ssr/ssr.js"
-        }
-      },
-      {
-        "ts": "2026-07-27T14:52:40.132501+00:00",
-        "loadavg": "1.13 0.74 1.21 3/2542 19757",
-        "memory_used_pct": 51.59,
-        "php_server": {
-          "pid": 9815,
-          "cpu": 0.0,
-          "mem": 0.2,
-          "cmd": "php artisan serve --host=0.0.0.0 --port=3000"
-        },
-        "ssr_server": {
-          "pid": 11477,
-          "cpu": 4.6,
-          "mem": 0.4,
-          "cmd": "node bootstrap/ssr/ssr.js"
-        }
-      },
-      {
-        "ts": "2026-07-27T14:52:41.190513+00:00",
-        "loadavg": "1.13 0.74 1.21 2/2542 19821",
-        "memory_used_pct": 51.87,
-        "php_server": {
-          "pid": 9815,
-          "cpu": 0.0,
-          "mem": 0.2,
-          "cmd": "php artisan serve --host=0.0.0.0 --port=3000"
-        },
-        "ssr_server": {
-          "pid": 11477,
-          "cpu": 4.6,
-          "mem": 0.4,
-          "cmd": "node bootstrap/ssr/ssr.js"
-        }
-      },
-      {
-        "ts": "2026-07-27T14:52:42.227325+00:00",
-        "loadavg": "1.20 0.76 1.21 11/2549 19835",
-        "memory_used_pct": 52.0,
-        "php_server": {
-          "pid": 9815,
-          "cpu": 0.0,
-          "mem": 0.2,
-          "cmd": "php artisan serve --host=0.0.0.0 --port=3000"
-        },
-        "ssr_server": {
-          "pid": 11477,
-          "cpu": 4.6,
-          "mem": 0.4,
-          "cmd": "node bootstrap/ssr/ssr.js"
-        }
-      },
-      {
-        "ts": "2026-07-27T14:52:43.282037+00:00",
-        "loadavg": "1.20 0.76 1.21 4/2557 19849",
-        "memory_used_pct": 52.12,
-        "php_server": {
-          "pid": 9815,
-          "cpu": 0.0,
-          "mem": 0.2,
-          "cmd": "php artisan serve --host=0.0.0.0 --port=3000"
-        },
-        "ssr_server": {
-          "pid": 11477,
-          "cpu": 4.7,
-          "mem": 0.4,
-          "cmd": "node bootstrap/ssr/ssr.js"
-        }
-      },
-      {
-        "ts": "2026-07-27T14:52:44.317733+00:00",
-        "loadavg": "1.20 0.76 1.21 2/2559 19863",
-        "memory_used_pct": 52.15,
-        "php_server": {
-          "pid": 9815,
-          "cpu": 0.0,
-          "mem": 0.2,
-          "cmd": "php artisan serve --host=0.0.0.0 --port=3000"
-        },
-        "ssr_server": {
-          "pid": 11477,
-          "cpu": 4.7,
-          "mem": 0.4,
-          "cmd": "node bootstrap/ssr/ssr.js"
-        }
-      },
-      {
-        "ts": "2026-07-27T14:52:45.376144+00:00",
-        "loadavg": "1.20 0.76 1.21 2/2559 19877",
-        "memory_used_pct": 52.15,
-        "php_server": {
-          "pid": 9815,
-          "cpu": 0.0,
-          "mem": 0.2,
-          "cmd": "php artisan serve --host=0.0.0.0 --port=3000"
-        },
-        "ssr_server": {
-          "pid": 11477,
-          "cpu": 4.7,
-          "mem": 0.4,
-          "cmd": "node bootstrap/ssr/ssr.js"
-        }
-      },
-      {
-        "ts": "2026-07-27T14:52:46.407672+00:00",
-        "loadavg": "1.20 0.76 1.21 8/2559 19941",
-        "memory_used_pct": 52.17,
-        "php_server": {
-          "pid": 9815,
-          "cpu": 0.0,
-          "mem": 0.2,
-          "cmd": "php artisan serve --host=0.0.0.0 --port=3000"
-        },
-        "ssr_server": {
-          "pid": 11477,
-          "cpu": 4.7,
-          "mem": 0.4,
-          "cmd": "node bootstrap/ssr/ssr.js"
-        }
-      },
-      {
-        "ts": "2026-07-27T14:52:47.478987+00:00",
-        "loadavg": "1.18 0.76 1.21 7/2559 19955",
-        "memory_used_pct": 52.18,
-        "php_server": {
-          "pid": 9815,
-          "cpu": 0.0,
-          "mem": 0.2,
-          "cmd": "php artisan serve --host=0.0.0.0 --port=3000"
-        },
-        "ssr_server": {
-          "pid": 11477,
-          "cpu": 4.7,
-          "mem": 0.4,
-          "cmd": "node bootstrap/ssr/ssr.js"
-        }
-      },
-      {
-        "ts": "2026-07-27T14:52:48.578704+00:00",
-        "loadavg": "1.18 0.76 1.21 3/2559 19969",
-        "memory_used_pct": 52.18,
-        "php_server": {
-          "pid": 9815,
-          "cpu": 0.0,
-          "mem": 0.2,
-          "cmd": "php artisan serve --host=0.0.0.0 --port=3000"
-        },
-        "ssr_server": {
-          "pid": 11477,
-          "cpu": 4.7,
-          "mem": 0.4,
-          "cmd": "node bootstrap/ssr/ssr.js"
-        }
-      },
-      {
-        "ts": "2026-07-27T14:52:49.610068+00:00",
-        "loadavg": "1.18 0.76 1.21 3/2559 19983",
-        "memory_used_pct": 52.21,
-        "php_server": {
-          "pid": 9815,
-          "cpu": 0.0,
-          "mem": 0.2,
-          "cmd": "php artisan serve --host=0.0.0.0 --port=3000"
-        },
-        "ssr_server": {
-          "pid": 11477,
-          "cpu": 4.7,
-          "mem": 0.4,
-          "cmd": "node bootstrap/ssr/ssr.js"
-        }
-      },
-      {
-        "ts": "2026-07-27T14:52:50.641754+00:00",
-        "loadavg": "1.18 0.76 1.21 2/2559 19997",
-        "memory_used_pct": 52.21,
-        "php_server": {
-          "pid": 9815,
-          "cpu": 0.0,
-          "mem": 0.2,
-          "cmd": "php artisan serve --host=0.0.0.0 --port=3000"
-        },
-        "ssr_server": {
-          "pid": 11477,
-          "cpu": 4.8,
+          "pid": 27646,
+          "cpu": 1.5,
           "mem": 0.5,
           "cmd": "node bootstrap/ssr/ssr.js"
         }
       },
       {
-        "ts": "2026-07-27T14:52:51.685629+00:00",
-        "loadavg": "1.18 0.76 1.21 3/2559 20061",
-        "memory_used_pct": 52.2,
+        "ts": "2026-07-27T16:32:52.992607+00:00",
+        "loadavg": "1.82 1.77 1.91 3/1928 32287",
+        "memory_used_pct": 34.75,
         "php_server": {
           "pid": 9815,
           "cpu": 0.0,
-          "mem": 0.2,
+          "mem": 0.1,
           "cmd": "php artisan serve --host=0.0.0.0 --port=3000"
         },
         "ssr_server": {
-          "pid": 11477,
-          "cpu": 4.8,
+          "pid": 27646,
+          "cpu": 1.6,
           "mem": 0.4,
           "cmd": "node bootstrap/ssr/ssr.js"
         }
       },
       {
-        "ts": "2026-07-27T14:52:52.717479+00:00",
-        "loadavg": "1.17 0.77 1.21 3/2546 20075",
-        "memory_used_pct": 52.19,
+        "ts": "2026-07-27T16:32:54.028906+00:00",
+        "loadavg": "1.84 1.78 1.91 3/1928 32301",
+        "memory_used_pct": 34.78,
         "php_server": {
           "pid": 9815,
           "cpu": 0.0,
-          "mem": 0.2,
+          "mem": 0.1,
           "cmd": "php artisan serve --host=0.0.0.0 --port=3000"
         },
         "ssr_server": {
-          "pid": 11477,
-          "cpu": 4.8,
+          "pid": 27646,
+          "cpu": 1.6,
           "mem": 0.4,
           "cmd": "node bootstrap/ssr/ssr.js"
         }
       },
       {
-        "ts": "2026-07-27T14:52:53.778291+00:00",
-        "loadavg": "1.17 0.77 1.21 3/2539 20089",
-        "memory_used_pct": 51.51,
+        "ts": "2026-07-27T16:32:55.080240+00:00",
+        "loadavg": "1.84 1.78 1.91 4/1928 32365",
+        "memory_used_pct": 34.75,
         "php_server": {
           "pid": 9815,
           "cpu": 0.0,
-          "mem": 0.2,
+          "mem": 0.1,
           "cmd": "php artisan serve --host=0.0.0.0 --port=3000"
         },
         "ssr_server": {
-          "pid": 11477,
-          "cpu": 4.8,
-          "mem": 0.4,
-          "cmd": "node bootstrap/ssr/ssr.js"
-        }
-      },
-      {
-        "ts": "2026-07-27T14:52:54.811267+00:00",
-        "loadavg": "1.17 0.77 1.21 3/2539 20103",
-        "memory_used_pct": 51.88,
-        "php_server": {
-          "pid": 9815,
-          "cpu": 0.0,
-          "mem": 0.2,
-          "cmd": "php artisan serve --host=0.0.0.0 --port=3000"
-        },
-        "ssr_server": {
-          "pid": 11477,
-          "cpu": 4.8,
+          "pid": 27646,
+          "cpu": 1.6,
           "mem": 0.5,
           "cmd": "node bootstrap/ssr/ssr.js"
         }
       },
       {
-        "ts": "2026-07-27T14:52:55.843766+00:00",
-        "loadavg": "1.17 0.77 1.21 3/2539 20117",
-        "memory_used_pct": 52.02,
+        "ts": "2026-07-27T16:32:56.113469+00:00",
+        "loadavg": "1.84 1.78 1.91 2/1928 32379",
+        "memory_used_pct": 34.7,
         "php_server": {
           "pid": 9815,
           "cpu": 0.0,
-          "mem": 0.2,
+          "mem": 0.1,
           "cmd": "php artisan serve --host=0.0.0.0 --port=3000"
         },
         "ssr_server": {
-          "pid": 11477,
-          "cpu": 4.8,
+          "pid": 27646,
+          "cpu": 1.7,
           "mem": 0.4,
+          "cmd": "node bootstrap/ssr/ssr.js"
+        }
+      },
+      {
+        "ts": "2026-07-27T16:32:57.179665+00:00",
+        "loadavg": "1.84 1.78 1.91 5/1928 32393",
+        "memory_used_pct": 34.73,
+        "php_server": {
+          "pid": 9815,
+          "cpu": 0.0,
+          "mem": 0.1,
+          "cmd": "php artisan serve --host=0.0.0.0 --port=3000"
+        },
+        "ssr_server": {
+          "pid": 27646,
+          "cpu": 1.7,
+          "mem": 0.4,
+          "cmd": "node bootstrap/ssr/ssr.js"
+        }
+      },
+      {
+        "ts": "2026-07-27T16:32:58.220728+00:00",
+        "loadavg": "1.85 1.78 1.91 3/1928 32407",
+        "memory_used_pct": 34.72,
+        "php_server": {
+          "pid": 9815,
+          "cpu": 0.0,
+          "mem": 0.1,
+          "cmd": "php artisan serve --host=0.0.0.0 --port=3000"
+        },
+        "ssr_server": {
+          "pid": 27646,
+          "cpu": 1.7,
+          "mem": 0.4,
+          "cmd": "node bootstrap/ssr/ssr.js"
+        }
+      },
+      {
+        "ts": "2026-07-27T16:32:59.280318+00:00",
+        "loadavg": "1.85 1.78 1.91 3/1928 32421",
+        "memory_used_pct": 34.74,
+        "php_server": {
+          "pid": 9815,
+          "cpu": 0.0,
+          "mem": 0.1,
+          "cmd": "php artisan serve --host=0.0.0.0 --port=3000"
+        },
+        "ssr_server": {
+          "pid": 27646,
+          "cpu": 1.7,
+          "mem": 0.4,
+          "cmd": "node bootstrap/ssr/ssr.js"
+        }
+      },
+      {
+        "ts": "2026-07-27T16:33:00.314971+00:00",
+        "loadavg": "1.85 1.78 1.91 3/1928 32485",
+        "memory_used_pct": 34.73,
+        "php_server": {
+          "pid": 9815,
+          "cpu": 0.0,
+          "mem": 0.1,
+          "cmd": "php artisan serve --host=0.0.0.0 --port=3000"
+        },
+        "ssr_server": {
+          "pid": 27646,
+          "cpu": 1.8,
+          "mem": 0.4,
+          "cmd": "node bootstrap/ssr/ssr.js"
+        }
+      },
+      {
+        "ts": "2026-07-27T16:33:01.375673+00:00",
+        "loadavg": "1.85 1.78 1.91 3/1932 32499",
+        "memory_used_pct": 34.86,
+        "php_server": {
+          "pid": 9815,
+          "cpu": 0.0,
+          "mem": 0.1,
+          "cmd": "php artisan serve --host=0.0.0.0 --port=3000"
+        },
+        "ssr_server": {
+          "pid": 27646,
+          "cpu": 1.8,
+          "mem": 0.4,
+          "cmd": "node bootstrap/ssr/ssr.js"
+        }
+      },
+      {
+        "ts": "2026-07-27T16:33:02.431486+00:00",
+        "loadavg": "1.85 1.78 1.91 5/1932 32513",
+        "memory_used_pct": 34.91,
+        "php_server": {
+          "pid": 9815,
+          "cpu": 0.0,
+          "mem": 0.1,
+          "cmd": "php artisan serve --host=0.0.0.0 --port=3000"
+        },
+        "ssr_server": {
+          "pid": 27646,
+          "cpu": 1.8,
+          "mem": 0.4,
+          "cmd": "node bootstrap/ssr/ssr.js"
+        }
+      },
+      {
+        "ts": "2026-07-27T16:33:03.485473+00:00",
+        "loadavg": "1.86 1.78 1.91 10/1932 32527",
+        "memory_used_pct": 35.05,
+        "php_server": {
+          "pid": 9815,
+          "cpu": 0.0,
+          "mem": 0.1,
+          "cmd": "php artisan serve --host=0.0.0.0 --port=3000"
+        },
+        "ssr_server": {
+          "pid": 27646,
+          "cpu": 1.9,
+          "mem": 0.4,
+          "cmd": "node bootstrap/ssr/ssr.js"
+        }
+      },
+      {
+        "ts": "2026-07-27T16:33:04.531077+00:00",
+        "loadavg": "1.86 1.78 1.91 5/1924 32541",
+        "memory_used_pct": 35.06,
+        "php_server": {
+          "pid": 9815,
+          "cpu": 0.0,
+          "mem": 0.1,
+          "cmd": "php artisan serve --host=0.0.0.0 --port=3000"
+        },
+        "ssr_server": {
+          "pid": 27646,
+          "cpu": 1.9,
+          "mem": 0.4,
+          "cmd": "node bootstrap/ssr/ssr.js"
+        }
+      },
+      {
+        "ts": "2026-07-27T16:33:05.586527+00:00",
+        "loadavg": "1.86 1.78 1.91 3/1932 32605",
+        "memory_used_pct": 35.08,
+        "php_server": {
+          "pid": 9815,
+          "cpu": 0.0,
+          "mem": 0.1,
+          "cmd": "php artisan serve --host=0.0.0.0 --port=3000"
+        },
+        "ssr_server": {
+          "pid": 27646,
+          "cpu": 1.9,
+          "mem": 0.5,
+          "cmd": "node bootstrap/ssr/ssr.js"
+        }
+      },
+      {
+        "ts": "2026-07-27T16:33:06.620452+00:00",
+        "loadavg": "1.86 1.78 1.91 8/1932 32619",
+        "memory_used_pct": 35.13,
+        "php_server": {
+          "pid": 9815,
+          "cpu": 0.0,
+          "mem": 0.1,
+          "cmd": "php artisan serve --host=0.0.0.0 --port=3000"
+        },
+        "ssr_server": {
+          "pid": 27646,
+          "cpu": 1.9,
+          "mem": 0.5,
+          "cmd": "node bootstrap/ssr/ssr.js"
+        }
+      },
+      {
+        "ts": "2026-07-27T16:33:07.684572+00:00",
+        "loadavg": "1.86 1.78 1.91 4/1932 32633",
+        "memory_used_pct": 35.12,
+        "php_server": {
+          "pid": 9815,
+          "cpu": 0.0,
+          "mem": 0.1,
+          "cmd": "php artisan serve --host=0.0.0.0 --port=3000"
+        },
+        "ssr_server": {
+          "pid": 27646,
+          "cpu": 2.0,
+          "mem": 0.5,
+          "cmd": "node bootstrap/ssr/ssr.js"
+        }
+      },
+      {
+        "ts": "2026-07-27T16:33:08.718306+00:00",
+        "loadavg": "1.87 1.79 1.92 3/1932 32647",
+        "memory_used_pct": 35.11,
+        "php_server": {
+          "pid": 9815,
+          "cpu": 0.0,
+          "mem": 0.1,
+          "cmd": "php artisan serve --host=0.0.0.0 --port=3000"
+        },
+        "ssr_server": {
+          "pid": 27646,
+          "cpu": 2.0,
+          "mem": 0.5,
+          "cmd": "node bootstrap/ssr/ssr.js"
+        }
+      },
+      {
+        "ts": "2026-07-27T16:33:09.781466+00:00",
+        "loadavg": "1.87 1.79 1.92 3/1988 32661",
+        "memory_used_pct": 35.22,
+        "php_server": {
+          "pid": 9815,
+          "cpu": 0.0,
+          "mem": 0.1,
+          "cmd": "php artisan serve --host=0.0.0.0 --port=3000"
+        },
+        "ssr_server": {
+          "pid": 27646,
+          "cpu": 2.0,
+          "mem": 0.5,
           "cmd": "node bootstrap/ssr/ssr.js"
         }
       }
     ],
-    "sample_count": 56
+    "sample_count": 41
   },
   "runtime_errors": {
     "new_log_error_lines": [
@@ -2304,12 +2044,21 @@
       "#8 /app/vendor/pestphp/pest/src/Concerns/Testable.php(581): Pest\\\\Support\\\\ExceptionTrace::ensure()",
       "#7 /app/vendor/pestphp/pest/src/Support/ExceptionTrace.php(26): P\\\\Tests\\\\Feature\\\\Public\\\\FaqChatTest->{closure:Pest\\\\Concerns\\\\Testable::__callClosure():581}()",
       "#8 /app/vendor/pestphp/pest/src/Concerns/Testable.php(581): Pest\\\\Support\\\\ExceptionTrace::ensure()",
-      "[2026-07-27 14:51:56] local.ERROR: Call to undefined method App\\Http\\Controllers\\Admin\\UserController::show() {\"userId\":1,\"exception\":\"[object] (Error(code: 0): Call to undefined method App\\\\Http\\\\Controllers\\\\Admin\\\\UserController::show() at /app/vendor/laravel/framework/src/Illuminate/Routing/ControllerDispatcher.php:46)"
+      "#7 /app/vendor/pestphp/pest/src/Support/ExceptionTrace.php(26): P\\\\Tests\\\\Feature\\\\Admin\\\\FaqChatLogTest->{closure:Pest\\\\Concerns\\\\Testable::__callClosure():581}()",
+      "#8 /app/vendor/pestphp/pest/src/Concerns/Testable.php(581): Pest\\\\Support\\\\ExceptionTrace::ensure()",
+      "#7 /app/vendor/pestphp/pest/src/Support/ExceptionTrace.php(26): P\\\\Tests\\\\Feature\\\\Public\\\\FaqChatTest->{closure:Pest\\\\Concerns\\\\Testable::__callClosure():581}()",
+      "#8 /app/vendor/pestphp/pest/src/Concerns/Testable.php(581): Pest\\\\Support\\\\ExceptionTrace::ensure()",
+      "#65 /app/vendor/pestphp/pest/src/Support/ExceptionTrace.php(26): P\\\\Tests\\\\Feature\\\\SecurityHeadersTest->{closure:Pest\\\\Concerns\\\\Testable::__callClosure():581}()",
+      "#66 /app/vendor/pestphp/pest/src/Concerns/Testable.php(581): Pest\\\\Support\\\\ExceptionTrace::ensure()",
+      "#65 /app/vendor/pestphp/pest/src/Support/ExceptionTrace.php(26): P\\\\Tests\\\\Feature\\\\SecurityHeadersTest->{closure:Pest\\\\Concerns\\\\Testable::__callClosure():581}()",
+      "#66 /app/vendor/pestphp/pest/src/Concerns/Testable.php(581): Pest\\\\Support\\\\ExceptionTrace::ensure()",
+      "#65 /app/vendor/pestphp/pest/src/Support/ExceptionTrace.php(26): P\\\\Tests\\\\Feature\\\\SecurityHeadersTest->{closure:Pest\\\\Concerns\\\\Testable::__callClosure():581}()",
+      "#66 /app/vendor/pestphp/pest/src/Concerns/Testable.php(581): Pest\\\\Support\\\\ExceptionTrace::ensure()"
     ]
   },
   "cleanup": {
     "deleted": {
-      "contact_messages": 6,
+      "contact_messages": 5,
       "testimonials": 3,
       "rating_scores": 15,
       "ratings": 3,

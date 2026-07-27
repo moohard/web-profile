@@ -1,0 +1,20 @@
+HTTP/1.1 200 OK
+Host: 127.0.0.1:3000
+Connection: close
+X-Powered-By: PHP/8.4.23
+Cache-Control: no-cache, private
+Date: Mon, 27 Jul 2026 16:28:16 GMT
+Content-Type: text/html; charset=UTF-8
+X-Page-Cache: HIT
+X-Content-Type-Options: nosniff
+X-Frame-Options: SAMEORIGIN
+Referrer-Policy: strict-origin-when-cross-origin
+Permissions-Policy: camera=(), microphone=(), geolocation=()
+X-Permitted-Cross-Domain-Policies: none
+Cross-Origin-Opener-Policy: same-origin
+Cross-Origin-Resource-Policy: same-site
+Content-Security-Policy: default-src 'self'; script-src 'self' http://127.0.0.1:3000 'nonce-7vhy5OeifOxCEoqfLrfYbb5ClzbuVeC3C8EmrhRG' https://challenges.cloudflare.com; style-src 'self' http://127.0.0.1:3000 'unsafe-inline'; img-src 'self' http://127.0.0.1:3000 data: blob: https:; font-src 'self' http://127.0.0.1:3000 data:; connect-src 'self' http://127.0.0.1:3000 https://challenges.cloudflare.com; frame-src 'self' https://challenges.cloudflare.com https://www.google.com https://maps.google.com https://www.youtube.com https://www.youtube-nocookie.com; media-src 'self' http://127.0.0.1:3000 https:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'
+Vary: X-Inertia
+Set-Cookie: XSRF-TOKEN=eyJpdiI6IlRlS3VYRVp0UWtEQlh1bFdxTXhhbnc9PSIsInZhbHVlIjoib1krbUU3U3A0VTJvUjFRL2JLdlQrRXExUTZnQUpCNk5pK0tzMG1qSmNneHhrSnA2akMvWWpXK2hhTUxmR3E5ZFpFamNPSVZVdjU4QUVDYUlJMFVMUjJoc2dpNmtvamE4c3prNGRuc0Z3WnlIclFhTWxqM1JCS3ZoT2ozNlJyaXYiLCJtYWMiOiJhYzVhZWZjNjdkODVhZjQ2NDQxY2M5OWUwMDQ3ZjQ5NTMyMDdjZjljZjUyNThkNzgzZWE5Njg1NWYwOWNmMDc1IiwidGFnIjoiIn0%3D; expires=Mon, 27 Jul 2026 18:28:16 GMT; Max-Age=7200; path=/; samesite=lax
+Set-Cookie: pengadilan-agama-penajam-session=eyJpdiI6IlJJdm1IZldqa1haZmExeGQ2alZiaUE9PSIsInZhbHVlIjoiRWsvTlR6dGF6RFVsMTBWdkdBMHBGcVRhQ0V3WFNkZFQ5Rnd1MThINk1WVytDdTI5b2t1cnRtSDduNy9ocURJMDdzY2FNaGJySVhzZDFTbjNpajRhTGU1MkZZUmFlcHJzRXNqWWp6OHlIZjBsN1VUd1JQUlNRcVNUWHFINWtmRkgiLCJtYWMiOiIwODBlYzAwMWI1OTcwNTEyNTFkZjgyMGMzZjZiYmE1OGY0NzQ4M2UyNjE2OTVmZGVmN2ZhYjkzNjVlMDJkYzJiIiwidGFnIjoiIn0%3D; expires=Mon, 27 Jul 2026 18:28:16 GMT; Max-Age=7200; path=/; httponly; samesite=lax
+

@@ -14,6 +14,7 @@ use App\Http\Controllers\Public\SearchController;
 use App\Http\Controllers\Public\SitemapPageController;
 use App\Http\Controllers\Public\TaxonomyController;
 use App\Http\Controllers\Public\TestimonialController;
+use App\Http\Middleware\CachePublicHomepage;
 use App\Support\PublicPathResolver;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
@@ -90,7 +91,9 @@ Route::get('/robots.txt', function () {
 Route::get('/feed', [FeedController::class, 'index'])->name('feed');
 
 // ── Beranda (locale default, tanpa prefix) ──
-Route::get('/', [HomeController::class, 'index'])->name('home');
+Route::get('/', [HomeController::class, 'index'])
+    ->middleware(CachePublicHomepage::class)
+    ->name('home');
 Route::post('/kontak', [ContactController::class, 'store'])
     ->middleware('throttle:contact-submit')
     ->name('contact.store');

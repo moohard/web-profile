@@ -43,7 +43,7 @@ class PublicLayoutProps
             Cache::forget("public_home.{$languageId}");
         }
 
-        foreach (['public_region.version', 'public_search.version'] as $versionKey) {
+        foreach (['public_region.version', 'public_search.version', 'public_response.version'] as $versionKey) {
             $version = (int) Cache::get($versionKey, 1);
             Cache::forever($versionKey, $version + 1);
         }
