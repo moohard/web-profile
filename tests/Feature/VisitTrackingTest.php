@@ -45,6 +45,27 @@ it('bot dan user-agent kosong tidak dihitung', function () {
     expect(DB::table('visit_daily_stats')->count())->toBe(0);
 });
 
+it('mengekspor statistik kunjungan bulanan sebagai CSV dengan baris total', function () {
+    DB::table('visit_daily_stats')->insert([
+        ['date' => '2026-06-15', 'views' => 100, 'visitors' => 40],
+        ['date' => '2026-07-01', 'views' => 12, 'visitors' => 5],
+        ['date' => '2026-07-02', 'views' => 8, 'visitors' => 3],
+    ]);
+
+    $admin = User::where('email', config('admin.email'))->firstOrFail();
+
+    $response = $this->actingAs($admin)->get('/admin/visits/export');
+
+    $response->assertOk();
+    $content = $response->streamedContent();
+
+    expect($content)->toStartWith("\xEF\xBB\xBF")
+        ->and($content)->toContain('Bulan;"Nama bulan";Pengunjung;Tayangan')
+        ->and($content)->toContain('2026-06;"Juni 2026";40;100')
+        ->and($content)->toContain('2026-07;"Juli 2026";8;20')
+        ->and($content)->toContain('TOTAL;"Sejak pencatatan";48;120');
+});
+
 it('dashboard admin memuat prop statistik kunjungan', function () {
     DB::table('visit_daily_stats')->insert([
         ['date' => now()->toDateString(), 'views' => 12, 'visitors' => 5],

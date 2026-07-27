@@ -34,11 +34,11 @@ class Page extends Model implements HasMedia
     use HasDefaultMediaConversions, InteractsWithMedia {
         HasDefaultMediaConversions::registerMediaConversions insteadof InteractsWithMedia;
     }
+
     /** @use HasFactory<PageFactory> */
     use HasFactory;
 
     use HasTranslations;
-
     use LogsAdminActivity;
     use SoftDeletes;
 
@@ -62,6 +62,9 @@ class Page extends Model implements HasMedia
     public function registerMediaCollections(): void
     {
         $this->addMediaCollection('hero_image')->singleFile();
+
+        // Gambar inline di konten halaman — dipakai tombol "Unggah dari PC" di editor.
+        $this->addMediaCollection('content');
     }
 
     /** @return HasMany<PageTranslation, $this> */

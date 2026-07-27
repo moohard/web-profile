@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\Admin;
 
 use App\Models\Category;
+use App\Models\Language;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
 
@@ -32,7 +33,8 @@ class CategoryRequest extends FormRequest
             'sort_order' => ['nullable', 'integer'],
             'translations' => ['required', 'array', 'min:1'],
             'translations.*.language_id' => ['required', 'integer', 'exists:languages,id'],
-            'translations.*.name' => ['required', 'string', 'max:255'],
+            // Nullable — hanya bahasa default wajib (lihat after()), selaras dengan PageRequest/PostRequest.
+            'translations.*.name' => ['nullable', 'string', 'max:255'],
         ];
     }
 
@@ -52,7 +54,7 @@ class CategoryRequest extends FormRequest
 
         if (is_array($validatedTranslations)) {
             foreach ($validatedTranslations as $translation) {
-                if (! is_array($translation)) {
+                if (! is_array($translation) || ! filled($translation['name'] ?? null)) {
                     continue;
                 }
 
@@ -81,6 +83,19 @@ class CategoryRequest extends FormRequest
     public function after(): array
     {
         return [function (Validator $validator): void {
+            /** @var list<array{language_id?: int|string, name?: ?string}> $translations */
+            $translations = (array) $this->input('translations', []);
+            $defaultLanguageId = Language::defaultModel()->id;
+
+            $hasDefault = collect($translations)->contains(
+                fn (array $translation): bool => (int) ($translation['language_id'] ?? 0) === $defaultLanguageId
+                    && filled($translation['name'] ?? null),
+            );
+
+            if (! $hasDefault) {
+                $validator->errors()->add('translations', 'Nama bahasa default wajib diisi.');
+            }
+
             $category = $this->route('category');
             $parentId = $this->integer('parent_id');
 

@@ -9,6 +9,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AiConfig;
 use App\Models\FaqChatMessage;
 use App\Services\Ai\Tasks\FaqAnswerTask;
+use App\Support\Spam\SpamGuard;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Throwable;
@@ -25,6 +26,7 @@ class FaqChatController extends Controller
             'history' => ['nullable', 'array', 'max:8'],
             'history.*.role' => ['required', 'in:user,assistant'],
             'history.*.content' => ['required', 'string', 'max:2000'],
+            ...SpamGuard::rules(),
         ]);
 
         try {

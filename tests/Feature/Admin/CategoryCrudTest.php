@@ -226,3 +226,33 @@ it('update action memvalidasi ulang cycle di dalam transaksi terkunci', function
         ->toContain('->lockForUpdate()')
         ->toContain('attempts: 3');
 });
+
+it('POST /admin/categories boleh hanya bahasa default, EN kosong tidak silent-fail', function () {
+    $idLang = Language::idFor('id');
+    $enLang = Language::idFor('en');
+
+    $this->actingAs(categoryAdmin())
+        ->post('/admin/categories', [
+            'translations' => [
+                ['language_id' => $idLang, 'name' => 'Hanya ID'],
+                ['language_id' => $enLang, 'name' => ''],
+            ],
+        ])
+        ->assertRedirect();
+
+    $category = Category::query()->where('slug', 'hanya-id')->firstOrFail();
+
+    expect($category->translations()->count())->toBe(1);
+});
+
+it('POST /admin/categories ditolak bila bahasa default kosong', function () {
+    $idLang = Language::idFor('id');
+
+    $this->actingAs(categoryAdmin())
+        ->post('/admin/categories', [
+            'translations' => [
+                ['language_id' => $idLang, 'name' => ''],
+            ],
+        ])
+        ->assertSessionHasErrors('translations');
+});

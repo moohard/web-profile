@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Admin;
 
+use App\Rules\SafeUrl;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -19,18 +20,18 @@ class SiteSettingsRequest extends FormRequest
     {
         return [
             'site_name' => ['required', 'string', 'max:255'],
-            'logo_path' => ['nullable', 'string', 'max:2048'],
-            'favicon_path' => ['nullable', 'string', 'max:2048'],
+            'logo_path' => ['nullable', 'string', 'max:2048', new SafeUrl],
+            'favicon_path' => ['nullable', 'string', 'max:2048', new SafeUrl],
             'address' => ['nullable', 'string', 'max:2000'],
             'phone' => ['nullable', 'string', 'max:255'],
             'email' => ['nullable', 'email', 'max:255'],
             'social_links' => ['nullable', 'array'],
-            'social_links.*' => ['nullable', 'url', 'max:2048'],
+            'social_links.*' => ['nullable', 'string', 'max:2048', new SafeUrl(allowRelative: false)],
             'maps_embed' => ['nullable', 'string', 'max:10000'],
             'contact_notification_email' => ['nullable', 'email', 'max:255'],
             'default_meta_title' => ['nullable', 'string', 'max:255'],
             'default_meta_description' => ['nullable', 'string', 'max:1000'],
-            'og_default_image_path' => ['nullable', 'string', 'max:2048'],
+            'og_default_image_path' => ['nullable', 'string', 'max:2048', new SafeUrl],
             'default_og_type' => ['required', 'in:website,article,profile'],
             'footer_text' => ['required', 'array'],
             'footer_text.*.language_id' => ['required', 'integer', 'exists:languages,id', 'distinct'],
@@ -64,25 +65,7 @@ class SiteSettingsRequest extends FormRequest
                 'string',
                 'max:2048',
                 'required_with:hero_cta_text',
-                function (string $attribute, mixed $value, Closure $fail): void {
-                    if ($value === null || ! is_string($value)) {
-                        return;
-                    }
-
-                    $link = strtolower($value);
-
-                    if (str_starts_with($link, 'javascript:') || str_starts_with($link, 'data:')) {
-                        $fail('Tautan CTA hero tidak menggunakan skema yang diizinkan.');
-
-                        return;
-                    }
-
-                    if ((str_starts_with($value, '/') && ! str_starts_with($value, '//')) || (str_starts_with($link, 'https://') && filter_var($value, FILTER_VALIDATE_URL) !== false)) {
-                        return;
-                    }
-
-                    $fail('Tautan CTA hero harus berupa path relatif atau URL HTTPS yang valid.');
-                },
+                new SafeUrl(requireHttps: true),
             ],
             'stats_perkara_masuk' => ['required', 'integer', 'min:0'],
             'stats_perkara_putus' => ['required', 'integer', 'min:0'],
@@ -105,67 +88,19 @@ class SiteSettingsRequest extends FormRequest
                 'nullable',
                 'string',
                 'max:2048',
-                function (string $attribute, mixed $value, Closure $fail): void {
-                    if ($value === null || ! is_string($value) || $value === '') {
-                        return;
-                    }
-
-                    $link = strtolower($value);
-
-                    if (str_starts_with($link, 'javascript:') || str_starts_with($link, 'data:')) {
-                        $fail('URL survei tidak menggunakan skema yang diizinkan.');
-
-                        return;
-                    }
-
-                    if (str_starts_with($link, 'https://') && filter_var($value, FILTER_VALIDATE_URL) !== false) {
-                        return;
-                    }
-
-                    $fail('URL survei harus berupa URL HTTPS yang valid.');
-                },
+                new SafeUrl(allowRelative: false, requireHttps: true),
             ],
             'direktori_putusan_url' => [
                 'nullable',
                 'string',
                 'max:2048',
-                function (string $attribute, mixed $value, Closure $fail): void {
-                    if ($value === null || ! is_string($value) || $value === '') {
-                        return;
-                    }
-
-                    $link = strtolower($value);
-
-                    if (str_starts_with($link, 'javascript:') || str_starts_with($link, 'data:')) {
-                        $fail('URL direktori putusan tidak menggunakan skema yang diizinkan.');
-
-                        return;
-                    }
-
-                    if (str_starts_with($link, 'https://') && filter_var($value, FILTER_VALIDATE_URL) !== false) {
-                        return;
-                    }
-
-                    $fail('URL direktori putusan harus berupa URL HTTPS yang valid.');
-                },
+                new SafeUrl(allowRelative: false, requireHttps: true),
             ],
             'ecourt_url' => [
                 'nullable',
                 'string',
                 'max:2048',
-                function (string $attribute, mixed $value, Closure $fail): void {
-                    if ($value === null || ! is_string($value) || $value === '') {
-                        return;
-                    }
-
-                    $link = strtolower($value);
-
-                    if (str_starts_with($link, 'https://') && filter_var($value, FILTER_VALIDATE_URL) !== false) {
-                        return;
-                    }
-
-                    $fail('URL e-Court harus berupa URL HTTPS yang valid.');
-                },
+                new SafeUrl(allowRelative: false, requireHttps: true),
             ],
             'marquee_items' => ['nullable', 'array', 'max:30'],
             'marquee_items.*' => ['nullable', 'string', 'max:120'],

@@ -18,6 +18,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import { erroredLanguageId } from '@/lib/translation-errors';
 import { dashboard } from '@/routes/admin';
 import aiRoutes from '@/routes/admin/ai';
 import postsRoutes, { index as postsIndex } from '@/routes/admin/posts';
@@ -155,6 +156,9 @@ export default function PostForm({
 
     /** Backend selalu mengurutkan bahasa default sebagai opsi pertama. */
     const defaultLanguage = languages[0];
+    const [activeLanguageId, setActiveLanguageId] = useState<number>(
+        languages[0]?.id ?? 0,
+    );
     const [availableTags, setAvailableTags] = useState(tags);
     const [featuredPreview, setFeaturedPreview] =
         useState<FeaturedMedia | null>(post?.featured_media ?? null);
@@ -251,10 +255,22 @@ export default function PostForm({
                 }),
         }));
 
+        // Bila validasi gagal pada bahasa yang sedang TIDAK aktif, loncat ke
+        // tab tersebut supaya error tidak "diam-diam" tersembunyi.
+        const options = {
+            onError: (errors: Record<string, unknown>) => {
+                const target = erroredLanguageId(languages, errors);
+
+                if (target !== undefined) {
+                    setActiveLanguageId(target);
+                }
+            },
+        };
+
         if (isEditing) {
-            form.put(postsRoutes.update.url(post.id));
+            form.put(postsRoutes.update.url(post.id), options);
         } else {
-            form.post(postsRoutes.store.url());
+            form.post(postsRoutes.store.url(), options);
         }
     }
 
@@ -274,6 +290,8 @@ export default function PostForm({
                             <LanguageTabs
                                 languages={languages}
                                 idPrefix="post"
+                                active={activeLanguageId}
+                                onActiveChange={setActiveLanguageId}
                                 renderPanel={(lang) => {
                                     const t = form.data.translations[lang.id];
                                     const idx = languages.findIndex(
@@ -429,6 +447,11 @@ export default function PostForm({
                                                         )
                                                     }
                                                     ariaLabel={`Konten dalam ${lang.name}`}
+                                                    uploadContext={{
+                                                        modelType: 'Post',
+                                                        modelId:
+                                                            post?.id ?? null,
+                                                    }}
                                                 />
                                                 <InputError
                                                     message={fieldError('body')}

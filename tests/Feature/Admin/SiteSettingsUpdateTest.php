@@ -163,6 +163,30 @@ it('menolak URL survei non-HTTPS', function () {
         ->assertSessionHasErrors('survey_url');
 });
 
+it('menolak URL layanan eksternal non-HTTPS', function (string $field) {
+    $this->actingAs(siteSettingsAdmin())
+        ->from('/admin/settings')
+        ->put('/admin/settings', validSiteSettingsPayload([
+            $field => 'http://insecure.example/layanan',
+        ]))
+        ->assertRedirect('/admin/settings')
+        ->assertSessionHasErrors($field);
+})->with([
+    'direktori_putusan_url',
+    'ecourt_url',
+]);
+
+it('menolak tautan CTA hero non-HTTPS', function () {
+    $this->actingAs(siteSettingsAdmin())
+        ->from('/admin/settings')
+        ->put('/admin/settings', validSiteSettingsPayload([
+            'hero_cta_text' => 'Layanan',
+            'hero_cta_link' => 'http://insecure.example/layanan',
+        ]))
+        ->assertRedirect('/admin/settings')
+        ->assertSessionHasErrors('hero_cta_link');
+});
+
 it('menolak tautan CTA hero dengan skema javascript', function () {
     $this->actingAs(siteSettingsAdmin())
         ->from('/admin/settings')

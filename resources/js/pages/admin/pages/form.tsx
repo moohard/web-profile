@@ -19,6 +19,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import { erroredLanguageId } from '@/lib/translation-errors';
 import { dashboard } from '@/routes/admin';
 import * as aiRoutes from '@/routes/admin/ai';
 import pagesRoutes, { index as pagesIndex } from '@/routes/admin/pages';
@@ -185,10 +186,22 @@ export default function PageForm({
                 }),
         }));
 
+        // Bila validasi gagal pada bahasa yang sedang TIDAK aktif, loncat ke
+        // tab tersebut supaya error tidak "diam-diam" tersembunyi.
+        const options = {
+            onError: (errors: Record<string, unknown>) => {
+                const target = erroredLanguageId(languages, errors);
+
+                if (target !== undefined) {
+                    setActiveLanguageId(target);
+                }
+            },
+        };
+
         if (isEditing) {
-            form.put(pagesRoutes.update.url(page.id));
+            form.put(pagesRoutes.update.url(page.id), options);
         } else {
-            form.post(pagesRoutes.store.url());
+            form.post(pagesRoutes.store.url(), options);
         }
     }
 
@@ -411,6 +424,12 @@ export default function PageForm({
                                                             )
                                                         }
                                                         ariaLabel={`Konten halaman dalam ${lang.name}`}
+                                                        uploadContext={{
+                                                            modelType: 'Page',
+                                                            modelId:
+                                                                page?.id ??
+                                                                null,
+                                                        }}
                                                     />
                                                     <InputError
                                                         message={fieldError(

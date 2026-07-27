@@ -15,6 +15,7 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { erroredLanguageId } from '@/lib/translation-errors';
 import { dashboard } from '@/routes/admin';
 import tagsRoutes, { index as tagsIndex } from '@/routes/admin/tags';
 
@@ -75,14 +76,16 @@ function TagFormDialog({
         slug: tag?.slug ?? '',
         translations: buildInitialTranslations(languages, tag),
     });
+    const [activeLanguageId, setActiveLanguageId] = useState<number>(
+        languages[0]?.id ?? 0,
+    );
 
     // Peta index array (posisi di `languages`) → error, karena backend mengirim
     // error dengan key `translations.{index}.name`, bukan berdasarkan language_id.
+    const errorsAt = form.errors as Record<string, string | undefined>;
     const translationErrors: Record<number, string | undefined> = {};
     languages.forEach((lang, i) => {
-        translationErrors[lang.id] = (
-            form.errors as Record<string, string | undefined>
-        )[`translations.${i}.name`];
+        translationErrors[lang.id] = errorsAt[`translations.${i}.name`];
     });
 
     function submit(e: React.FormEvent) {
@@ -90,15 +93,26 @@ function TagFormDialog({
 
         form.transform((data) => ({
             ...data,
-            translations: languages.map((lang) => ({
-                language_id: lang.id,
-                name: data.translations[lang.id] ?? '',
-            })),
+            translations: languages
+                .filter((lang) => data.translations[lang.id]?.trim() !== '')
+                .map((lang) => ({
+                    language_id: lang.id,
+                    name: data.translations[lang.id] ?? '',
+                })),
         }));
 
         const options = {
             preserveScroll: true,
             onSuccess: () => onClose(),
+            // Bila validasi gagal pada bahasa yang sedang TIDAK aktif, loncat
+            // ke tab tersebut supaya error tidak "diam-diam" tersembunyi.
+            onError: (errors: Record<string, unknown>) => {
+                const target = erroredLanguageId(languages, errors);
+
+                if (target !== undefined) {
+                    setActiveLanguageId(target);
+                }
+            },
         };
 
         if (isEditing) {
@@ -118,6 +132,7 @@ function TagFormDialog({
                 </DialogHeader>
 
                 <form onSubmit={submit} className="space-y-4">
+                    <InputError message={errorsAt.translations} />
                     <LanguageTabs
                         languages={languages}
                         values={form.data.translations}
@@ -129,6 +144,8 @@ function TagFormDialog({
                             })
                         }
                         idPrefix="tag"
+                        active={activeLanguageId}
+                        onActiveChange={setActiveLanguageId}
                     />
 
                     <div className="space-y-1">

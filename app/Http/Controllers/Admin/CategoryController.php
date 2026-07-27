@@ -64,7 +64,7 @@ class CategoryController extends Controller
      */
     public function store(CategoryRequest $request): RedirectResponse
     {
-        $data = $request->validated();
+        $data = $request->validatedCategoryData();
 
         DB::transaction(function () use ($data): void {
             $slugSource = $data['slug'] ?? $data['translations'][0]['name'];
@@ -72,7 +72,7 @@ class CategoryController extends Controller
             $category = Category::create([
                 'slug' => ContentSlug::unique(Category::class, $slugSource),
                 'parent_id' => $data['parent_id'] ?? null,
-                'sort_order' => $data['sort_order'] ?? 0,
+                'sort_order' => $data['sort_order'],
             ]);
 
             $this->syncTranslations($category, $data['translations']);

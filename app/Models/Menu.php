@@ -51,6 +51,8 @@ class Menu extends Model
      */
     public function scopeAt(Builder $query, MenuLocation $location): Builder
     {
-        return $query->where('location', $location->value);
+        // Deterministik saat ada >1 menu untuk lokasi yang sama — menu yang
+        // paling baru dibuat/diedit dianggap yang aktif ditampilkan publik.
+        return $query->where('location', $location->value)->latest('id');
     }
 }

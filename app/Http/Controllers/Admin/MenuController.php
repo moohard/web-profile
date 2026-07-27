@@ -6,10 +6,15 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\MenuRequest;
+use App\Models\ContentType;
 use App\Models\Language;
 use App\Models\Menu;
 use App\Models\MenuItem;
 use App\Models\MenuItemTranslation;
+use App\Models\Page;
+use App\Models\PageTranslation;
+use App\Models\Post;
+use App\Models\PostTranslation;
 use App\Support\PublicLayoutProps;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
@@ -21,10 +26,13 @@ class MenuController extends Controller
     {
         $this->authorize('viewAny', Menu::class);
 
+        $currentLanguageId = Language::current()->id;
+
         return Inertia::render('admin/menus/index', [
             'menus' => Menu::query()
                 ->with(['items.children', 'items.translations', 'items.children.translations'])
-                ->orderBy('location')
+                // Header lebih dulu dari Footer — lokasi yang lebih sering dikelola editor.
+                ->orderByRaw("CASE WHEN location = 'Header' THEN 0 ELSE 1 END")
                 ->orderBy('name')
                 ->get()
                 ->map(fn (Menu $menu): array => $this->menuData($menu))
@@ -36,6 +44,53 @@ class MenuController extends Controller
                     'code' => $language->code,
                     'name' => $language->name,
                 ])
+                ->all(),
+            // Opsi picker link menu — hindari input ID mentah.
+            'pageOptions' => Page::query()
+                ->with(['translations' => fn ($q) => $q->where('language_id', $currentLanguageId)])
+                ->get()
+                ->map(function (Page $page): array {
+                    $translation = $page->translations->first()
+                        ?? PageTranslation::query()->where('page_id', $page->id)->first();
+
+                    return [
+                        'id' => $page->id,
+                        'title' => $translation->title ?? "Halaman #{$page->id}",
+                    ];
+                })
+                ->values()
+                ->all(),
+            'contentTypeOptions' => ContentType::query()
+                ->with('translations')
+                ->orderBy('sort_order')
+                ->get()
+                ->map(function (ContentType $type) use ($currentLanguageId): array {
+                    $translation = $type->translations->firstWhere('language_id', $currentLanguageId)
+                        ?? $type->translations->first();
+
+                    return [
+                        'id' => $type->id,
+                        'name' => $translation->name ?? $type->slug,
+                    ];
+                })
+                ->values()
+                ->all(),
+            'postOptions' => Post::query()
+                ->with(['type', 'translations' => fn ($q) => $q->where('language_id', $currentLanguageId)])
+                ->latest('updated_at')
+                ->limit(300)
+                ->get()
+                ->map(function (Post $post): array {
+                    $translation = $post->translations->first()
+                        ?? PostTranslation::query()->where('post_id', $post->id)->first();
+
+                    return [
+                        'id' => $post->id,
+                        'title' => $translation->title ?? "Post #{$post->id}",
+                        'typeName' => $post->type->slug ?? '',
+                    ];
+                })
+                ->values()
                 ->all(),
         ]);
     }

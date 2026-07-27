@@ -207,8 +207,59 @@ Environment pod di-rebuild: php8.4 (sury.org) + composer + vendor + node_modules
 - **Statistik kunjungan** (privacy-first, tanpa cookie/IP mentah): middleware `TrackVisit` (terminate(), web group setelah SecurityHeaders) — hanya GET 200 tamu (bukan user login), skip path admin/settings/auth/build/storage/sitemap/feed, skip bot & UA kosong (regex termasuk 'headless' → Playwright headless TIDAK terhitung, gunakan curl -A Chrome untuk simulasi). Hash = sha256(tanggal|ip|ua|app.key) rotasi harian. Tabel: `visit_daily_stats` (date unique, views, visitors) + `visit_daily_visitors` (dedup, dibersihkan prune). Dashboard admin: kartu `visit-stats` (Hari ini/7/30 hari/Total) + tabel bulanan 12 bulan `visit-monthly-table` (DashboardController::visitStats, grouping bulanan di PHP agar DB-agnostik).
 - Catatan: `SiteSettingsUpdateTest` payload ditambah 2 field retensi (rule required baru). Test baru: VisitTrackingTest (5) + RetentionPruneTest (5) — lulus semua. testing_agent iterasi 12: **100% backend & frontend, 0 bug**. Kegagalan ContentTrashLifecycle di satu run = race `npm run build` paralel dengan test (ViteException manifest) — bukan kode.
 
+- **Unduh CSV statistik kunjungan** (2026-07-27): `ExportController::visits` + route `admin.visits.export` (`/admin/visits/export`, dalam grup admin) → CSV bulanan (Bulan;Nama bulan;Pengunjung;Tayangan + baris TOTAL, BOM UTF-8 delimiter `;`). Tombol "Unduh CSV" di header kartu Statistik Kunjungan dashboard (data-testid `visit-export-button`, wayfinder `exportMethod as visitsExport` — ingat regenerate pakai `--with-form`). Test CSV di VisitTrackingTest lulus; e2e download diverifikasi browser.
+
+## Review "CMS pada umumnya" (2026-07-27, sesi lanjutan)
+testing_agent iterasi 13 menjalankan alur editorial lengkap via UI admin: **4/4 lulus 100%** — (1) create page → publik `/prosedur-uji-cms`; (2) menu item Header → navbar publik & bisa diklik; (3) kategori "Pengumuman Uji" + tag quick-create "uji-cms" + post Berita → tampil di /berita, /kategori/pengumuman-uji, /tag/uji-cms; (4) Draft tidak tampil publik, trash → restore OK. Konten demo dibiarkan (page id=21, post 'Pengumuman Uji Layanan', post 'Draft Uji CMS').
+**UX friction dicatat (belum diperbaiki, bukan bug fungsional):** (a) dialog menu item gagal diam-diam bila label EN kosong (hanya titik merah di tab, tanpa banner error); (b) menu item tipe Page minta "ID target" numerik manual — perlu picker/combobox halaman; (c) tidak ada toast sukses setelah simpan Page/Post; (d) urutan section /admin/menus: Footer tampil di atas Header; (e) link_ref tidak divalidasi exists → bisa broken link bila page target dihapus. Catatan teknis testing agent: TipTap pakai selector `.ProseMirror`; content type 'Berita' id=2; wajib isi label kedua bahasa aktif di menu item.
+
+## Perbaikan 7 UX Friction CMS Admin (2026-07-27, sesi lanjutan)
+Melanjutkan temuan "Review CMS pada umumnya" (iterasi 13) + 2 item dari handoff (Tiptap upload, tab bahasa). Semua 7 diimplementasikan & diverifikasi (testing_agent iterasi 14 + 1 bug minor ditemukan & langsung diperbaiki):
+1. **Silent-fail label EN kosong diperbaiki** (Menu item, Category, Tag): `translations.*.label/name` di request diubah dari `required`→`nullable`, ditambah `withValidator()`/`after()` yang mewajibkan HANYA bahasa default terisi (pola sama seperti `PageRequest`/`PostRequest` yang sudah benar). Frontend memfilter translation kosong sebelum submit (`ItemDialog`, `CategoryFormDialog`, `TagFormDialog`) — bahasa non-default kini benar-benar opsional, bukan diam-diam gagal.
+2. **Picker dropdown untuk link menu**: `MenuController::index()` kini mengirim `pageOptions`/`contentTypeOptions`/`postOptions` (judul, bukan ID) → `ItemDialog` menampilkan `<Select>` (data-testid `menu-item-target-select`) sesuai `link_type` (Page/ContentArchive/ContentSingle), menggantikan input teks "ID target" manual.
+3. **Toast sukses**: SUDAH ada di starter kit (`useFlashToast` + `Inertia::flash('toast', ...)` di semua controller relevan) — dikonfirmasi BEKERJA (bukan bug, testing agent sebelumnya salah observasi/toast auto-dismiss cepat). Tidak ada perubahan kode diperlukan.
+4. **Urutan menu Header sebelum Footer**: `Menu::scopeAt()` + `MenuController::index()` orderBy eksplisit (`CASE WHEN location='Header' THEN 0 ELSE 1`), plus `scopeAt()` ditambah `->latest('id')` untuk determinism saat >1 menu per lokasi (memperbaiki juga test lama yang sempat flaky).
+5. **Validasi link_ref exists**: `MenuItemRequest::withValidator()` cek `DB::table('pages'|'posts'|'content_types')->where('id', $linkRef)->exists()` sesuai `link_type` — mencegah broken link sejak dibuat (hanya di endpoint create, bukan `sync`/reorder agar tidak memblokir reorder data lama).
+6. **Tombol "Unggah dari PC" di Tiptap**: collection media baru `content` di model `Post`/`Page`; endpoint `POST /admin/media/quick-upload` (balas JSON, dipanggil via `useHttp`) di `MediaController::quickUpload()`; tombol toolbar baru (`data-testid=editor-upload-from-device`) di `rich-text-editor.tsx` — aktif hanya bila Post/Page sudah punya `id` (disabled saat create/belum tersimpan, dengan tooltip penjelasan).
+7. **Tab bahasa auto-jump saat validasi gagal**: `PostForm`/`PageForm`/`ItemDialog`/`CategoryFormDialog`/`TagFormDialog` kini punya `activeLanguageId` terkontrol + `useEffect` yang otomatis pindah ke tab bahasa yang error. **Bug ditemukan testing agent & diperbaiki**: error "bahasa default wajib diisi" memakai key generik `translations` (bukan indexed, karena bahasa default kosong dibuang dari payload sebelum submit — tidak ada index untuk dirujuk) → auto-jump tidak pernah trigger. Fix: effect juga cek `errorsAt.translations` dan loncat ke tab bahasa default bila itu yang error. Diverifikasi manual via screenshot (submit dari tab English kosong-default → otomatis pindah ke tab "Bahasa Indonesia" + banner error).
+
+Test baru: 13 Pest test (MenuCrudTest ×4, CategoryCrudTest ×2, TagCrudTest ×2, MediaUploadTest ×3, ditambah 1 fix `Menu::scopeAt` yang memperbaiki 1 test lama yang flaky). Full suite: **623 pass / 5 fail** — SEMUA 5 kegagalan PRE-EXISTING & tidak terkait sesi ini (dibuktikan via `git stash`): SetupSmokeTest ×3 (env sqlite lokal vs kontrak pgsql, `.env.example` hilang), `PostsD4D5UiContractTest` & `TiptapEditorContractTest` (kontrak string-source-code yang sudah stale sebelum sesi ini). testing_agent iterasi 14: 6/7 lulus penuh + 1 bug (auto-jump) yang langsung diperbaiki setelah laporan.
+**Catatan infra**: URL preview publik sempat menampilkan halaman fallback platform "Preview Unavailable" pada beberapa percobaan screenshot tool (browser automation) — namun `curl` langsung ke domain yang sama selalu mengembalikan 200 OK dengan HTML CMS yang benar. Ini murni gejala platform/gateway (bukan bug aplikasi); workaround: retry atau akses via `localhost:3000` bila reviewer/testing agent mengalami ini lagi.
+Environment pod di-rebuild total (fork baru): php8.4-cli + composer + node_modules + migrate (data lama sudah ada, tidak di-reseed) + `npm run build && npm run build:ssr` + `php artisan serve --host 0.0.0.0 --port 3000` + `node bootstrap/ssr/ssr.js` (SSR port 13714, keduanya berjalan manual di background, bukan lewat supervisor karena app ini Laravel bukan struktur FastAPI/React standar).
+
+## Security Audit Menyeluruh (2026-07-26)
+
+**Problem statement asli:** "lakukan security audit pada project". Scope yang dikonfirmasi: seluruh frontend, backend, dependency, konfigurasi, dan secrets; tes non-destruktif; langsung perbaiki temuan yang aman.
+
+**Keputusan arsitektur:** pertahankan Laravel + React/Inertia dan auth/policy yang ada; pusatkan validasi tautan pada `App\Rules\SafeUrl`; batasi endpoint AI ke HTTPS + host publik; trusted proxy wajib eksplisit dan trusted host mengikuti `APP_URL`; gunakan SpamGuard bersama pada FAQ; sinkronkan lockfile Composer yang sebelumnya kehilangan dependency wajib.
+
+**Selesai diimplementasikan:** hardening URL CMS dan SSRF AI, batas payload AI, COOP/CORP + HSTS, anti-spam FAQ frontend/backend, trusted host/proxy, test APP_KEY khusus testing, sinkronisasi `composer.lock`, laporan `/app/SECURITY_AUDIT.md`, serta unit test URL aman. Build frontend lulus; npm production dan Composer audit 0 advisory; test URL/header/upload/rate-limit/auth/admin guard lulus.
+
+**Backlog audit:**
+- P0: pastikan production menetapkan `APP_URL`, `TRUSTED_PROXIES`, `SESSION_SECURE_COOKIE=true`, dan `BACKUP_ARCHIVE_PASSWORD`.
+- P1: tambahkan network egress control untuk SSRF berlapis; antivirus/CDR dokumen Office; queue terisolasi untuk backup besar.
+- P2: update tooling saat dependency tree menyediakan `brace-expansion` fixed; hilangkan warning test pembacaan `.env`; lanjutkan code-splitting bundle vendor.
+
+**Next tasks:** validasi environment production terhadap checklist audit; masukkan Composer/npm audit dan test keamanan ke CI; review role admin dan 2FA per kuartal.
+
+### Production Hardening & Network Egress (2026-07-27)
+
+**Problem statement asli:** "Terapkan checklist environment production di laporan. Potensi peningkatan: tambahkan network egress control untuk perlindungan SSRF berlapis."
+
+**Keputusan:** target adalah VPS dengan Nginx/Caddy di host dan container aplikasi Laravel/PostgreSQL; canonical origin dikunci ke `https://pa-penajam.go.id`; reverse proxy dideteksi otomatis hanya dari RFC1918/loopback; secret nyata tidak disimpan di repository.
+
+**Selesai:** startup production fail-closed, APP_KEY 256-bit validation, trusted proxy auto-detection, exact-host HTTPS allowlist, private/reserved DNS rejection, redirect outbound disabled, AI/Turnstile guard, nftables egress policy per-IP container, SMTP/DB/DNS sets terpisah, DNS refresh timer 60 detik, secret generator, template environment, dan runbook VPS di `deploy/PRODUCTION_SECURITY.md`. Test security/AI/header lulus bersih 59 assertions; broader regression 143 assertions; Pint, ShellCheck, frontend build, Composer audit, dan npm production audit lulus. Warning test `.env` sudah dihilangkan melalui bootstrap test sementara tanpa meninggalkan file secret.
+
+**Backlog audit terbaru:**
+- P0 operasional: isi placeholder `/etc/pa-penajam/production.env` di VPS dan jalankan `deploy/security/install-egress-control.sh` sebagai root. Firewall host belum dapat diaktifkan dari workspace tanpa akses root VPS.
+- P1: antivirus/CDR dokumen Office dan queue terisolasi untuk backup besar.
+- P2: update dependency tooling `brace-expansion` saat fixed branch kompatibel tersedia; lanjutkan code-splitting bundle vendor.
+
+**Next tasks:** verifikasi deny log `pa-egress-deny` di VPS, uji metadata endpoint `169.254.169.254` terblokir dari container, dan tambahkan audit security ke CI.
+
 ## Backlog
-- P0 (temuan analisa 2026-07-27): fix `start.sh` SSR_BUNDLE `ssr.mjs` → `ssr.js` (SSR mati diam-diam di produksi) — menunggu persetujuan user.
+- ✅ SELESAI (2026-07-27, sesi ini): Validasi inline menu item hanya satu bahasa terisi (item #229 lama) — lihat "Perbaikan 7 UX Friction" di atas.
+- ✅ SELESAI (2026-07-27): fix `start.sh` SSR_BUNDLE `ssr.mjs` → `ssr.js` (P1 dari analisa PRD; nixpacks sudah menjalankan `npm run build:ssr` sehingga bundle tersedia — SSR kini aktif kembali di produksi pada deploy berikutnya).
 - P1: Isi konten asli 18 halaman hasil seeder + data kontak & sosial resmi (menunggu data resmi dari user/pengadilan — tidak boleh dikarang).
 - P1: Pustaka media masih kosong di DB lokal → unggah gambar penghargaan & Zona Integritas via Admin → Media, lalu pilih di form Penghargaan/Zona Integritas.
 - P2: Section berita butuh minimal 6 konten agar layout editorial optimal; pertimbangkan gambar unggulan pada post.
@@ -220,6 +271,6 @@ Environment pod di-rebuild: php8.4 (sury.org) + composer + vendor + node_modules
 - P1: Ganti data kontak & media sosial contoh dengan data resmi (Admin → Pengaturan).
 - P2: Halaman "Layanan Hukum" (tahapan pendaftaran perkara + estimasi biaya).
 - P2: Pecah `site-header.tsx` (±650 baris) menjadi beberapa modul komponen.
-- P2: Validasi inline saat menambah item menu hanya mengisi satu bahasa (dialog diam saja).
 - P3: `saveCaption` mengirim seluruh payload menu; bisa diganti endpoint PATCH khusus.
-- P2: Dokumen masih berupa URL; belum ada upload berkas langsung dari form (bisa pakai Media Library).
+- P1: Buat checklist verifikasi go-live produksi (status SSR, sitemap, security headers, verifikasi 2FA admin) — diminta user, belum dibuat.
+- P3: 5 kegagalan test PRE-EXISTING — `SetupSmokeTest` (env sqlite lokal vs kontrak pgsql + `.env.example` hilang), `PostsD4D5UiContractTest` & `TiptapEditorContractTest` (kontrak string-source-code stale). Perlu diputuskan: update kontrak test atau abaikan (env lokal memang sengaja sqlite).

@@ -1,0 +1,12 @@
+[Unit]
+Description=PA Penajam container egress allowlist
+After=docker.service network-online.target
+Wants=network-online.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/pa-penajam-egress /etc/pa-penajam/production.env
+
+[Install]
+WantedBy=multi-user.target

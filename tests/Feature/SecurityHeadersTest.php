@@ -11,6 +11,8 @@ it('respons web memuat header keamanan dasar', function () {
     $response->assertHeader('X-Frame-Options', 'SAMEORIGIN');
     $response->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
     $response->assertHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+    $response->assertHeader('Cross-Origin-Opener-Policy', 'same-origin');
+    $response->assertHeader('Cross-Origin-Resource-Policy', 'same-site');
 });
 
 it('CSP dikirim dengan nonce dan directive inti', function () {
@@ -37,5 +39,5 @@ it('HSTS hanya dikirim pada request HTTPS', function () {
         ->assertHeaderMissing('Strict-Transport-Security');
 
     $this->get('https://localhost/')
-        ->assertHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+        ->assertHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains; preload');
 });

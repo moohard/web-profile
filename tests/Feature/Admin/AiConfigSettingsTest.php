@@ -69,7 +69,7 @@ it('PUT dengan api_key kosong mempertahankan key lama', function () {
 
     $this->actingAs(settingsAdmin())
         ->put('/admin/settings/ai/Translation', [
-            'base_url' => 'https://new.example/v1',
+            'base_url' => 'https://api.meganova.ai/v1',
             'model' => 'new-model',
             'system_prompt' => null,
             'enabled' => true,
@@ -79,9 +79,20 @@ it('PUT dengan api_key kosong mempertahankan key lama', function () {
 
     $fresh = $config->fresh();
 
-    expect($fresh->base_url)->toBe('https://new.example/v1')
+    expect($fresh->base_url)->toBe('https://api.meganova.ai/v1')
         ->and($fresh->model)->toBe('new-model')
         ->and($fresh->api_key)->toBe('key-lama');
+});
+
+it('PUT menolak provider di luar outbound allowlist', function () {
+    $this->actingAs(settingsAdmin())
+        ->put('/admin/settings/ai/Translation', [
+            'base_url' => 'https://example.com/v1',
+            'model' => 'model',
+            'enabled' => true,
+            'api_key' => 'secret',
+        ])
+        ->assertSessionHasErrors('base_url');
 });
 
 it('PUT dengan task tidak valid → 404', function () {

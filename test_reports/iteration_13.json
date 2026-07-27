@@ -1,0 +1,37 @@
+{
+  "summary": "End-to-end CMS editorial verification: (1) Create Page → Published dan tampil publik di /prosedur-uji-cms; (2) Menu Utama (Header) diberi item baru type=Page ref=21 dengan label ID+EN — tampil di navbar publik dengan href=/prosedur-uji-cms dan berhasil dinavigasi; (3) Buat kategori 'Pengumuman Uji' (ID+EN), buat post 'Pengumuman Uji Layanan' jenis Berita, quick-create tag 'uji-cms', status Published — muncul di /berita, /kategori/pengumuman-uji, /tag/uji-cms; (4) Post Draft 'Draft Uji CMS' TIDAK tampil di /berita publik, soft-delete → /admin/posts/trash memuat item, restore → kembali ke /admin/posts. Semua flow lulus end-to-end.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "/admin/menus", "issues": ["Urutan section: Menu Footer muncul di atas Menu Utama (Header). Biasanya Header lebih penting/ditampilkan lebih dulu — pertimbangkan urutkan berdasarkan location (Header dulu) atau sort_order eksplisit."]}
+    ]
+  },
+  "ux_friction_notes": [
+    "MenuItem submit: validasi backend mewajibkan label untuk SEMUA bahasa aktif (id + en). Bila user hanya mengisi Bahasa Indonesia lalu klik Tambah, dialog tetap terbuka tanpa banner error yang jelas — hanya titik merah kecil di tab 'English'. Sebaiknya tampilkan pesan inline pada field yang kosong ATAU izinkan opsional (fallback ke default locale) supaya editor tidak bingung.",
+    "PageForm/PostForm: setelah klik 'Simpan' backend redirect ke index sudah benar, tetapi tombol menampilkan 'Menyimpan…' beberapa detik tanpa toast/notif sukses. Tambah toast 'Halaman/Post berhasil disimpan' setelah redirect akan mengurangi keraguan editor.",
+    "MenuItem 'ID target' untuk tipe Page/ContentSingle/ContentArchive minta ID numerik manual — tidak ada picker untuk memilih halaman. Editor non-teknis akan kesulitan tahu ID halaman. Direkomendasikan combobox/lookup daftar halaman (title + id) agar UX setara CMS umum.",
+    "PostForm: EN status default '—' bila judul EN dikosongkan — ini sudah benar (skip translation), tapi kolom 'Status bahasa' di listing menampilkan 'EN: —' yang bisa disalahartikan sebagai 'belum diterjemahkan tapi wajib'. Sekedar catatan, tidak menghalangi alur."
+  ],
+  "test_report_links": [],
+  "action_items": [
+    "Pertimbangkan menampilkan banner/summary error di atas ItemDialog saat validasi label EN gagal (bukan hanya titik kecil di tab).",
+    "Tambahkan tombol/lookup 'Pilih Halaman' pada MenuItem tipe Page daripada input ID mentah.",
+    "Urutkan menu di /admin/menus berdasarkan lokasi (Header dulu, Footer setelahnya).",
+    "Tambahkan toast sukses setelah simpan Page/Post/Kategori (Inertia flash message + <Toaster>)."
+  ],
+  "critical_code_review_comments": [
+    "MenuItemController::store menggunakan MenuItemRequest yang mewajibkan translations.*.label — tapi UI mengirim SEMUA bahasa selalu (termasuk yang kosong). Solusi: filter di sisi transform() seperti PageForm/PostForm agar bahasa dengan label kosong dibuang sebelum submit, ATAU longgarkan validator menjadi optional.",
+    "MenuItem link_ref divalidasi sebagai string sederhana; tidak ada verifikasi FK ke pages/content saat link_type=Page/ContentSingle/ContentArchive. Jika halaman target dihapus, item menu bisa merujuk ID mati (broken link). Tambah exists:pages,id secara kondisional.",
+    "PageController::store me-redirect ke admin.pages.index tetapi form.processing (Inertia useForm) tampak lama sebelum navigate — mungkin karena SSR bundle re-fetch. Bukan blocker."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A", "frontend": "100% (4/4 flow)"},
+  "test_credentials": "admin@papenajam.test / password",
+  "seed_data_creation": "Dibuat via UI (dibiarkan sebagai demo, tidak dibersihkan): Page id=21 'Prosedur Uji CMS' (slug prosedur-uji-cms, Published); MenuItem baru di Menu Utama (Header) label 'Prosedur Uji' → Page 21; Category 'Pengumuman Uji' (slug pengumuman-uji); Tag 'uji-cms'; Post 'Pengumuman Uji Layanan' (Published, Berita, kategori Pengumuman Uji, tag uji-cms); Post 'Draft Uji CMS' (Draft, restored from trash).",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Server Laravel jalan via `php artisan serve` di port 3000 (bukan supervisor). Bahasa aktif: id=1 (Indonesia), id=2 (English). Untuk membuat menu item lewat UI, WAJIB isi label di kedua tab bahasa jika keduanya aktif — bila hanya ID diisi, submit gagal diam-diam. Untuk TipTap gunakan selector `.ProseMirror` (contenteditable), tunggu selector siap. Content type 'Berita' id=2. Public paths resolusi: page slug root (e.g. /prosedur-uji-cms), /berita, /kategori/{slug}, /tag/{slug}.",
+  "rca of the issue": "N/A — tidak ada bug fungsional. Hanya rekomendasi UX minor tercatat di action_items."
+}

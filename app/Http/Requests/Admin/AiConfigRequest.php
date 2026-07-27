@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Admin;
 
+use App\Rules\AllowedOutboundUrl;
+use App\Rules\SafeUrl;
 use Illuminate\Foundation\Http\FormRequest;
 
 class AiConfigRequest extends FormRequest
@@ -15,12 +17,18 @@ class AiConfigRequest extends FormRequest
     }
 
     /**
-     * @return array<string, list<string>>
+     * @return array<string, list<mixed>>
      */
     public function rules(): array
     {
         return [
-            'base_url' => ['nullable', 'string', 'max:255', 'url'],
+            'base_url' => [
+                'nullable',
+                'string',
+                'max:255',
+                new SafeUrl(allowRelative: false, publicHostOnly: true),
+                new AllowedOutboundUrl,
+            ],
             'model' => ['nullable', 'string', 'max:255'],
             'system_prompt' => ['nullable', 'string', 'max:5000'],
             'enabled' => ['required', 'boolean'],

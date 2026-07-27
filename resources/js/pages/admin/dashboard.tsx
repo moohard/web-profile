@@ -1,5 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
 import {
+    Download,
     FileText,
     Images,
     LayoutTemplate,
@@ -9,6 +10,7 @@ import {
     Users,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { dashboard } from '@/routes/admin';
 import { index as contactMessagesIndex } from '@/routes/admin/contact-messages';
@@ -17,6 +19,7 @@ import { index as pagesIndex } from '@/routes/admin/pages';
 import { index as postsIndex } from '@/routes/admin/posts';
 import { index as ratingsIndex } from '@/routes/admin/ratings';
 import { index as testimonialsIndex } from '@/routes/admin/testimonials';
+import { exportMethod as visitsExport } from '@/routes/admin/visits';
 
 type DashboardStats = {
     posts: number;
@@ -250,10 +253,26 @@ function VisitStatsSection({ visits }: { visits: VisitStats }) {
                         informasi.
                     </p>
                 </div>
-                <Users
-                    className="size-4 shrink-0 text-muted-foreground"
-                    aria-hidden="true"
-                />
+                <div className="flex items-center gap-3">
+                    <Button
+                        asChild
+                        variant="outline"
+                        size="sm"
+                        data-testid="visit-export-button"
+                    >
+                        <a href={visitsExport().url}>
+                            <Download
+                                className="size-4"
+                                aria-hidden="true"
+                            />
+                            Unduh CSV
+                        </a>
+                    </Button>
+                    <Users
+                        className="size-4 shrink-0 text-muted-foreground"
+                        aria-hidden="true"
+                    />
+                </div>
             </CardHeader>
             <CardContent className="space-y-6">
                 <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
