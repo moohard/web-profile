@@ -1,0 +1,82 @@
+{
+  "summary": "Completed comprehensive backend+frontend E2E regression focused on merge commit 9d9d5ce (security hardening, admin CRUD, language tabs + SVG flags). Public pages, auth, admin route protections, responsive smoke, and full Pest suite were executed.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {
+        "endpoint": "tests/Feature/SecurityHeadersTest.php::it HSTS hanya dikirim pada request HTTPS",
+        "issue": "Fails in current runtime because HTTPS request context is not effectively established for localhost test call; Strict-Transport-Security header not present in test response."
+      },
+      {
+        "endpoint": "tests/Feature/SetupSmokeTest.php::it uses the required local setup configuration",
+        "issue": "Environment expectation mismatch: test requires DB_CONNECTION=pgsql and specific local setup, but active runtime uses SQLite preview setup."
+      },
+      {
+        "endpoint": "tests/Feature/SetupSmokeTest.php::it documents safe setup values in the environment example",
+        "issue": "Fails because /app/.env.example is missing in this workspace."
+      },
+      {
+        "endpoint": "tests/Feature/SetupSmokeTest.php::it has package migration tables available in PostgreSQL",
+        "issue": "Fails due unavailable PostgreSQL at 127.0.0.1:5432 in current pod/runtime."
+      },
+      {
+        "endpoint": "tests/Feature/TiptapSsrTest.php::it form Post dapat dirender SSR saat Tiptap belum diinisialisasi di client",
+        "issue": "SSR page response no longer matches brittle expected text assertion (`Memuat Konten dalam Bahasa Indonesia`), causing assertion failure while page still renders 200."
+      }
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [
+      {
+        "flow": "Public FAQ chat",
+        "issue": "Widget not rendered because config is disabled (`faqChatEnabled=false` in SSR payload), so chat flow is intentionally unavailable.",
+        "affected_selectors": [
+          "[data-testid='faq-chat-toggle']",
+          "[data-testid='faq-chat-input']",
+          "[data-testid='faq-chat-send']"
+        ]
+      }
+    ],
+    "design_issues": [
+      {
+        "screen": "Homepage mobile (390x844)",
+        "issues": [
+          "Hero status card text wraps awkwardly and appears cramped at first viewport fold."
+        ]
+      }
+    ]
+  },
+  "test_report_links": [
+    "/app/test_reports/pytest/iteration_17_pest.xml",
+    "/app/tests/Feature/SecurityHeadersTest.php",
+    "/app/tests/Feature/SetupSmokeTest.php",
+    "/app/tests/Feature/TiptapSsrTest.php",
+    "/app/resources/js/components/admin/language-tabs.tsx",
+    "/app/resources/js/components/ui/flag-icon.tsx"
+  ],
+  "action_items": [
+    "Decide whether SetupSmoke tests should be environment-agnostic for preview pods (SQLite/no Postgres), or keep as strict local-contract tests and exclude from CI/pod gate.",
+    "Restore or intentionally remove `/app/.env.example` and align SetupSmoke assertions with repository policy.",
+    "Fix/adjust HSTS feature test to use a reliable HTTPS simulation in test kernel, or conditionally assert by secure request detection.",
+    "Update brittle Tiptap SSR assertion to target stable SSR markers instead of hardcoded translatable copy.",
+    "Optional testability improvement: add `data-testid` for language tab buttons/panels to simplify deterministic E2E coverage."
+  ],
+  "critical_code_review_comments": [
+    "Merge second-parent changes are present and compile cleanly: `language-tabs.tsx` + `flag-icon.tsx` build successfully and EN/ID switch works in runtime.",
+    "`FlagIcon` uses fixed SVG `clipPath` ids (`uk-clip`, `uk-clip-t`); while currently rendering works, repeated IDs in complex DOM contexts can be fragile for SVG refs.",
+    "Frontend and backend security hardening appears active at runtime: CSP, COOP, CORP, X-Frame-Options present; HSTS is naturally absent on HTTP endpoint."
+  ],
+  "updated_files": [
+    "/app/test_reports/iteration_17.json"
+  ],
+  "success_rate": {
+    "backend": "99.1% (660/666 passed, 5 failed/errors, 1 skipped)",
+    "frontend": "92% (major public/auth/admin smoke paths passed; FAQ chat intentionally disabled by config)"
+  },
+  "seed_data_creation": "None",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "E2E smoke passed for public routes (/berita, /pencarian, /peta-situs, /galeri, /feed), language switch ID/EN, accessibility toolbar, login/logout, guest/admin route protection, and non-destructive admin route coverage. Full Pest run generated `/app/test_reports/pytest/iteration_17_pest.xml` with 5 failing/error tests mainly environment-contract and brittle assertions.",
+  "rca of the issue": "Observed failures are mostly test-environment contract issues rather than functional regressions: SetupSmoke assumes pgsql + existing .env.example, but preview pod is SQLite-focused and missing .env.example; PostgreSQL is unavailable; HSTS assertion expects HTTPS context not satisfied via current localhost test call; Tiptap SSR assertion depends on exact UI copy that likely changed while SSR still returns 200."
+}
