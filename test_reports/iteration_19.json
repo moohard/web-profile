@@ -1,0 +1,70 @@
+{
+  "summary": "Baseline performance test menyeluruh selesai untuk 179 route inventory, public/admin browser performance, load test read-only 50 concurrent, workload write terkontrol, monitoring resource host, dan cleanup data uji.",
+  "backend_issues": {
+    "critical": [
+      {
+        "endpoint": "GET public pages under 50 concurrent",
+        "issue": "Latensi tinggi pada halaman SSR/berat (contoh: / p95 2643ms, /berita p95 1824ms, /peta-situs p95 2284ms) dengan throughput rendah-menengah (sekitar 19-28 req/s), berpotensi bottleneck render server-side.",
+        "priority": "HIGH"
+      },
+      {
+        "endpoint": "POST /kontak, /testimoni, /rating",
+        "issue": "Write load terkontrol memicu throttle/validasi (429/422) secara dominan saat burst, sehingga endpoint tidak cocok untuk stress tinggi tanpa skenario pacing/ramp yang sesuai kebijakan rate-limit.",
+        "priority": "HIGH"
+      }
+    ],
+    "minor": [
+      {
+        "endpoint": "Seeded dynamic public routes",
+        "issue": "Beberapa URL dinamis sampled return 404: /selamat-datang, /en/peta-situs, /en/pencarian?q=service, /en/survei-kepuasan-masyarakat (kemungkinan data/locale mapping belum tersedia untuk semua pasangan route-locale)."
+      },
+      {
+        "endpoint": "Admin write sample endpoints",
+        "issue": "POST /admin/homepage-links dan POST /admin/pages/preview menghasilkan 422 untuk payload minimal perf (perlu payload field wajib lengkap untuk benchmark write valid)."
+      }
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [
+      {
+        "flow": "Browser Web Vitals collection",
+        "issue": "LCP terbaca null di seluruh sampling Playwright karena mekanisme collection current script belum memasang PerformanceObserver web-vitals khusus halaman, jadi metrik LCP baseline belum representatif.",
+        "affected_selectors": []
+      }
+    ],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/scripts/perf_iteration_19.py",
+    "/app/test_reports/performance/iteration_19_perf_backend.json",
+    "/app/test_reports/performance/iteration_19_browser_desktop.json",
+    "/app/test_reports/performance/iteration_19_browser_mobile.json",
+    "/app/test_reports/performance/iteration_19_laravel_log_snapshot.log"
+  ],
+  "action_items": [
+    "P0: Profiling bottleneck SSR/public heavy pages (/, /berita, /peta-situs) di aplikasi Laravel lokal: query count, cache hit ratio, component render cost, and expensive middleware.",
+    "P1: Siapkan skenario load khusus endpoint throttled (public forms) dengan ramp-up dan pacing yang meniru user nyata agar tidak false failure karena rate-limit policy.",
+    "P1: Lengkapi payload valid untuk benchmark write admin (/admin/homepage-links, /admin/pages/preview) supaya hasil write throughput/p95 bisa dibandingkan antarrilis.",
+    "P2: Verifikasi canonical route-locale seed (khusus EN) dan sinkronisasi slug dinamis agar target perf page list tidak menghasilkan 404 sampling.",
+    "P2: Tambahkan collector web-vitals (LCP observer) untuk browser perf report agar metrik lengkap (TTFB/FCP/LCP/CLS) konsisten per halaman."
+  ],
+  "critical_code_review_comments": [
+    "Catch-all public routing + seeded slug source belum selalu sinkron lintas locale, berdampak pada konsistensi pengujian performa rute dinamis.",
+    "Endpoint form publik memang dilindungi throttle; load test write harus dipisahkan sebagai policy-capacity test, bukan raw throughput test.",
+    "Perf baseline menunjukkan pola CPU-bound/SSR-bound pada halaman konten besar (p95 > 1.7s) meski error rate read 0%."
+  ],
+  "updated_files": [
+    "/app/scripts/perf_iteration_19.py",
+    "/app/test_reports/iteration_19.json"
+  ],
+  "success_rate": {
+    "backend": "93%",
+    "frontend": "91%"
+  },
+  "seed_data_creation": "Created controlled perf test records with prefixes perftest-* and perftest-admin-* via public/admin form submissions; all targeted records cleaned and verified residue=0.",
+  "retest_needed": true,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Raw artifacts already saved under /app/test_reports/performance/. Use iteration_19_perf_backend.json for p50/p95/p99 + status distribution and iteration_19_browser_{desktop,mobile}.json for per-page browser metrics. No app code changes besides perf runner script.",
+  "rca of the issue": "RCA ringkas: (1) Latensi read tinggi terutama di halaman SSR/berat mengarah ke bottleneck render + payload front-end besar (request_count ~32-33, transfer ~1.64-1.73MB pada banyak halaman publik). (2) Kegagalan write publik didominasi 429/422 karena mekanisme throttle + validasi anti-spam, bukan crash backend (tidak ada lonjakan 5xx). (3) 404 pada sebagian rute sampled berasal dari ketidaksesuaian seed slug/locale-route pair, bukan service outage (home 200, SSR health 200, admin pages 200)."
+}

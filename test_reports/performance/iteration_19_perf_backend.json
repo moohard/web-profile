@@ -1,0 +1,1216 @@
+{
+  "meta": {
+    "started_at": "2026-07-27T14:33:13.557639+00:00",
+    "finished_at": "2026-07-27T14:34:18.711959+00:00",
+    "base_url": "http://127.0.0.1:3000",
+    "ssr_health": 200,
+    "credentials_used": "admin@papenajam.test",
+    "notes": [
+      "Environment is local artisan + SQLite baseline; numbers are indicative, not production-grade.",
+      "Write workload on throttled public forms intentionally controlled (<50 concurrent)."
+    ]
+  },
+  "route_inventory": {
+    "total_routes": 179,
+    "buckets": {
+      "public": 21,
+      "auth": 15,
+      "admin": 90,
+      "settings": 5,
+      "api_or_form_post": 80
+    },
+    "samples": {
+      "public": [
+        "/",
+        "/.well-known/passkey-endpoints",
+        "/_boost/browser-logs",
+        "/faq-chat",
+        "/feed",
+        "/forgot-password",
+        "/kontak",
+        "/passkeys/login",
+        "/passkeys/login/options",
+        "/pencarian",
+        "/peta-situs",
+        "/rating",
+        "/reset-password",
+        "/reset-password/{token}",
+        "/robots.txt",
+        "/sitemap.xml",
+        "/storage/{path}",
+        "/testimoni",
+        "/two-factor-challenge",
+        "/up"
+      ],
+      "auth": [
+        "/dashboard",
+        "/login",
+        "/logout",
+        "/passkeys/confirm",
+        "/passkeys/confirm/options",
+        "/user/confirm-password",
+        "/user/confirmed-password-status",
+        "/user/confirmed-two-factor-authentication",
+        "/user/passkeys",
+        "/user/passkeys/options",
+        "/user/passkeys/{passkey}",
+        "/user/two-factor-authentication",
+        "/user/two-factor-qr-code",
+        "/user/two-factor-recovery-codes",
+        "/user/two-factor-secret-key"
+      ],
+      "admin": [
+        "/admin",
+        "/admin/activity-log",
+        "/admin/ai/apply-translation",
+        "/admin/ai/markup-conform",
+        "/admin/ai/refine",
+        "/admin/ai/translate",
+        "/admin/awards",
+        "/admin/awards/create",
+        "/admin/awards/{award}",
+        "/admin/awards/{award}/edit",
+        "/admin/backups",
+        "/admin/backups/{file}",
+        "/admin/backups/{file}/download",
+        "/admin/categories",
+        "/admin/categories/{category}",
+        "/admin/contact-messages",
+        "/admin/contact-messages/export",
+        "/admin/contact-messages/{contactMessage}",
+        "/admin/content-types",
+        "/admin/content-types/create"
+      ],
+      "settings": [
+        "/settings",
+        "/settings/appearance",
+        "/settings/password",
+        "/settings/profile",
+        "/settings/security"
+      ],
+      "api_or_form_post": [
+        "/_boost/browser-logs",
+        "/admin/ai/apply-translation",
+        "/admin/ai/markup-conform",
+        "/admin/ai/refine",
+        "/admin/ai/translate",
+        "/admin/awards",
+        "/admin/awards/{award}",
+        "/admin/backups",
+        "/admin/backups/{file}",
+        "/admin/categories",
+        "/admin/categories/{category}",
+        "/admin/contact-messages/{contactMessage}",
+        "/admin/content-types",
+        "/admin/content-types/{contentType}",
+        "/admin/galleries",
+        "/admin/galleries/{gallery}",
+        "/admin/homepage-links",
+        "/admin/homepage-links/upload-document",
+        "/admin/homepage-links/{homepage_link}",
+        "/admin/innovations"
+      ]
+    }
+  },
+  "seeded_route_set": {
+    "post_slugs": [
+      "selamat-datang"
+    ],
+    "page_slugs": [
+      "survei-kepuasan-masyarakat",
+      "laporan-kinerja",
+      "standar-operasional-prosedur",
+      "lhkpn",
+      "zona-integritas",
+      "validasi-akta-cerai",
+      "ptsp",
+      "sidang-keliling",
+      "prodeo",
+      "posbakum",
+      "biaya-perkara",
+      "prosedur-berperkara"
+    ],
+    "category_slugs": [],
+    "tag_slugs": [],
+    "content_type_slugs": [
+      "artikel",
+      "berita",
+      "pengumuman",
+      "panggilan-sidang",
+      "agenda"
+    ],
+    "gallery_slugs": [],
+    "active_languages": [
+      "id",
+      "en"
+    ]
+  },
+  "route_availability": {
+    "public": [
+      {
+        "route": "/",
+        "status": 200,
+        "time_ms": 79.13,
+        "bytes": 198162,
+        "error": null
+      },
+      {
+        "route": "/berita",
+        "status": 200,
+        "time_ms": 41.44,
+        "bytes": 75375,
+        "error": null
+      },
+      {
+        "route": "/pencarian?q=layanan",
+        "status": 200,
+        "time_ms": 39.3,
+        "bytes": 75168,
+        "error": null
+      },
+      {
+        "route": "/peta-situs",
+        "status": 200,
+        "time_ms": 54.75,
+        "bytes": 120707,
+        "error": null
+      },
+      {
+        "route": "/feed",
+        "status": 200,
+        "time_ms": 16.44,
+        "bytes": 804,
+        "error": null
+      },
+      {
+        "route": "/sitemap.xml",
+        "status": 200,
+        "time_ms": 1.03,
+        "bytes": 5834,
+        "error": null
+      },
+      {
+        "route": "/robots.txt",
+        "status": 200,
+        "time_ms": 0.76,
+        "bytes": 117,
+        "error": null
+      },
+      {
+        "route": "/galeri",
+        "status": 200,
+        "time_ms": 36.24,
+        "bytes": 73311,
+        "error": null
+      },
+      {
+        "route": "/survei-kepuasan-masyarakat",
+        "status": 200,
+        "time_ms": 40.83,
+        "bytes": 83148,
+        "error": null
+      },
+      {
+        "route": "/laporan-kinerja",
+        "status": 200,
+        "time_ms": 40.1,
+        "bytes": 82570,
+        "error": null
+      },
+      {
+        "route": "/standar-operasional-prosedur",
+        "status": 200,
+        "time_ms": 42.51,
+        "bytes": 82848,
+        "error": null
+      },
+      {
+        "route": "/lhkpn",
+        "status": 200,
+        "time_ms": 40.1,
+        "bytes": 82496,
+        "error": null
+      },
+      {
+        "route": "/zona-integritas",
+        "status": 200,
+        "time_ms": 44.03,
+        "bytes": 82479,
+        "error": null
+      },
+      {
+        "route": "/validasi-akta-cerai",
+        "status": 200,
+        "time_ms": 38.36,
+        "bytes": 82689,
+        "error": null
+      },
+      {
+        "route": "/ptsp",
+        "status": 200,
+        "time_ms": 38.32,
+        "bytes": 82860,
+        "error": null
+      },
+      {
+        "route": "/sidang-keliling",
+        "status": 200,
+        "time_ms": 39.94,
+        "bytes": 82765,
+        "error": null
+      },
+      {
+        "route": "/prodeo",
+        "status": 200,
+        "time_ms": 38.21,
+        "bytes": 82854,
+        "error": null
+      },
+      {
+        "route": "/posbakum",
+        "status": 200,
+        "time_ms": 37.97,
+        "bytes": 82863,
+        "error": null
+      },
+      {
+        "route": "/biaya-perkara",
+        "status": 200,
+        "time_ms": 31.87,
+        "bytes": 82728,
+        "error": null
+      },
+      {
+        "route": "/prosedur-berperkara",
+        "status": 200,
+        "time_ms": 31.63,
+        "bytes": 82683,
+        "error": null
+      },
+      {
+        "route": "/selamat-datang",
+        "status": 404,
+        "time_ms": 17.4,
+        "bytes": 13433,
+        "error": null
+      },
+      {
+        "route": "/artikel",
+        "status": 200,
+        "time_ms": 32.48,
+        "bytes": 73451,
+        "error": null
+      },
+      {
+        "route": "/pengumuman",
+        "status": 200,
+        "time_ms": 55.69,
+        "bytes": 73529,
+        "error": null
+      },
+      {
+        "route": "/panggilan-sidang",
+        "status": 200,
+        "time_ms": 29.85,
+        "bytes": 73751,
+        "error": null
+      },
+      {
+        "route": "/agenda",
+        "status": 200,
+        "time_ms": 56.4,
+        "bytes": 73425,
+        "error": null
+      },
+      {
+        "route": "/en",
+        "status": 200,
+        "time_ms": 44.96,
+        "bytes": 197853,
+        "error": null
+      },
+      {
+        "route": "/en/berita",
+        "status": 200,
+        "time_ms": 32.76,
+        "bytes": 75048,
+        "error": null
+      },
+      {
+        "route": "/en/peta-situs",
+        "status": 404,
+        "time_ms": 17.68,
+        "bytes": 13433,
+        "error": null
+      },
+      {
+        "route": "/en/pencarian?q=service",
+        "status": 404,
+        "time_ms": 16.7,
+        "bytes": 13433,
+        "error": null
+      },
+      {
+        "route": "/en/survei-kepuasan-masyarakat",
+        "status": 404,
+        "time_ms": 16.44,
+        "bytes": 13433,
+        "error": null
+      }
+    ],
+    "admin": [
+      {
+        "route": "/admin",
+        "status": 200,
+        "time_ms": 56.98,
+        "bytes": 94727,
+        "error": null
+      },
+      {
+        "route": "/admin/posts",
+        "status": 200,
+        "time_ms": 56.74,
+        "bytes": 93440,
+        "error": null
+      },
+      {
+        "route": "/admin/posts/create",
+        "status": 200,
+        "time_ms": 64.13,
+        "bytes": 116015,
+        "error": null
+      },
+      {
+        "route": "/admin/posts/trash",
+        "status": 200,
+        "time_ms": 52.53,
+        "bytes": 86114,
+        "error": null
+      },
+      {
+        "route": "/admin/pages",
+        "status": 200,
+        "time_ms": 58.22,
+        "bytes": 148191,
+        "error": null
+      },
+      {
+        "route": "/admin/pages/create",
+        "status": 200,
+        "time_ms": 44.77,
+        "bytes": 107642,
+        "error": null
+      },
+      {
+        "route": "/admin/pages/trash",
+        "status": 200,
+        "time_ms": 33.91,
+        "bytes": 86128,
+        "error": null
+      },
+      {
+        "route": "/admin/categories",
+        "status": 200,
+        "time_ms": 33.24,
+        "bytes": 85579,
+        "error": null
+      },
+      {
+        "route": "/admin/tags",
+        "status": 200,
+        "time_ms": 32.44,
+        "bytes": 85369,
+        "error": null
+      },
+      {
+        "route": "/admin/content-types",
+        "status": 200,
+        "time_ms": 55.81,
+        "bytes": 97877,
+        "error": null
+      },
+      {
+        "route": "/admin/galleries",
+        "status": 200,
+        "time_ms": 51.55,
+        "bytes": 85434,
+        "error": null
+      },
+      {
+        "route": "/admin/menus",
+        "status": 200,
+        "time_ms": 72.12,
+        "bytes": 230431,
+        "error": null
+      },
+      {
+        "route": "/admin/widgets",
+        "status": 200,
+        "time_ms": 55.0,
+        "bytes": 102079,
+        "error": null
+      },
+      {
+        "route": "/admin/homepage-links",
+        "status": 200,
+        "time_ms": 62.79,
+        "bytes": 136420,
+        "error": null
+      },
+      {
+        "route": "/admin/media",
+        "status": 200,
+        "time_ms": 57.56,
+        "bytes": 89789,
+        "error": null
+      },
+      {
+        "route": "/admin/testimonials",
+        "status": 200,
+        "time_ms": 55.98,
+        "bytes": 82958,
+        "error": null
+      },
+      {
+        "route": "/admin/ratings",
+        "status": 200,
+        "time_ms": 42.75,
+        "bytes": 84944,
+        "error": null
+      },
+      {
+        "route": "/admin/contact-messages",
+        "status": 200,
+        "time_ms": 32.83,
+        "bytes": 85797,
+        "error": null
+      },
+      {
+        "route": "/admin/faq-chats",
+        "status": 200,
+        "time_ms": 33.01,
+        "bytes": 87337,
+        "error": null
+      },
+      {
+        "route": "/admin/activity-log",
+        "status": 200,
+        "time_ms": 50.59,
+        "bytes": 96965,
+        "error": null
+      },
+      {
+        "route": "/admin/backups",
+        "status": 200,
+        "time_ms": 35.49,
+        "bytes": 85470,
+        "error": null
+      },
+      {
+        "route": "/admin/settings",
+        "status": 200,
+        "time_ms": 40.78,
+        "bytes": 188372,
+        "error": null
+      },
+      {
+        "route": "/admin/settings/ai",
+        "status": 200,
+        "time_ms": 35.4,
+        "bytes": 107772,
+        "error": null
+      },
+      {
+        "route": "/admin/settings/languages",
+        "status": 200,
+        "time_ms": 33.66,
+        "bytes": 91207,
+        "error": null
+      },
+      {
+        "route": "/admin/users",
+        "status": 200,
+        "time_ms": 33.68,
+        "bytes": 87263,
+        "error": null
+      },
+      {
+        "route": "/admin/templates",
+        "status": 200,
+        "time_ms": 33.5,
+        "bytes": 85193,
+        "error": null
+      },
+      {
+        "route": "/admin/writing-styles",
+        "status": 200,
+        "time_ms": 58.23,
+        "bytes": 88752,
+        "error": null
+      },
+      {
+        "route": "/admin/rating-criteria",
+        "status": 200,
+        "time_ms": 36.85,
+        "bytes": 93840,
+        "error": null
+      },
+      {
+        "route": "/settings/profile",
+        "status": 200,
+        "time_ms": 72.97,
+        "bytes": 90527,
+        "error": null
+      },
+      {
+        "route": "/settings/security",
+        "status": 200,
+        "time_ms": 51.09,
+        "bytes": 26877,
+        "error": null
+      },
+      {
+        "route": "/settings/appearance",
+        "status": 200,
+        "time_ms": 53.88,
+        "bytes": 87607,
+        "error": null
+      }
+    ],
+    "admin_login": {
+      "ok": true,
+      "final_url": "http://127.0.0.1:3000/admin",
+      "status": 200,
+      "csrf_found": false,
+      "xsrf_found": true
+    }
+  },
+  "load_tests": {
+    "read_only_50_concurrent_public": {
+      "/": {
+        "total_requests": 200,
+        "duration_sec": 10.168,
+        "throughput_req_per_sec": 19.669,
+        "error_rate_pct": 0.0,
+        "status_distribution": {
+          "200": 200
+        },
+        "latency_ms": {
+          "p50": 2512.73,
+          "p95": 2643.03,
+          "p99": 2665.38,
+          "avg": 2235.86
+        }
+      },
+      "/berita": {
+        "total_requests": 200,
+        "duration_sec": 7.159,
+        "throughput_req_per_sec": 27.937,
+        "error_rate_pct": 0.0,
+        "status_distribution": {
+          "200": 200
+        },
+        "latency_ms": {
+          "p50": 1744.87,
+          "p95": 1823.85,
+          "p99": 1835.01,
+          "avg": 1559.62
+        }
+      },
+      "/peta-situs": {
+        "total_requests": 200,
+        "duration_sec": 8.879,
+        "throughput_req_per_sec": 22.524,
+        "error_rate_pct": 0.0,
+        "status_distribution": {
+          "200": 200
+        },
+        "latency_ms": {
+          "p50": 2197.99,
+          "p95": 2283.5,
+          "p99": 2300.33,
+          "avg": 1959.15
+        }
+      },
+      "/feed": {
+        "total_requests": 200,
+        "duration_sec": 2.847,
+        "throughput_req_per_sec": 70.261,
+        "error_rate_pct": 0.0,
+        "status_distribution": {
+          "200": 200
+        },
+        "latency_ms": {
+          "p50": 699.41,
+          "p95": 715.72,
+          "p99": 719.57,
+          "avg": 621.08
+        }
+      },
+      "/sitemap.xml": {
+        "total_requests": 200,
+        "duration_sec": 0.179,
+        "throughput_req_per_sec": 1120.026,
+        "error_rate_pct": 0.0,
+        "status_distribution": {
+          "200": 200
+        },
+        "latency_ms": {
+          "p50": 16.79,
+          "p95": 49.56,
+          "p99": 58.15,
+          "avg": 19.36
+        }
+      },
+      "/robots.txt": {
+        "total_requests": 200,
+        "duration_sec": 0.261,
+        "throughput_req_per_sec": 766.968,
+        "error_rate_pct": 0.0,
+        "status_distribution": {
+          "200": 200
+        },
+        "latency_ms": {
+          "p50": 21.8,
+          "p95": 51.54,
+          "p99": 57.55,
+          "avg": 25.45
+        }
+      },
+      "/pencarian?q=layanan": {
+        "total_requests": 200,
+        "duration_sec": 6.872,
+        "throughput_req_per_sec": 29.104,
+        "error_rate_pct": 0.0,
+        "status_distribution": {
+          "200": 200
+        },
+        "latency_ms": {
+          "p50": 1692.31,
+          "p95": 1743.35,
+          "p99": 1765.36,
+          "avg": 1509.04
+        }
+      }
+    },
+    "read_only_50_concurrent_admin": {
+      "/admin": {
+        "total_requests": 120,
+        "duration_sec": 5.051,
+        "throughput_req_per_sec": 23.756,
+        "error_rate_pct": 0.0,
+        "status_distribution": {
+          "200": 120
+        },
+        "latency_ms": {
+          "p50": 2071.43,
+          "p95": 2159.93,
+          "p99": 2185.87,
+          "avg": 1688.9
+        }
+      },
+      "/admin/posts": {
+        "total_requests": 120,
+        "duration_sec": 5.001,
+        "throughput_req_per_sec": 23.997,
+        "error_rate_pct": 0.0,
+        "status_distribution": {
+          "200": 120
+        },
+        "latency_ms": {
+          "p50": 2013.33,
+          "p95": 2145.38,
+          "p99": 2166.25,
+          "avg": 1666.09
+        }
+      },
+      "/admin/pages": {
+        "total_requests": 120,
+        "duration_sec": 5.213,
+        "throughput_req_per_sec": 23.019,
+        "error_rate_pct": 0.0,
+        "status_distribution": {
+          "200": 120
+        },
+        "latency_ms": {
+          "p50": 2061.03,
+          "p95": 2192.29,
+          "p99": 2232.21,
+          "avg": 1729.83
+        }
+      },
+      "/admin/categories": {
+        "total_requests": 120,
+        "duration_sec": 4.389,
+        "throughput_req_per_sec": 27.341,
+        "error_rate_pct": 0.0,
+        "status_distribution": {
+          "200": 120
+        },
+        "latency_ms": {
+          "p50": 1774.24,
+          "p95": 1875.69,
+          "p99": 1887.26,
+          "avg": 1462.26
+        }
+      },
+      "/admin/tags": {
+        "total_requests": 120,
+        "duration_sec": 4.503,
+        "throughput_req_per_sec": 26.647,
+        "error_rate_pct": 0.0,
+        "status_distribution": {
+          "200": 120
+        },
+        "latency_ms": {
+          "p50": 1795.6,
+          "p95": 1890.21,
+          "p99": 1892.62,
+          "avg": 1483.12
+        }
+      }
+    },
+    "write_controlled_public_forms": {
+      "test_id": "perftest-rwf97ri5",
+      "email": "perftest-rwf97ri5@example.com",
+      "csrf_found": false,
+      "xsrf_found": true,
+      "results": [
+        {
+          "total_requests": 18,
+          "duration_sec": 0.562,
+          "throughput_req_per_sec": 32.0,
+          "error_rate_pct": 72.22,
+          "status_distribution": {
+            "429": 13,
+            "200": 5
+          },
+          "latency_ms": {
+            "p50": 135.5,
+            "p95": 362.49,
+            "p99": 402.25,
+            "avg": 175.76
+          },
+          "name": "contact",
+          "route": "/kontak"
+        },
+        {
+          "total_requests": 12,
+          "duration_sec": 0.189,
+          "throughput_req_per_sec": 63.59,
+          "error_rate_pct": 100.0,
+          "status_distribution": {
+            "422": 3,
+            "429": 9
+          },
+          "latency_ms": {
+            "p50": 54.09,
+            "p95": 63.96,
+            "p99": 75.97,
+            "avg": 55.08
+          },
+          "name": "testimonial",
+          "route": "/testimoni"
+        },
+        {
+          "total_requests": 12,
+          "duration_sec": 0.188,
+          "throughput_req_per_sec": 63.792,
+          "error_rate_pct": 100.0,
+          "status_distribution": {
+            "422": 3,
+            "429": 9
+          },
+          "latency_ms": {
+            "p50": 55.14,
+            "p95": 64.34,
+            "p99": 77.36,
+            "avg": 55.53
+          },
+          "name": "rating",
+          "route": "/rating"
+        }
+      ]
+    },
+    "write_controlled_admin_endpoints": {
+      "token": "perftest-admin-3jrexwkm",
+      "csrf_found": false,
+      "xsrf_found": true,
+      "results": [
+        {
+          "name": "admin.categories.store",
+          "route": "/admin/categories",
+          "status": 200,
+          "time_ms": 81.5,
+          "final_url": "http://127.0.0.1:3000/admin/categories"
+        },
+        {
+          "name": "admin.tags.store",
+          "route": "/admin/tags",
+          "status": 200,
+          "time_ms": 79.77,
+          "final_url": "http://127.0.0.1:3000/admin/categories"
+        },
+        {
+          "name": "admin.homepage-links.store",
+          "route": "/admin/homepage-links",
+          "status": 422,
+          "time_ms": 22.37,
+          "final_url": "http://127.0.0.1:3000/admin/homepage-links"
+        },
+        {
+          "name": "admin.pages.preview",
+          "route": "/admin/pages/preview",
+          "status": 422,
+          "time_ms": 22.18,
+          "final_url": "http://127.0.0.1:3000/admin/pages/preview"
+        }
+      ]
+    }
+  },
+  "resource_monitoring": {
+    "samples": [
+      {
+        "ts": "2026-07-27T14:33:16.690431+00:00",
+        "loadavg": "2.58 2.38 2.17 2/2733 15512",
+        "memory_used_pct": 58.04
+      },
+      {
+        "ts": "2026-07-27T14:33:17.691619+00:00",
+        "loadavg": "2.69 2.40 2.18 2/2782 15561",
+        "memory_used_pct": 58.07
+      },
+      {
+        "ts": "2026-07-27T14:33:18.691838+00:00",
+        "loadavg": "2.69 2.40 2.18 3/2785 15561",
+        "memory_used_pct": 58.21
+      },
+      {
+        "ts": "2026-07-27T14:33:19.692063+00:00",
+        "loadavg": "2.69 2.40 2.18 2/2782 15561",
+        "memory_used_pct": 58.17
+      },
+      {
+        "ts": "2026-07-27T14:33:20.692289+00:00",
+        "loadavg": "2.69 2.40 2.18 4/2782 15561",
+        "memory_used_pct": 58.13
+      },
+      {
+        "ts": "2026-07-27T14:33:21.692508+00:00",
+        "loadavg": "2.69 2.40 2.18 2/2782 15561",
+        "memory_used_pct": 58.11
+      },
+      {
+        "ts": "2026-07-27T14:33:22.692742+00:00",
+        "loadavg": "2.56 2.38 2.17 3/2782 15561",
+        "memory_used_pct": 58.13
+      },
+      {
+        "ts": "2026-07-27T14:33:23.692972+00:00",
+        "loadavg": "2.56 2.38 2.17 2/2782 15561",
+        "memory_used_pct": 58.09
+      },
+      {
+        "ts": "2026-07-27T14:33:24.693203+00:00",
+        "loadavg": "2.56 2.38 2.17 2/2788 15561",
+        "memory_used_pct": 58.12
+      },
+      {
+        "ts": "2026-07-27T14:33:25.693420+00:00",
+        "loadavg": "2.56 2.38 2.17 2/2788 15561",
+        "memory_used_pct": 58.11
+      },
+      {
+        "ts": "2026-07-27T14:33:26.693615+00:00",
+        "loadavg": "2.56 2.38 2.17 2/2788 15561",
+        "memory_used_pct": 57.9
+      },
+      {
+        "ts": "2026-07-27T14:33:27.693804+00:00",
+        "loadavg": "2.51 2.37 2.17 4/2788 15611",
+        "memory_used_pct": 57.83
+      },
+      {
+        "ts": "2026-07-27T14:33:28.694017+00:00",
+        "loadavg": "2.51 2.37 2.17 1/2783 15611",
+        "memory_used_pct": 57.83
+      },
+      {
+        "ts": "2026-07-27T14:33:29.694232+00:00",
+        "loadavg": "2.51 2.37 2.17 2/2783 15611",
+        "memory_used_pct": 57.84
+      },
+      {
+        "ts": "2026-07-27T14:33:30.694463+00:00",
+        "loadavg": "2.51 2.37 2.17 2/2783 15611",
+        "memory_used_pct": 57.84
+      },
+      {
+        "ts": "2026-07-27T14:33:31.694697+00:00",
+        "loadavg": "2.51 2.37 2.17 2/2783 15611",
+        "memory_used_pct": 57.87
+      },
+      {
+        "ts": "2026-07-27T14:33:32.694909+00:00",
+        "loadavg": "2.39 2.35 2.16 2/2788 15611",
+        "memory_used_pct": 57.88
+      },
+      {
+        "ts": "2026-07-27T14:33:33.695114+00:00",
+        "loadavg": "2.39 2.35 2.16 4/2787 15611",
+        "memory_used_pct": 57.88
+      },
+      {
+        "ts": "2026-07-27T14:33:34.695347+00:00",
+        "loadavg": "2.39 2.35 2.16 2/2787 15661",
+        "memory_used_pct": 57.9
+      },
+      {
+        "ts": "2026-07-27T14:33:35.695562+00:00",
+        "loadavg": "2.39 2.35 2.16 2/2787 15661",
+        "memory_used_pct": 57.9
+      },
+      {
+        "ts": "2026-07-27T14:33:36.695769+00:00",
+        "loadavg": "2.39 2.35 2.16 2/2787 15661",
+        "memory_used_pct": 57.95
+      },
+      {
+        "ts": "2026-07-27T14:33:37.695982+00:00",
+        "loadavg": "2.28 2.33 2.16 3/2787 15661",
+        "memory_used_pct": 57.95
+      },
+      {
+        "ts": "2026-07-27T14:33:38.696203+00:00",
+        "loadavg": "2.28 2.33 2.16 2/2784 15661",
+        "memory_used_pct": 57.9
+      },
+      {
+        "ts": "2026-07-27T14:33:39.696422+00:00",
+        "loadavg": "2.28 2.33 2.16 3/2784 15661",
+        "memory_used_pct": 57.94
+      },
+      {
+        "ts": "2026-07-27T14:33:40.696635+00:00",
+        "loadavg": "2.28 2.33 2.16 2/2784 15661",
+        "memory_used_pct": 57.91
+      },
+      {
+        "ts": "2026-07-27T14:33:41.696839+00:00",
+        "loadavg": "2.28 2.33 2.16 2/2784 15661",
+        "memory_used_pct": 57.83
+      },
+      {
+        "ts": "2026-07-27T14:33:42.697050+00:00",
+        "loadavg": "2.18 2.31 2.15 2/2784 15661",
+        "memory_used_pct": 57.85
+      },
+      {
+        "ts": "2026-07-27T14:33:43.697265+00:00",
+        "loadavg": "2.18 2.31 2.15 3/2784 15711",
+        "memory_used_pct": 57.84
+      },
+      {
+        "ts": "2026-07-27T14:33:44.697977+00:00",
+        "loadavg": "2.18 2.31 2.15 3/2784 15711",
+        "memory_used_pct": 57.84
+      },
+      {
+        "ts": "2026-07-27T14:33:45.698160+00:00",
+        "loadavg": "2.18 2.31 2.15 2/2784 15711",
+        "memory_used_pct": 57.84
+      },
+      {
+        "ts": "2026-07-27T14:33:46.698335+00:00",
+        "loadavg": "2.18 2.31 2.15 5/2784 15844",
+        "memory_used_pct": 57.79
+      },
+      {
+        "ts": "2026-07-27T14:33:47.698539+00:00",
+        "loadavg": "2.08 2.28 2.14 4/2784 15844",
+        "memory_used_pct": 57.79
+      },
+      {
+        "ts": "2026-07-27T14:33:48.699328+00:00",
+        "loadavg": "2.08 2.28 2.14 5/2792 15844",
+        "memory_used_pct": 57.82
+      },
+      {
+        "ts": "2026-07-27T14:33:49.699544+00:00",
+        "loadavg": "2.08 2.28 2.14 4/2852 15844",
+        "memory_used_pct": 58.17
+      },
+      {
+        "ts": "2026-07-27T14:33:50.699771+00:00",
+        "loadavg": "2.08 2.28 2.14 6/2860 15844",
+        "memory_used_pct": 58.74
+      },
+      {
+        "ts": "2026-07-27T14:33:51.699982+00:00",
+        "loadavg": "2.08 2.28 2.14 3/2862 15844",
+        "memory_used_pct": 59.04
+      },
+      {
+        "ts": "2026-07-27T14:33:52.700201+00:00",
+        "loadavg": "2.08 2.28 2.14 4/2866 15844",
+        "memory_used_pct": 58.95
+      },
+      {
+        "ts": "2026-07-27T14:33:53.700889+00:00",
+        "loadavg": "2.08 2.28 2.14 4/2866 15894",
+        "memory_used_pct": 59.0
+      },
+      {
+        "ts": "2026-07-27T14:33:54.701931+00:00",
+        "loadavg": "2.08 2.28 2.14 2/2866 15894",
+        "memory_used_pct": 59.0
+      },
+      {
+        "ts": "2026-07-27T14:33:55.702155+00:00",
+        "loadavg": "2.08 2.28 2.14 2/2866 15894",
+        "memory_used_pct": 59.48
+      },
+      {
+        "ts": "2026-07-27T14:33:56.702386+00:00",
+        "loadavg": "2.08 2.28 2.14 2/2866 15894",
+        "memory_used_pct": 59.5
+      },
+      {
+        "ts": "2026-07-27T14:33:57.702601+00:00",
+        "loadavg": "1.99 2.26 2.14 2/2866 15894",
+        "memory_used_pct": 59.46
+      },
+      {
+        "ts": "2026-07-27T14:33:58.702823+00:00",
+        "loadavg": "1.99 2.26 2.14 2/2866 15944",
+        "memory_used_pct": 59.34
+      },
+      {
+        "ts": "2026-07-27T14:33:59.703049+00:00",
+        "loadavg": "1.99 2.26 2.14 2/2866 15944",
+        "memory_used_pct": 59.32
+      },
+      {
+        "ts": "2026-07-27T14:34:00.703245+00:00",
+        "loadavg": "1.99 2.26 2.14 3/2866 15944",
+        "memory_used_pct": 59.31
+      },
+      {
+        "ts": "2026-07-27T14:34:01.703464+00:00",
+        "loadavg": "1.99 2.26 2.14 2/2866 15944",
+        "memory_used_pct": 59.28
+      },
+      {
+        "ts": "2026-07-27T14:34:02.703671+00:00",
+        "loadavg": "1.91 2.24 2.13 1/2867 15944",
+        "memory_used_pct": 59.28
+      },
+      {
+        "ts": "2026-07-27T14:34:03.703894+00:00",
+        "loadavg": "1.91 2.24 2.13 2/2867 15994",
+        "memory_used_pct": 59.29
+      },
+      {
+        "ts": "2026-07-27T14:34:04.704132+00:00",
+        "loadavg": "1.91 2.24 2.13 3/2790 15994",
+        "memory_used_pct": 58.3
+      },
+      {
+        "ts": "2026-07-27T14:34:05.704349+00:00",
+        "loadavg": "1.91 2.24 2.13 2/2790 15994",
+        "memory_used_pct": 58.29
+      },
+      {
+        "ts": "2026-07-27T14:34:06.704573+00:00",
+        "loadavg": "1.91 2.24 2.13 2/2794 15994",
+        "memory_used_pct": 58.23
+      },
+      {
+        "ts": "2026-07-27T14:34:07.704798+00:00",
+        "loadavg": "1.92 2.23 2.13 2/2794 15994",
+        "memory_used_pct": 58.15
+      },
+      {
+        "ts": "2026-07-27T14:34:08.705011+00:00",
+        "loadavg": "1.92 2.23 2.13 2/2794 16044",
+        "memory_used_pct": 58.11
+      },
+      {
+        "ts": "2026-07-27T14:34:09.705239+00:00",
+        "loadavg": "1.92 2.23 2.13 2/2790 16044",
+        "memory_used_pct": 58.12
+      },
+      {
+        "ts": "2026-07-27T14:34:10.705438+00:00",
+        "loadavg": "1.92 2.23 2.13 2/2790 16044",
+        "memory_used_pct": 58.12
+      },
+      {
+        "ts": "2026-07-27T14:34:11.705638+00:00",
+        "loadavg": "1.92 2.23 2.13 2/2790 16044",
+        "memory_used_pct": 58.09
+      },
+      {
+        "ts": "2026-07-27T14:34:12.705853+00:00",
+        "loadavg": "1.84 2.21 2.12 2/2790 16044",
+        "memory_used_pct": 58.12
+      },
+      {
+        "ts": "2026-07-27T14:34:13.706075+00:00",
+        "loadavg": "1.84 2.21 2.12 2/2790 16094",
+        "memory_used_pct": 58.11
+      },
+      {
+        "ts": "2026-07-27T14:34:14.706291+00:00",
+        "loadavg": "1.84 2.21 2.12 2/2790 16094",
+        "memory_used_pct": 58.11
+      },
+      {
+        "ts": "2026-07-27T14:34:15.706530+00:00",
+        "loadavg": "1.84 2.21 2.12 3/2790 16094",
+        "memory_used_pct": 58.08
+      },
+      {
+        "ts": "2026-07-27T14:34:16.706748+00:00",
+        "loadavg": "1.84 2.21 2.12 3/2790 16094",
+        "memory_used_pct": 58.11
+      },
+      {
+        "ts": "2026-07-27T14:34:17.706961+00:00",
+        "loadavg": "2.02 2.24 2.13 2/2746 16100",
+        "memory_used_pct": 58.13
+      }
+    ],
+    "sample_count": 62
+  },
+  "runtime_errors": {
+    "recent_log_error_lines": [
+      "[2026-07-27 14:16:37] testing.ERROR: down {\"exception\":\"[object] (RuntimeException(code: 0): down at /app/tests/Feature/Admin/FaqChatLogTest.php:44)",
+      "#11 /app/vendor/phpunit/phpunit/src/Framework/TestCase.php(1318): P\\\\Tests\\\\Feature\\\\Admin\\\\FaqChatLogTest->__pest_evaluable_it_menandai_failed_saat_provider_melempar_exception()",
+      "[2026-07-27 14:18:05] testing.ERROR: provider down {\"exception\":\"[object] (RuntimeException(code: 0): provider down at /app/tests/Feature/Public/FaqChatTest.php:62)",
+      "#11 /app/vendor/phpunit/phpunit/src/Framework/TestCase.php(1318): P\\\\Tests\\\\Feature\\\\Public\\\\FaqChatTest->__pest_evaluable_it_mengembalikan_pesan_ramah_saat_task_melempar_exception()",
+      "[2026-07-27 14:19:46] testing.ERROR: down {\"exception\":\"[object] (RuntimeException(code: 0): down at /app/tests/Feature/Admin/FaqChatLogTest.php:44)",
+      "#11 /app/vendor/phpunit/phpunit/src/Framework/TestCase.php(1318): P\\\\Tests\\\\Feature\\\\Admin\\\\FaqChatLogTest->__pest_evaluable_it_menandai_failed_saat_provider_melempar_exception()",
+      "[2026-07-27 14:21:13] testing.ERROR: provider down {\"exception\":\"[object] (RuntimeException(code: 0): provider down at /app/tests/Feature/Public/FaqChatTest.php:62)",
+      "#11 /app/vendor/phpunit/phpunit/src/Framework/TestCase.php(1318): P\\\\Tests\\\\Feature\\\\Public\\\\FaqChatTest->__pest_evaluable_it_mengembalikan_pesan_ramah_saat_task_melempar_exception()"
+    ]
+  },
+  "cleanup": {
+    "deleted": {
+      "contact_messages": 5,
+      "category_translations": 1,
+      "categories": 1,
+      "tag_translations": 1,
+      "tags": 1,
+      "homepage_links": 0,
+      "testimonials": 0,
+      "ratings": 0
+    },
+    "residue": {
+      "categories": 0,
+      "tags": 0,
+      "homepage_links": 0,
+      "contact_messages": 0
+    }
+  }
+}

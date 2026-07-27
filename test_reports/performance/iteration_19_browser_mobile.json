@@ -1,0 +1,233 @@
+{
+  "mobile": {
+    "public": [
+      {
+        "route": "/",
+        "status": 200,
+        "final_url": "http://127.0.0.1:3000/",
+        "metrics": {
+          "ttfb": 282.90000000596046,
+          "dom_content_loaded": 737.5,
+          "load_event": 737.6000000238419,
+          "fcp": 612,
+          "lcp": null,
+          "cls": 0,
+          "request_count": 33,
+          "transfer_bytes": 1729068,
+          "long_tasks": 0
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/berita",
+        "status": 200,
+        "final_url": "http://127.0.0.1:3000/berita",
+        "metrics": {
+          "ttfb": 87.2999999821186,
+          "dom_content_loaded": 425.89999997615814,
+          "load_event": 889.7999999821186,
+          "fcp": 392,
+          "lcp": null,
+          "cls": 0,
+          "request_count": 32,
+          "transfer_bytes": 1644500,
+          "long_tasks": 0
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/pencarian?q=layanan",
+        "status": 200,
+        "final_url": "http://127.0.0.1:3000/pencarian?q=layanan",
+        "metrics": {
+          "ttfb": 37.900000005960464,
+          "dom_content_loaded": 286.5,
+          "load_event": 421.7000000178814,
+          "fcp": 224,
+          "lcp": null,
+          "cls": 0,
+          "request_count": 32,
+          "transfer_bytes": 1642963,
+          "long_tasks": 0
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/peta-situs",
+        "status": 200,
+        "final_url": "http://127.0.0.1:3000/peta-situs",
+        "metrics": {
+          "ttfb": 58.5,
+          "dom_content_loaded": 305,
+          "load_event": 305.2000000178814,
+          "fcp": 272,
+          "lcp": null,
+          "cls": 0,
+          "request_count": 31,
+          "transfer_bytes": 1642674,
+          "long_tasks": 0
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/prodeo",
+        "status": 200,
+        "final_url": "http://127.0.0.1:3000/prodeo",
+        "metrics": {
+          "ttfb": 39,
+          "dom_content_loaded": 270.19999998807907,
+          "load_event": 496.7999999821186,
+          "fcp": 256,
+          "lcp": null,
+          "cls": 0,
+          "request_count": 32,
+          "transfer_bytes": 1656095,
+          "long_tasks": 0
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/galeri",
+        "status": 200,
+        "final_url": "http://127.0.0.1:3000/galeri",
+        "metrics": {
+          "ttfb": 36.400000005960464,
+          "dom_content_loaded": 275.10000002384186,
+          "load_event": 511.7000000178814,
+          "fcp": 252,
+          "lcp": null,
+          "cls": 0,
+          "request_count": 33,
+          "transfer_bytes": 1643128,
+          "long_tasks": 0
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/en",
+        "status": 200,
+        "final_url": "http://127.0.0.1:3000/en",
+        "metrics": {
+          "ttfb": 71.2000000178814,
+          "dom_content_loaded": 413.80000001192093,
+          "load_event": 413.90000000596046,
+          "fcp": 328,
+          "lcp": null,
+          "cls": 0,
+          "request_count": 33,
+          "transfer_bytes": 1729068,
+          "long_tasks": 0
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/en/berita",
+        "status": 200,
+        "final_url": "http://127.0.0.1:3000/en/berita",
+        "metrics": {
+          "ttfb": 39.69999998807907,
+          "dom_content_loaded": 332.5,
+          "load_event": 480.40000000596046,
+          "fcp": 288,
+          "lcp": null,
+          "cls": 0,
+          "request_count": 32,
+          "transfer_bytes": 1644500,
+          "long_tasks": 0
+        },
+        "error_text": ""
+      }
+    ],
+    "admin": [
+      {
+        "route": "/admin",
+        "status": 200,
+        "final_url": "http://127.0.0.1:3000/admin",
+        "metrics": {
+          "ttfb": 59.69999998807907,
+          "dom_content_loaded": 252.40000000596046,
+          "load_event": 256.5,
+          "fcp": 136,
+          "lcp": null,
+          "cls": 0,
+          "request_count": 26,
+          "transfer_bytes": 1553447,
+          "long_tasks": 0
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/admin/posts",
+        "status": 200,
+        "final_url": "http://127.0.0.1:3000/admin/posts",
+        "metrics": {
+          "ttfb": 59.599999994039536,
+          "dom_content_loaded": 255,
+          "load_event": 258.59999999403954,
+          "fcp": 156,
+          "lcp": null,
+          "cls": 0,
+          "request_count": 27,
+          "transfer_bytes": 1543541,
+          "long_tasks": 0
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/admin/pages",
+        "status": 200,
+        "final_url": "http://127.0.0.1:3000/admin/pages",
+        "metrics": {
+          "ttfb": 60.30000001192093,
+          "dom_content_loaded": 222.59999999403954,
+          "load_event": 228.80000001192093,
+          "fcp": 188,
+          "lcp": null,
+          "cls": 0,
+          "request_count": 27,
+          "transfer_bytes": 1541179,
+          "long_tasks": 0
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/admin/settings",
+        "status": 200,
+        "final_url": "http://127.0.0.1:3000/admin/settings",
+        "metrics": {
+          "ttfb": 72.69999998807907,
+          "dom_content_loaded": 348.7999999821186,
+          "load_event": 364.40000000596046,
+          "fcp": 264,
+          "lcp": null,
+          "cls": 0,
+          "request_count": 31,
+          "transfer_bytes": 1582329,
+          "long_tasks": 0
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/settings/profile",
+        "status": 200,
+        "final_url": "http://127.0.0.1:3000/settings/profile",
+        "metrics": {
+          "ttfb": 57.5,
+          "dom_content_loaded": 210.10000002384186,
+          "load_event": 212.90000000596046,
+          "fcp": 172,
+          "lcp": null,
+          "cls": 0,
+          "request_count": 27,
+          "transfer_bytes": 1511688,
+          "long_tasks": 0
+        },
+        "error_text": ""
+      }
+    ]
+  },
+  "console_errors": [],
+  "page_errors": [],
+  "console_error_count": 0,
+  "page_error_count": 0
+}
