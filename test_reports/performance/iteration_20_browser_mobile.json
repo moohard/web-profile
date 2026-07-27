@@ -1,0 +1,1904 @@
+{
+  "mobile": {
+    "public": [
+      {
+        "route": "/",
+        "final_url": "http://127.0.0.1:3000/",
+        "status": 200,
+        "metrics": {
+          "ttfb": 114.7999999821186,
+          "dom_content_loaded": 548,
+          "load_event": 548.0999999940395,
+          "fcp": 436,
+          "lcp": 1448,
+          "cls": 0,
+          "request_count": 33,
+          "transfer_bytes": 1729068,
+          "long_tasks": 2
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/agenda",
+        "final_url": "http://127.0.0.1:3000/agenda",
+        "status": 200,
+        "metrics": {
+          "ttfb": 42.80000001192093,
+          "dom_content_loaded": 411.59999999403954,
+          "load_event": 832.3000000119209,
+          "fcp": 312,
+          "lcp": 312,
+          "cls": 0,
+          "request_count": 32,
+          "transfer_bytes": 1644500,
+          "long_tasks": 4
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/artikel",
+        "final_url": "http://127.0.0.1:3000/artikel",
+        "status": 200,
+        "metrics": {
+          "ttfb": 45.599999994039536,
+          "dom_content_loaded": 288.39999997615814,
+          "load_event": 550.5999999940395,
+          "fcp": 260,
+          "lcp": 260,
+          "cls": 0,
+          "request_count": 32,
+          "transfer_bytes": 1644500,
+          "long_tasks": 6
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/berita",
+        "final_url": "http://127.0.0.1:3000/berita",
+        "status": 200,
+        "metrics": {
+          "ttfb": 44.599999994039536,
+          "dom_content_loaded": 319.69999998807907,
+          "load_event": 419.2999999821186,
+          "fcp": 216,
+          "lcp": 404,
+          "cls": 0,
+          "request_count": 32,
+          "transfer_bytes": 1644500,
+          "long_tasks": 4
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/berita/selamat-datang",
+        "final_url": "http://127.0.0.1:3000/berita/selamat-datang",
+        "status": 200,
+        "metrics": {
+          "ttfb": 47.599999994039536,
+          "dom_content_loaded": 291.80000001192093,
+          "load_event": 447.90000000596046,
+          "fcp": 272,
+          "lcp": 272,
+          "cls": 0,
+          "request_count": 32,
+          "transfer_bytes": 1643439,
+          "long_tasks": 5
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/biaya-perkara",
+        "final_url": "http://127.0.0.1:3000/biaya-perkara",
+        "status": 200,
+        "metrics": {
+          "ttfb": 46.599999994039536,
+          "dom_content_loaded": 310.69999998807907,
+          "load_event": 504.30000001192093,
+          "fcp": 308,
+          "lcp": 308,
+          "cls": 0,
+          "request_count": 32,
+          "transfer_bytes": 1656095,
+          "long_tasks": 18
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/en",
+        "final_url": "http://127.0.0.1:3000/en",
+        "status": 200,
+        "metrics": {
+          "ttfb": 87.7999999821186,
+          "dom_content_loaded": 497.89999997615814,
+          "load_event": 498,
+          "fcp": 408,
+          "lcp": 1416,
+          "cls": 0,
+          "request_count": 33,
+          "transfer_bytes": 1729068,
+          "long_tasks": 21
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/en/agenda",
+        "final_url": "http://127.0.0.1:3000/en/agenda",
+        "status": 200,
+        "metrics": {
+          "ttfb": 42.39999997615814,
+          "dom_content_loaded": 304.5,
+          "load_event": 403.19999998807907,
+          "fcp": 204,
+          "lcp": 204,
+          "cls": 0,
+          "request_count": 32,
+          "transfer_bytes": 1644500,
+          "long_tasks": 8
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/en/artikel",
+        "final_url": "http://127.0.0.1:3000/en/artikel",
+        "status": 200,
+        "metrics": {
+          "ttfb": 41.19999998807907,
+          "dom_content_loaded": 286.90000000596046,
+          "load_event": 442.80000001192093,
+          "fcp": 192,
+          "lcp": 192,
+          "cls": 0,
+          "request_count": 32,
+          "transfer_bytes": 1644500,
+          "long_tasks": 9
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/en/berita",
+        "final_url": "http://127.0.0.1:3000/en/berita",
+        "status": 200,
+        "metrics": {
+          "ttfb": 45.900000005960464,
+          "dom_content_loaded": 261,
+          "load_event": 491.69999998807907,
+          "fcp": 224,
+          "lcp": 360,
+          "cls": 0,
+          "request_count": 32,
+          "transfer_bytes": 1644500,
+          "long_tasks": 20
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/en/berita/welcome",
+        "final_url": "http://127.0.0.1:3000/en/berita/welcome",
+        "status": 200,
+        "metrics": {
+          "ttfb": 46.69999998807907,
+          "dom_content_loaded": 328,
+          "load_event": 487,
+          "fcp": 232,
+          "lcp": 232,
+          "cls": 0,
+          "request_count": 32,
+          "transfer_bytes": 1643439,
+          "long_tasks": 11
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/en/panggilan-sidang",
+        "final_url": "http://127.0.0.1:3000/en/panggilan-sidang",
+        "status": 200,
+        "metrics": {
+          "ttfb": 39.5,
+          "dom_content_loaded": 265,
+          "load_event": 440.59999999403954,
+          "fcp": 232,
+          "lcp": 232,
+          "cls": 0,
+          "request_count": 32,
+          "transfer_bytes": 1644500,
+          "long_tasks": 24
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/en/pengumuman",
+        "final_url": "http://127.0.0.1:3000/en/pengumuman",
+        "status": 200,
+        "metrics": {
+          "ttfb": 43,
+          "dom_content_loaded": 295.19999998807907,
+          "load_event": 460.19999998807907,
+          "fcp": 196,
+          "lcp": 196,
+          "cls": 0,
+          "request_count": 32,
+          "transfer_bytes": 1644500,
+          "long_tasks": 13
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/feed",
+        "final_url": "http://127.0.0.1:3000/feed",
+        "status": 200,
+        "metrics": {
+          "ttfb": 18.700000017881393,
+          "dom_content_loaded": 38.900000005960464,
+          "load_event": 38.900000005960464,
+          "fcp": 44,
+          "lcp": 44,
+          "cls": 0,
+          "request_count": 0,
+          "transfer_bytes": 0,
+          "long_tasks": 0
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/galeri",
+        "final_url": "http://127.0.0.1:3000/galeri",
+        "status": 200,
+        "metrics": {
+          "ttfb": 39.19999998807907,
+          "dom_content_loaded": 272.90000000596046,
+          "load_event": 439.7999999821186,
+          "fcp": 180,
+          "lcp": 180,
+          "cls": 0,
+          "request_count": 33,
+          "transfer_bytes": 1643128,
+          "long_tasks": 15
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/kontak",
+        "final_url": "http://127.0.0.1:3000/kontak",
+        "status": 200,
+        "metrics": {
+          "ttfb": 46.80000001192093,
+          "dom_content_loaded": 318.90000000596046,
+          "load_event": 421,
+          "fcp": 228,
+          "lcp": 228,
+          "cls": 0,
+          "request_count": 32,
+          "transfer_bytes": 1656095,
+          "long_tasks": 0
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/laporan-kinerja",
+        "final_url": "http://127.0.0.1:3000/laporan-kinerja",
+        "status": 200,
+        "metrics": {
+          "ttfb": 46.599999994039536,
+          "dom_content_loaded": 315.19999998807907,
+          "load_event": 485.09999999403954,
+          "fcp": 284,
+          "lcp": 284,
+          "cls": 0,
+          "request_count": 32,
+          "transfer_bytes": 1656095,
+          "long_tasks": 34
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/lhkpn",
+        "final_url": "http://127.0.0.1:3000/lhkpn",
+        "status": 200,
+        "metrics": {
+          "ttfb": 48.70000001788139,
+          "dom_content_loaded": 315.90000000596046,
+          "load_event": 499.10000002384186,
+          "fcp": 292,
+          "lcp": 292,
+          "cls": 0,
+          "request_count": 32,
+          "transfer_bytes": 1656095,
+          "long_tasks": 36
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/panggilan-sidang",
+        "final_url": "http://127.0.0.1:3000/panggilan-sidang",
+        "status": 200,
+        "metrics": {
+          "ttfb": 42.39999997615814,
+          "dom_content_loaded": 287.2999999821186,
+          "load_event": 430.59999999403954,
+          "fcp": 196,
+          "lcp": 196,
+          "cls": 0,
+          "request_count": 32,
+          "transfer_bytes": 1644500,
+          "long_tasks": 0
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/pencarian?q=layanan",
+        "final_url": "http://127.0.0.1:3000/pencarian?q=layanan",
+        "status": 200,
+        "metrics": {
+          "ttfb": 43.79999998211861,
+          "dom_content_loaded": 284.09999999403954,
+          "load_event": 452.09999999403954,
+          "fcp": 252,
+          "lcp": 384,
+          "cls": 0,
+          "request_count": 32,
+          "transfer_bytes": 1642963,
+          "long_tasks": 60
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/pengumuman",
+        "final_url": "http://127.0.0.1:3000/pengumuman",
+        "status": 200,
+        "metrics": {
+          "ttfb": 44.400000005960464,
+          "dom_content_loaded": 301.30000001192093,
+          "load_event": 413.30000001192093,
+          "fcp": 204,
+          "lcp": 204,
+          "cls": 0,
+          "request_count": 32,
+          "transfer_bytes": 1644500,
+          "long_tasks": 21
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/peta-situs",
+        "final_url": "http://127.0.0.1:3000/peta-situs",
+        "status": 200,
+        "metrics": {
+          "ttfb": 60.900000005960464,
+          "dom_content_loaded": 299.7000000178814,
+          "load_event": 299.80000001192093,
+          "fcp": 268,
+          "lcp": 268,
+          "cls": 0,
+          "request_count": 31,
+          "transfer_bytes": 1642674,
+          "long_tasks": 44
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/posbakum",
+        "final_url": "http://127.0.0.1:3000/posbakum",
+        "status": 200,
+        "metrics": {
+          "ttfb": 42.29999998211861,
+          "dom_content_loaded": 286,
+          "load_event": 480,
+          "fcp": 264,
+          "lcp": 264,
+          "cls": 0,
+          "request_count": 32,
+          "transfer_bytes": 1656095,
+          "long_tasks": 69
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/prodeo",
+        "final_url": "http://127.0.0.1:3000/prodeo",
+        "status": 200,
+        "metrics": {
+          "ttfb": 44.599999994039536,
+          "dom_content_loaded": 295.90000000596046,
+          "load_event": 463.59999999403954,
+          "fcp": 268,
+          "lcp": 268,
+          "cls": 0,
+          "request_count": 32,
+          "transfer_bytes": 1656095,
+          "long_tasks": 72
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/profil-pegawai",
+        "final_url": "http://127.0.0.1:3000/profil-pegawai",
+        "status": 200,
+        "metrics": {
+          "ttfb": 44.5,
+          "dom_content_loaded": 327,
+          "load_event": 502.80000001192093,
+          "fcp": 300,
+          "lcp": 300,
+          "cls": 0,
+          "request_count": 32,
+          "transfer_bytes": 1656095,
+          "long_tasks": 50
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/prosedur-berperkara",
+        "final_url": "http://127.0.0.1:3000/prosedur-berperkara",
+        "status": 200,
+        "metrics": {
+          "ttfb": 45.29999998211861,
+          "dom_content_loaded": 313.5,
+          "load_event": 422.59999999403954,
+          "fcp": 284,
+          "lcp": 284,
+          "cls": 0,
+          "request_count": 32,
+          "transfer_bytes": 1656095,
+          "long_tasks": 78
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/ptsp",
+        "final_url": "http://127.0.0.1:3000/ptsp",
+        "status": 200,
+        "metrics": {
+          "ttfb": 47.5,
+          "dom_content_loaded": 295.69999998807907,
+          "load_event": 522.4000000059605,
+          "fcp": 264,
+          "lcp": 1196,
+          "cls": 0,
+          "request_count": 32,
+          "transfer_bytes": 1656095,
+          "long_tasks": 54
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/robots.txt",
+        "final_url": "http://127.0.0.1:3000/robots.txt",
+        "status": 200,
+        "metrics": {
+          "ttfb": 2.199999988079071,
+          "dom_content_loaded": 21.19999998807907,
+          "load_event": 21.400000005960464,
+          "fcp": 32,
+          "lcp": 32,
+          "cls": 0,
+          "request_count": 0,
+          "transfer_bytes": 0,
+          "long_tasks": 0
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/sejarah",
+        "final_url": "http://127.0.0.1:3000/sejarah",
+        "status": 200,
+        "metrics": {
+          "ttfb": 44.5,
+          "dom_content_loaded": 328.39999997615814,
+          "load_event": 499,
+          "fcp": 304,
+          "lcp": 1324,
+          "cls": 0,
+          "request_count": 32,
+          "transfer_bytes": 1656095,
+          "long_tasks": 87
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/sidang-keliling",
+        "final_url": "http://127.0.0.1:3000/sidang-keliling",
+        "status": 200,
+        "metrics": {
+          "ttfb": 45.400000005960464,
+          "dom_content_loaded": 321.7999999821186,
+          "load_event": 436.69999998807907,
+          "fcp": 292,
+          "lcp": 292,
+          "cls": 0,
+          "request_count": 32,
+          "transfer_bytes": 1656095,
+          "long_tasks": 90
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/sitemap.xml",
+        "final_url": "http://127.0.0.1:3000/sitemap.xml",
+        "status": 200,
+        "metrics": {
+          "ttfb": 3.5,
+          "dom_content_loaded": 25.100000023841858,
+          "load_event": 25.200000017881393,
+          "fcp": 96,
+          "lcp": 96,
+          "cls": 0,
+          "request_count": 0,
+          "transfer_bytes": 0,
+          "long_tasks": 0
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/standar-operasional-prosedur",
+        "final_url": "http://127.0.0.1:3000/standar-operasional-prosedur",
+        "status": 200,
+        "metrics": {
+          "ttfb": 45.70000001788139,
+          "dom_content_loaded": 385.80000001192093,
+          "load_event": 487.59999999403954,
+          "fcp": 276,
+          "lcp": 1232,
+          "cls": 0,
+          "request_count": 32,
+          "transfer_bytes": 1656095,
+          "long_tasks": 96
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/struktur-organisasi",
+        "final_url": "http://127.0.0.1:3000/struktur-organisasi",
+        "status": 200,
+        "metrics": {
+          "ttfb": 51,
+          "dom_content_loaded": 380.60000002384186,
+          "load_event": 555.8000000119209,
+          "fcp": 288,
+          "lcp": 288,
+          "cls": 0,
+          "request_count": 32,
+          "transfer_bytes": 1656095,
+          "long_tasks": 33
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/survei-kepuasan-masyarakat",
+        "final_url": "http://127.0.0.1:3000/survei-kepuasan-masyarakat",
+        "status": 200,
+        "metrics": {
+          "ttfb": 46.900000005960464,
+          "dom_content_loaded": 335.90000000596046,
+          "load_event": 567.9000000059605,
+          "fcp": 304,
+          "lcp": 1336,
+          "cls": 0,
+          "request_count": 32,
+          "transfer_bytes": 1656095,
+          "long_tasks": 68
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/testimoni",
+        "final_url": "http://127.0.0.1:3000/testimoni",
+        "status": 200,
+        "metrics": {
+          "ttfb": 48.89999997615814,
+          "dom_content_loaded": 319,
+          "load_event": 530.5,
+          "fcp": 236,
+          "lcp": 236,
+          "cls": 0,
+          "request_count": 32,
+          "transfer_bytes": 1656095,
+          "long_tasks": 0
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/tugas-pokok-dan-fungsi",
+        "final_url": "http://127.0.0.1:3000/tugas-pokok-dan-fungsi",
+        "status": 200,
+        "metrics": {
+          "ttfb": 46.5,
+          "dom_content_loaded": 310.90000000596046,
+          "load_event": 423.80000001192093,
+          "fcp": 284,
+          "lcp": 284,
+          "cls": 0,
+          "request_count": 32,
+          "transfer_bytes": 1656095,
+          "long_tasks": 108
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/validasi-akta-cerai",
+        "final_url": "http://127.0.0.1:3000/validasi-akta-cerai",
+        "status": 200,
+        "metrics": {
+          "ttfb": 42.80000001192093,
+          "dom_content_loaded": 323.40000000596046,
+          "load_event": 511.09999999403954,
+          "fcp": 296,
+          "lcp": 296,
+          "cls": 0,
+          "request_count": 32,
+          "transfer_bytes": 1656095,
+          "long_tasks": 74
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/visi-misi",
+        "final_url": "http://127.0.0.1:3000/visi-misi",
+        "status": 200,
+        "metrics": {
+          "ttfb": 45.900000005960464,
+          "dom_content_loaded": 306.40000000596046,
+          "load_event": 474,
+          "fcp": 276,
+          "lcp": 276,
+          "cls": 0,
+          "request_count": 32,
+          "transfer_bytes": 1656095,
+          "long_tasks": 114
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/wilayah-yurisdiksi",
+        "final_url": "http://127.0.0.1:3000/wilayah-yurisdiksi",
+        "status": 200,
+        "metrics": {
+          "ttfb": 47.5,
+          "dom_content_loaded": 319.59999999403954,
+          "load_event": 436,
+          "fcp": 292,
+          "lcp": 292,
+          "cls": 0,
+          "request_count": 32,
+          "transfer_bytes": 1656095,
+          "long_tasks": 117
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/zona-integritas",
+        "final_url": "http://127.0.0.1:3000/zona-integritas",
+        "status": 200,
+        "metrics": {
+          "ttfb": 50.69999998807907,
+          "dom_content_loaded": 334.19999998807907,
+          "load_event": 534.5,
+          "fcp": 320,
+          "lcp": 320,
+          "cls": 0,
+          "request_count": 32,
+          "transfer_bytes": 1656095,
+          "long_tasks": 80
+        },
+        "error_text": ""
+      }
+    ],
+    "guest_auth": [
+      {
+        "route": "/.well-known/passkey-endpoints",
+        "final_url": "http://127.0.0.1:3000/.well-known/passkey-endpoints",
+        "status": 200,
+        "metrics": {
+          "ttfb": 20.299999982118607,
+          "dom_content_loaded": 133.7999999821186,
+          "load_event": 134,
+          "fcp": 164,
+          "lcp": 164,
+          "cls": 0,
+          "request_count": 0,
+          "transfer_bytes": 0,
+          "long_tasks": 0
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/dashboard",
+        "final_url": "http://127.0.0.1:3000/login",
+        "status": 200,
+        "metrics": {
+          "ttfb": 38.89999997615814,
+          "dom_content_loaded": 288.89999997615814,
+          "load_event": 288.89999997615814,
+          "fcp": 188,
+          "lcp": 188,
+          "cls": 0,
+          "request_count": 33,
+          "transfer_bytes": 1527007,
+          "long_tasks": 0
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/forgot-password",
+        "final_url": "http://127.0.0.1:3000/forgot-password",
+        "status": 200,
+        "metrics": {
+          "ttfb": 21.30000001192093,
+          "dom_content_loaded": 196.59999999403954,
+          "load_event": 198.40000000596046,
+          "fcp": 116,
+          "lcp": 116,
+          "cls": 0,
+          "request_count": 28,
+          "transfer_bytes": 1505977,
+          "long_tasks": 0
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/login",
+        "final_url": "http://127.0.0.1:3000/login",
+        "status": 200,
+        "metrics": {
+          "ttfb": 24.200000017881393,
+          "dom_content_loaded": 191.80000001192093,
+          "load_event": 191.80000001192093,
+          "fcp": 156,
+          "lcp": 156,
+          "cls": 0,
+          "request_count": 33,
+          "transfer_bytes": 1527007,
+          "long_tasks": 4
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/passkeys/confirm/options",
+        "final_url": "http://127.0.0.1:3000/login",
+        "status": 200,
+        "metrics": {
+          "ttfb": 38.5,
+          "dom_content_loaded": 261,
+          "load_event": 261,
+          "fcp": 160,
+          "lcp": 160,
+          "cls": 0,
+          "request_count": 33,
+          "transfer_bytes": 1527007,
+          "long_tasks": 5
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/passkeys/login/options",
+        "final_url": "http://127.0.0.1:3000/passkeys/login/options",
+        "status": 200,
+        "metrics": {
+          "ttfb": 31.600000023841858,
+          "dom_content_loaded": 41.400000005960464,
+          "load_event": 41.5,
+          "fcp": 56,
+          "lcp": 56,
+          "cls": 0,
+          "request_count": 0,
+          "transfer_bytes": 0,
+          "long_tasks": 0
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/two-factor-challenge",
+        "final_url": "http://127.0.0.1:3000/login",
+        "status": 200,
+        "metrics": {
+          "ttfb": 38.89999997615814,
+          "dom_content_loaded": 267.59999999403954,
+          "load_event": 267.69999998807907,
+          "fcp": 144,
+          "lcp": 144,
+          "cls": 0,
+          "request_count": 33,
+          "transfer_bytes": 1527007,
+          "long_tasks": 7
+        },
+        "error_text": ""
+      }
+    ],
+    "admin": [
+      {
+        "route": "/admin",
+        "final_url": "http://127.0.0.1:3000/admin",
+        "status": 200,
+        "metrics": {
+          "ttfb": 64,
+          "dom_content_loaded": 280.90000000596046,
+          "load_event": 281.10000002384186,
+          "fcp": 248,
+          "lcp": 248,
+          "cls": 0,
+          "request_count": 26,
+          "transfer_bytes": 1553447,
+          "long_tasks": 2
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/admin/activity-log",
+        "final_url": "http://127.0.0.1:3000/admin/activity-log",
+        "status": 200,
+        "metrics": {
+          "ttfb": 84.10000002384186,
+          "dom_content_loaded": 299.80000001192093,
+          "load_event": 305.40000000596046,
+          "fcp": 272,
+          "lcp": 272,
+          "cls": 0,
+          "request_count": 27,
+          "transfer_bytes": 1546657,
+          "long_tasks": 2
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/admin/awards",
+        "final_url": "http://127.0.0.1:3000/admin/awards",
+        "status": 200,
+        "metrics": {
+          "ttfb": 57,
+          "dom_content_loaded": 360.40000000596046,
+          "load_event": 362.5,
+          "fcp": 260,
+          "lcp": 260,
+          "cls": 0,
+          "request_count": 25,
+          "transfer_bytes": 1531032,
+          "long_tasks": 3
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/admin/awards/4/edit",
+        "final_url": "http://127.0.0.1:3000/admin/awards/4/edit",
+        "status": 200,
+        "metrics": {
+          "ttfb": 57.79999998211861,
+          "dom_content_loaded": 218.2999999821186,
+          "load_event": 220.5,
+          "fcp": 192,
+          "lcp": 192,
+          "cls": 0,
+          "request_count": 28,
+          "transfer_bytes": 1542603,
+          "long_tasks": 4
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/admin/awards/create",
+        "final_url": "http://127.0.0.1:3000/admin/awards/create",
+        "status": 200,
+        "metrics": {
+          "ttfb": 56.5,
+          "dom_content_loaded": 273.7999999821186,
+          "load_event": 275.7999999821186,
+          "fcp": 164,
+          "lcp": 164,
+          "cls": 0,
+          "request_count": 28,
+          "transfer_bytes": 1542603,
+          "long_tasks": 10
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/admin/backups",
+        "final_url": "http://127.0.0.1:3000/admin/backups",
+        "status": 200,
+        "metrics": {
+          "ttfb": 52.89999997615814,
+          "dom_content_loaded": 203,
+          "load_event": 206.2999999821186,
+          "fcp": 180,
+          "lcp": 180,
+          "cls": 0,
+          "request_count": 25,
+          "transfer_bytes": 1532828,
+          "long_tasks": 6
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/admin/categories",
+        "final_url": "http://127.0.0.1:3000/admin/categories",
+        "status": 200,
+        "metrics": {
+          "ttfb": 55.900000005960464,
+          "dom_content_loaded": 280.69999998807907,
+          "load_event": 282.2999999821186,
+          "fcp": 160,
+          "lcp": 160,
+          "cls": 0,
+          "request_count": 31,
+          "transfer_bytes": 1558219,
+          "long_tasks": 7
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/admin/contact-messages",
+        "final_url": "http://127.0.0.1:3000/admin/contact-messages",
+        "status": 200,
+        "metrics": {
+          "ttfb": 52.79999998211861,
+          "dom_content_loaded": 206.89999997615814,
+          "load_event": 210,
+          "fcp": 176,
+          "lcp": 176,
+          "cls": 0,
+          "request_count": 26,
+          "transfer_bytes": 1533880,
+          "long_tasks": 8
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/admin/contact-messages/12",
+        "final_url": "http://127.0.0.1:3000/admin/contact-messages/12",
+        "status": 404,
+        "metrics": {
+          "ttfb": 21.099999994039536,
+          "dom_content_loaded": 33.80000001192093,
+          "load_event": 34.099999994039536,
+          "fcp": 40,
+          "lcp": 40,
+          "cls": 0,
+          "request_count": 0,
+          "transfer_bytes": 0,
+          "long_tasks": 0
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/admin/contact-messages/export",
+        "final_url": "http://127.0.0.1:3000/admin/contact-messages/12",
+        "status": null,
+        "metrics": {
+          "ttfb": null,
+          "dom_content_loaded": null,
+          "load_event": null,
+          "fcp": null,
+          "lcp": null,
+          "cls": 0,
+          "request_count": 0,
+          "transfer_bytes": 0,
+          "long_tasks": 0
+        },
+        "error_text": "Error: page.goto: Download is starting\nCall log:\n  - navigating to \"http://127.0.0.1:3000/admin/contact-messages/export\", waiting until \"domcontentloaded\"\n"
+      },
+      {
+        "route": "/admin/content-types",
+        "final_url": "http://127.0.0.1:3000/admin/content-types",
+        "status": 200,
+        "metrics": {
+          "ttfb": 58.30000001192093,
+          "dom_content_loaded": 294,
+          "load_event": 294.30000001192093,
+          "fcp": 212,
+          "lcp": 212,
+          "cls": 0,
+          "request_count": 26,
+          "transfer_bytes": 1533684,
+          "long_tasks": 11
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/admin/content-types/5/edit",
+        "final_url": "http://127.0.0.1:3000/admin/content-types/5/edit",
+        "status": 200,
+        "metrics": {
+          "ttfb": 63.599999994039536,
+          "dom_content_loaded": 307.59999999403954,
+          "load_event": 311,
+          "fcp": 188,
+          "lcp": 188,
+          "cls": 0,
+          "request_count": 29,
+          "transfer_bytes": 1552774,
+          "long_tasks": 12
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/admin/content-types/create",
+        "final_url": "http://127.0.0.1:3000/admin/content-types/create",
+        "status": 200,
+        "metrics": {
+          "ttfb": 61.20000001788139,
+          "dom_content_loaded": 286.60000002384186,
+          "load_event": 286.60000002384186,
+          "fcp": 180,
+          "lcp": 180,
+          "cls": 0,
+          "request_count": 29,
+          "transfer_bytes": 1552774,
+          "long_tasks": 26
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/admin/faq-chats",
+        "final_url": "http://127.0.0.1:3000/admin/faq-chats",
+        "status": 200,
+        "metrics": {
+          "ttfb": 58.39999997615814,
+          "dom_content_loaded": 287,
+          "load_event": 289.09999999403954,
+          "fcp": 176,
+          "lcp": 176,
+          "cls": 0,
+          "request_count": 27,
+          "transfer_bytes": 1539149,
+          "long_tasks": 14
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/admin/faq-chats/export",
+        "final_url": "http://127.0.0.1:3000/admin/faq-chats",
+        "status": null,
+        "metrics": {
+          "ttfb": null,
+          "dom_content_loaded": null,
+          "load_event": null,
+          "fcp": null,
+          "lcp": null,
+          "cls": 0,
+          "request_count": 0,
+          "transfer_bytes": 0,
+          "long_tasks": 0
+        },
+        "error_text": "Error: page.goto: Download is starting\nCall log:\n  - navigating to \"http://127.0.0.1:3000/admin/faq-chats/export\", waiting until \"domcontentloaded\"\n"
+      },
+      {
+        "route": "/admin/galleries",
+        "final_url": "http://127.0.0.1:3000/admin/galleries",
+        "status": 200,
+        "metrics": {
+          "ttfb": 55.400000005960464,
+          "dom_content_loaded": 267.80000001192093,
+          "load_event": 270.09999999403954,
+          "fcp": 148,
+          "lcp": 148,
+          "cls": 0,
+          "request_count": 30,
+          "transfer_bytes": 1554132,
+          "long_tasks": 16
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/admin/galleries/create",
+        "final_url": "http://127.0.0.1:3000/admin/galleries/create",
+        "status": 200,
+        "metrics": {
+          "ttfb": 52.099999994039536,
+          "dom_content_loaded": 281.69999998807907,
+          "load_event": 281.69999998807907,
+          "fcp": 160,
+          "lcp": 160,
+          "cls": 0,
+          "request_count": 30,
+          "transfer_bytes": 1554132,
+          "long_tasks": 17
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/admin/homepage-links",
+        "final_url": "http://127.0.0.1:3000/admin/homepage-links",
+        "status": 200,
+        "metrics": {
+          "ttfb": 64.30000001192093,
+          "dom_content_loaded": 294.80000001192093,
+          "load_event": 295,
+          "fcp": 188,
+          "lcp": 188,
+          "cls": 0,
+          "request_count": 26,
+          "transfer_bytes": 1534708,
+          "long_tasks": 36
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/admin/homepage-links/21/edit",
+        "final_url": "http://127.0.0.1:3000/admin/homepage-links/21/edit",
+        "status": 200,
+        "metrics": {
+          "ttfb": 55.599999994039536,
+          "dom_content_loaded": 286.69999998807907,
+          "load_event": 289.09999999403954,
+          "fcp": 176,
+          "lcp": 176,
+          "cls": 0,
+          "request_count": 31,
+          "transfer_bytes": 1552681,
+          "long_tasks": 38
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/admin/homepage-links/create",
+        "final_url": "http://127.0.0.1:3000/admin/homepage-links/create",
+        "status": 200,
+        "metrics": {
+          "ttfb": 60.099999994039536,
+          "dom_content_loaded": 285.59999999403954,
+          "load_event": 285.69999998807907,
+          "fcp": 196,
+          "lcp": 196,
+          "cls": 0,
+          "request_count": 31,
+          "transfer_bytes": 1552681,
+          "long_tasks": 40
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/admin/innovations",
+        "final_url": "http://127.0.0.1:3000/admin/innovations",
+        "status": 200,
+        "metrics": {
+          "ttfb": 72.09999999403954,
+          "dom_content_loaded": 324,
+          "load_event": 326.69999998807907,
+          "fcp": 288,
+          "lcp": 288,
+          "cls": 0,
+          "request_count": 25,
+          "transfer_bytes": 1531005,
+          "long_tasks": 21
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/admin/innovations/6/edit",
+        "final_url": "http://127.0.0.1:3000/admin/innovations/6/edit",
+        "status": 200,
+        "metrics": {
+          "ttfb": 51.900000005960464,
+          "dom_content_loaded": 263.69999998807907,
+          "load_event": 265.40000000596046,
+          "fcp": 148,
+          "lcp": 148,
+          "cls": 0,
+          "request_count": 26,
+          "transfer_bytes": 1533058,
+          "long_tasks": 22
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/admin/innovations/create",
+        "final_url": "http://127.0.0.1:3000/admin/innovations/create",
+        "status": 200,
+        "metrics": {
+          "ttfb": 54.5,
+          "dom_content_loaded": 205.80000001192093,
+          "load_event": 208.09999999403954,
+          "fcp": 172,
+          "lcp": 172,
+          "cls": 0,
+          "request_count": 26,
+          "transfer_bytes": 1533058,
+          "long_tasks": 46
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/admin/integrity-zones",
+        "final_url": "http://127.0.0.1:3000/admin/integrity-zones",
+        "status": 200,
+        "metrics": {
+          "ttfb": 53.60000002384186,
+          "dom_content_loaded": 240.90000000596046,
+          "load_event": 243.90000000596046,
+          "fcp": 204,
+          "lcp": 204,
+          "cls": 0,
+          "request_count": 25,
+          "transfer_bytes": 1530997,
+          "long_tasks": 24
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/admin/integrity-zones/6/edit",
+        "final_url": "http://127.0.0.1:3000/admin/integrity-zones/6/edit",
+        "status": 200,
+        "metrics": {
+          "ttfb": 55.900000005960464,
+          "dom_content_loaded": 269.09999999403954,
+          "load_event": 269.19999998807907,
+          "fcp": 160,
+          "lcp": 160,
+          "cls": 0,
+          "request_count": 28,
+          "transfer_bytes": 1541072,
+          "long_tasks": 25
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/admin/integrity-zones/create",
+        "final_url": "http://127.0.0.1:3000/admin/integrity-zones/create",
+        "status": 200,
+        "metrics": {
+          "ttfb": 57.69999998807907,
+          "dom_content_loaded": 270.2999999821186,
+          "load_event": 270.5,
+          "fcp": 180,
+          "lcp": 180,
+          "cls": 0,
+          "request_count": 28,
+          "transfer_bytes": 1541072,
+          "long_tasks": 0
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/admin/media",
+        "final_url": "http://127.0.0.1:3000/admin/media",
+        "status": 200,
+        "metrics": {
+          "ttfb": 51.89999997615814,
+          "dom_content_loaded": 231.89999997615814,
+          "load_event": 234.7999999821186,
+          "fcp": 196,
+          "lcp": 196,
+          "cls": 0,
+          "request_count": 26,
+          "transfer_bytes": 1538350,
+          "long_tasks": 27
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/admin/media/picker",
+        "final_url": "http://127.0.0.1:3000/admin/media/picker",
+        "status": 200,
+        "metrics": {
+          "ttfb": 26.599999994039536,
+          "dom_content_loaded": 48.400000005960464,
+          "load_event": 48.5,
+          "fcp": 52,
+          "lcp": 52,
+          "cls": 0,
+          "request_count": 0,
+          "transfer_bytes": 0,
+          "long_tasks": 0
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/admin/menus",
+        "final_url": "http://127.0.0.1:3000/admin/menus",
+        "status": 200,
+        "metrics": {
+          "ttfb": 72.59999999403954,
+          "dom_content_loaded": 334.7999999821186,
+          "load_event": 346,
+          "fcp": 300,
+          "lcp": 300,
+          "cls": 0,
+          "request_count": 30,
+          "transfer_bytes": 1562687,
+          "long_tasks": 29
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/admin/pages",
+        "final_url": "http://127.0.0.1:3000/admin/pages",
+        "status": 200,
+        "metrics": {
+          "ttfb": 62.30000001192093,
+          "dom_content_loaded": 280.80000001192093,
+          "load_event": 280.90000000596046,
+          "fcp": 248,
+          "lcp": 248,
+          "cls": 0,
+          "request_count": 27,
+          "transfer_bytes": 1541179,
+          "long_tasks": 60
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/admin/pages/20/edit",
+        "final_url": "http://127.0.0.1:3000/admin/pages/20/edit",
+        "status": 200,
+        "metrics": {
+          "ttfb": 62.20000001788139,
+          "dom_content_loaded": 292,
+          "load_event": 292.09999999403954,
+          "fcp": 260,
+          "lcp": 260,
+          "cls": 0,
+          "request_count": 33,
+          "transfer_bytes": 1669228,
+          "long_tasks": 62
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/admin/pages/create",
+        "final_url": "http://127.0.0.1:3000/admin/pages/create",
+        "status": 200,
+        "metrics": {
+          "ttfb": 63.19999998807907,
+          "dom_content_loaded": 296.89999997615814,
+          "load_event": 297.09999999403954,
+          "fcp": 176,
+          "lcp": 176,
+          "cls": 0,
+          "request_count": 33,
+          "transfer_bytes": 1669228,
+          "long_tasks": 64
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/admin/pages/trash",
+        "final_url": "http://127.0.0.1:3000/admin/pages/trash",
+        "status": 200,
+        "metrics": {
+          "ttfb": 52.5,
+          "dom_content_loaded": 275.40000000596046,
+          "load_event": 275.60000002384186,
+          "fcp": 164,
+          "lcp": 164,
+          "cls": 0,
+          "request_count": 27,
+          "transfer_bytes": 1539096,
+          "long_tasks": 33
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/admin/posts",
+        "final_url": "http://127.0.0.1:3000/admin/posts",
+        "status": 200,
+        "metrics": {
+          "ttfb": 60.79999998211861,
+          "dom_content_loaded": 273.2999999821186,
+          "load_event": 277,
+          "fcp": 184,
+          "lcp": 184,
+          "cls": 0,
+          "request_count": 27,
+          "transfer_bytes": 1543541,
+          "long_tasks": 34
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/admin/posts/1/edit",
+        "final_url": "http://127.0.0.1:3000/admin/posts/1/edit",
+        "status": 200,
+        "metrics": {
+          "ttfb": 69.40000000596046,
+          "dom_content_loaded": 308,
+          "load_event": 312.09999999403954,
+          "fcp": 196,
+          "lcp": 488,
+          "cls": 0,
+          "request_count": 33,
+          "transfer_bytes": 1667760,
+          "long_tasks": 70
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/admin/posts/create",
+        "final_url": "http://127.0.0.1:3000/admin/posts/create",
+        "status": 200,
+        "metrics": {
+          "ttfb": 62.80000001192093,
+          "dom_content_loaded": 302.59999999403954,
+          "load_event": 302.80000001192093,
+          "fcp": 188,
+          "lcp": 188,
+          "cls": 0,
+          "request_count": 33,
+          "transfer_bytes": 1667760,
+          "long_tasks": 72
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/admin/posts/trash",
+        "final_url": "http://127.0.0.1:3000/admin/posts/trash",
+        "status": 200,
+        "metrics": {
+          "ttfb": 57.599999994039536,
+          "dom_content_loaded": 280.69999998807907,
+          "load_event": 280.69999998807907,
+          "fcp": 164,
+          "lcp": 164,
+          "cls": 0,
+          "request_count": 27,
+          "transfer_bytes": 1539178,
+          "long_tasks": 74
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/admin/rating-criteria",
+        "final_url": "http://127.0.0.1:3000/admin/rating-criteria",
+        "status": 200,
+        "metrics": {
+          "ttfb": 54.20000001788139,
+          "dom_content_loaded": 211.60000002384186,
+          "load_event": 211.7000000178814,
+          "fcp": 172,
+          "lcp": 172,
+          "cls": 0,
+          "request_count": 29,
+          "transfer_bytes": 1547491,
+          "long_tasks": 38
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/admin/ratings",
+        "final_url": "http://127.0.0.1:3000/admin/ratings",
+        "status": 200,
+        "metrics": {
+          "ttfb": 58.10000002384186,
+          "dom_content_loaded": 272.30000001192093,
+          "load_event": 272.40000000596046,
+          "fcp": 164,
+          "lcp": 164,
+          "cls": 0,
+          "request_count": 25,
+          "transfer_bytes": 1531572,
+          "long_tasks": 78
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/admin/settings",
+        "final_url": "http://127.0.0.1:3000/admin/settings",
+        "status": 200,
+        "metrics": {
+          "ttfb": 73.69999998807907,
+          "dom_content_loaded": 294.59999999403954,
+          "load_event": 310.90000000596046,
+          "fcp": 268,
+          "lcp": 268,
+          "cls": 0,
+          "request_count": 31,
+          "transfer_bytes": 1582329,
+          "long_tasks": 80
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/admin/settings/ai",
+        "final_url": "http://127.0.0.1:3000/admin/settings/ai",
+        "status": 200,
+        "metrics": {
+          "ttfb": 56.5,
+          "dom_content_loaded": 284.2999999821186,
+          "load_event": 287.40000000596046,
+          "fcp": 168,
+          "lcp": 168,
+          "cls": 0,
+          "request_count": 28,
+          "transfer_bytes": 1539257,
+          "long_tasks": 41
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/admin/settings/languages",
+        "final_url": "http://127.0.0.1:3000/admin/settings/languages",
+        "status": 200,
+        "metrics": {
+          "ttfb": 58,
+          "dom_content_loaded": 286.89999997615814,
+          "load_event": 289.2999999821186,
+          "fcp": 180,
+          "lcp": 180,
+          "cls": 0,
+          "request_count": 30,
+          "transfer_bytes": 1547136,
+          "long_tasks": 42
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/admin/tags",
+        "final_url": "http://127.0.0.1:3000/admin/tags",
+        "status": 200,
+        "metrics": {
+          "ttfb": 53,
+          "dom_content_loaded": 269.09999999403954,
+          "load_event": 269.19999998807907,
+          "fcp": 168,
+          "lcp": 168,
+          "cls": 0,
+          "request_count": 30,
+          "transfer_bytes": 1547891,
+          "long_tasks": 43
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/admin/templates",
+        "final_url": "http://127.0.0.1:3000/admin/templates",
+        "status": 200,
+        "metrics": {
+          "ttfb": 54.19999998807907,
+          "dom_content_loaded": 221.89999997615814,
+          "load_event": 224.39999997615814,
+          "fcp": 188,
+          "lcp": 188,
+          "cls": 0,
+          "request_count": 24,
+          "transfer_bytes": 1529892,
+          "long_tasks": 44
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/admin/testimonials",
+        "final_url": "http://127.0.0.1:3000/admin/testimonials",
+        "status": 200,
+        "metrics": {
+          "ttfb": 54,
+          "dom_content_loaded": 256,
+          "load_event": 257.7999999821186,
+          "fcp": 160,
+          "lcp": 160,
+          "cls": 0,
+          "request_count": 25,
+          "transfer_bytes": 1531882,
+          "long_tasks": 45
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/admin/users",
+        "final_url": "http://127.0.0.1:3000/admin/users",
+        "status": 200,
+        "metrics": {
+          "ttfb": 109.2000000178814,
+          "dom_content_loaded": 316,
+          "load_event": 318.40000000596046,
+          "fcp": 196,
+          "lcp": 196,
+          "cls": 0,
+          "request_count": 29,
+          "transfer_bytes": 1549608,
+          "long_tasks": 46
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/admin/users/1",
+        "final_url": "http://127.0.0.1:3000/admin/users/1",
+        "status": 500,
+        "metrics": {
+          "ttfb": 101.40000000596046,
+          "dom_content_loaded": 154.2000000178814,
+          "load_event": 158.2000000178814,
+          "fcp": 188,
+          "lcp": 188,
+          "cls": 0,
+          "request_count": 0,
+          "transfer_bytes": 0,
+          "long_tasks": 0
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/admin/users/1/edit",
+        "final_url": "http://127.0.0.1:3000/admin/users",
+        "status": 200,
+        "metrics": {
+          "ttfb": 81.90000000596046,
+          "dom_content_loaded": 312.09999999403954,
+          "load_event": 312.2000000178814,
+          "fcp": 204,
+          "lcp": 204,
+          "cls": 0,
+          "request_count": 29,
+          "transfer_bytes": 1549608,
+          "long_tasks": 48
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/admin/users/create",
+        "final_url": "http://127.0.0.1:3000/admin/users",
+        "status": 200,
+        "metrics": {
+          "ttfb": 83.19999998807907,
+          "dom_content_loaded": 292.7999999821186,
+          "load_event": 292.7999999821186,
+          "fcp": 184,
+          "lcp": 184,
+          "cls": 0,
+          "request_count": 29,
+          "transfer_bytes": 1549608,
+          "long_tasks": 49
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/admin/visits/export",
+        "final_url": "http://127.0.0.1:3000/admin/users",
+        "status": null,
+        "metrics": {
+          "ttfb": null,
+          "dom_content_loaded": null,
+          "load_event": null,
+          "fcp": null,
+          "lcp": null,
+          "cls": 0,
+          "request_count": 0,
+          "transfer_bytes": 0,
+          "long_tasks": 0
+        },
+        "error_text": "Error: page.goto: Download is starting\nCall log:\n  - navigating to \"http://127.0.0.1:3000/admin/visits/export\", waiting until \"domcontentloaded\"\n"
+      },
+      {
+        "route": "/admin/widgets",
+        "final_url": "http://127.0.0.1:3000/admin/widgets",
+        "status": 200,
+        "metrics": {
+          "ttfb": 60.30000001192093,
+          "dom_content_loaded": 275.40000000596046,
+          "load_event": 279.7000000178814,
+          "fcp": 240,
+          "lcp": 240,
+          "cls": 0,
+          "request_count": 28,
+          "transfer_bytes": 1547937,
+          "long_tasks": 51
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/admin/writing-styles",
+        "final_url": "http://127.0.0.1:3000/admin/writing-styles",
+        "status": 200,
+        "metrics": {
+          "ttfb": 61.5,
+          "dom_content_loaded": 285,
+          "load_event": 287.39999997615814,
+          "fcp": 172,
+          "lcp": 172,
+          "cls": 0,
+          "request_count": 28,
+          "transfer_bytes": 1538839,
+          "long_tasks": 52
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/settings",
+        "final_url": "http://127.0.0.1:3000/settings/profile",
+        "status": 200,
+        "metrics": {
+          "ttfb": 78.59999999403954,
+          "dom_content_loaded": 290.40000000596046,
+          "load_event": 290.59999999403954,
+          "fcp": 176,
+          "lcp": 176,
+          "cls": 0,
+          "request_count": 27,
+          "transfer_bytes": 1511688,
+          "long_tasks": 53
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/settings/appearance",
+        "final_url": "http://127.0.0.1:3000/settings/appearance",
+        "status": 200,
+        "metrics": {
+          "ttfb": 53,
+          "dom_content_loaded": 201.2999999821186,
+          "load_event": 203.7999999821186,
+          "fcp": 176,
+          "lcp": 176,
+          "cls": 0,
+          "request_count": 23,
+          "transfer_bytes": 1499422,
+          "long_tasks": 54
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/settings/profile",
+        "final_url": "http://127.0.0.1:3000/settings/profile",
+        "status": 200,
+        "metrics": {
+          "ttfb": 56,
+          "dom_content_loaded": 286.69999998807907,
+          "load_event": 291,
+          "fcp": 264,
+          "lcp": 264,
+          "cls": 0,
+          "request_count": 27,
+          "transfer_bytes": 1511688,
+          "long_tasks": 110
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/settings/security",
+        "final_url": "http://127.0.0.1:3000/user/confirm-password",
+        "status": 200,
+        "metrics": {
+          "ttfb": 50.900000005960464,
+          "dom_content_loaded": 281.30000001192093,
+          "load_event": 281.40000000596046,
+          "fcp": 168,
+          "lcp": 168,
+          "cls": 0,
+          "request_count": 30,
+          "transfer_bytes": 1521051,
+          "long_tasks": 56
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/user/confirm-password",
+        "final_url": "http://127.0.0.1:3000/user/confirm-password",
+        "status": 200,
+        "metrics": {
+          "ttfb": 30.799999982118607,
+          "dom_content_loaded": 199,
+          "load_event": 199.09999999403954,
+          "fcp": 168,
+          "lcp": 168,
+          "cls": 0,
+          "request_count": 30,
+          "transfer_bytes": 1521051,
+          "long_tasks": 0
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/user/confirmed-password-status",
+        "final_url": "http://127.0.0.1:3000/user/confirmed-password-status",
+        "status": 200,
+        "metrics": {
+          "ttfb": 23.099999994039536,
+          "dom_content_loaded": 33.69999998807907,
+          "load_event": 33.79999998211861,
+          "fcp": 40,
+          "lcp": 40,
+          "cls": 0,
+          "request_count": 0,
+          "transfer_bytes": 0,
+          "long_tasks": 0
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/user/passkeys/options",
+        "final_url": "http://127.0.0.1:3000/user/confirm-password",
+        "status": 200,
+        "metrics": {
+          "ttfb": 62.29999998211861,
+          "dom_content_loaded": 254.7999999821186,
+          "load_event": 254.90000000596046,
+          "fcp": 148,
+          "lcp": 148,
+          "cls": 0,
+          "request_count": 30,
+          "transfer_bytes": 1521051,
+          "long_tasks": 0
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/user/two-factor-qr-code",
+        "final_url": "http://127.0.0.1:3000/user/confirm-password",
+        "status": 200,
+        "metrics": {
+          "ttfb": 49.5,
+          "dom_content_loaded": 280.90000000596046,
+          "load_event": 280.90000000596046,
+          "fcp": 168,
+          "lcp": 168,
+          "cls": 0,
+          "request_count": 30,
+          "transfer_bytes": 1521051,
+          "long_tasks": 60
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/user/two-factor-recovery-codes",
+        "final_url": "http://127.0.0.1:3000/user/confirm-password",
+        "status": 200,
+        "metrics": {
+          "ttfb": 52,
+          "dom_content_loaded": 262.5,
+          "load_event": 262.60000002384186,
+          "fcp": 180,
+          "lcp": 180,
+          "cls": 0,
+          "request_count": 30,
+          "transfer_bytes": 1521051,
+          "long_tasks": 61
+        },
+        "error_text": ""
+      },
+      {
+        "route": "/user/two-factor-secret-key",
+        "final_url": "http://127.0.0.1:3000/user/confirm-password",
+        "status": 200,
+        "metrics": {
+          "ttfb": 49.099999994039536,
+          "dom_content_loaded": 237.59999999403954,
+          "load_event": 237.59999999403954,
+          "fcp": 212,
+          "lcp": 212,
+          "cls": 0,
+          "request_count": 30,
+          "transfer_bytes": 1521051,
+          "long_tasks": 62
+        },
+        "error_text": ""
+      }
+    ]
+  },
+  "summaries": {
+    "public": {
+      "total": 40,
+      "ok_count": 40,
+      "lcp_collected_count": 40,
+      "lcp_coverage_pct": 100,
+      "ttfb_p50": 45.599999994039536,
+      "ttfb_p95": 60.900000005960464,
+      "lcp_p50": 284,
+      "lcp_p95": 1336
+    },
+    "guest_auth": {
+      "total": 7,
+      "ok_count": 7,
+      "lcp_collected_count": 7,
+      "lcp_coverage_pct": 100,
+      "ttfb_p50": 31.600000023841858,
+      "ttfb_p95": 38.89999997615814,
+      "lcp_p50": 156,
+      "lcp_p95": 188
+    },
+    "admin": {
+      "total": 62,
+      "ok_count": 57,
+      "lcp_collected_count": 57,
+      "lcp_coverage_pct": 91.94,
+      "ttfb_p50": 57.599999994039536,
+      "ttfb_p95": 81.90000000596046,
+      "lcp_p50": 180,
+      "lcp_p95": 272
+    }
+  },
+  "console_errors": [
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "Executing inline script violates the following Content Security Policy directive 'script-src 'self' http://127.0.0.1:3000 'nonce-NOdnxLUIx6LByqlyDrLeHcUpxmkkzZ7JwlOOcPJO' https://challenges.cloudflare.com'. Either the 'unsafe-inline' keyword, a hash ('sha256-As78k5snBg3iKgv9B6/1pi+o/x+a++V+gvsi8MPYrS8='), or a nonce ('nonce-...') is required to enable inline execution. The action has been blocked.",
+    "Executing inline script violates the following Content Security Policy directive 'script-src 'self' http://127.0.0.1:3000 'nonce-NOdnxLUIx6LByqlyDrLeHcUpxmkkzZ7JwlOOcPJO' https://challenges.cloudflare.com'. Either the 'unsafe-inline' keyword, a hash ('sha256-7hF8BnlU6AJSjZiBULCneial/dK+DeAtn4kEPkNSySU='), or a nonce ('nonce-...') is required to enable inline execution. The action has been blocked.",
+    "Executing inline script violates the following Content Security Policy directive 'script-src 'self' http://127.0.0.1:3000 'nonce-NOdnxLUIx6LByqlyDrLeHcUpxmkkzZ7JwlOOcPJO' https://challenges.cloudflare.com'. Either the 'unsafe-inline' keyword, a hash ('sha256-7hF8BnlU6AJSjZiBULCneial/dK+DeAtn4kEPkNSySU='), or a nonce ('nonce-...') is required to enable inline execution. The action has been blocked.",
+    "Executing inline script violates the following Content Security Policy directive 'script-src 'self' http://127.0.0.1:3000 'nonce-NOdnxLUIx6LByqlyDrLeHcUpxmkkzZ7JwlOOcPJO' https://challenges.cloudflare.com'. Either the 'unsafe-inline' keyword, a hash ('sha256-rNR2QyDJCZ7GYsH86Jnpk3hr/f+69vfg81O1CwxLK6M='), or a nonce ('nonce-...') is required to enable inline execution. The action has been blocked."
+  ],
+  "page_errors": []
+}

@@ -1,0 +1,59 @@
+{
+  "summary": "Verifikasi independen fix route admin users + validasi artefak perf iteration_20 selesai. Fix GET /admin/users/{id} terkonfirmasi: route show tidak terdaftar, endpoint kini 405 (bukan 500), dan flow /admin/users serta /admin/users/1/edit tetap berjalan.",
+  "backend_issues": {
+    "critical": [
+      {
+        "endpoint": "/app/test_reports/performance/iteration_20_perf_backend.json & iteration_20_browser_mobile.json",
+        "issue": "Artefak perf iteration_20 masih memuat status lama GET /admin/users/1 = 500 (pre-fix), bertentangan dengan verifikasi live saat ini (405).",
+        "priority": "HIGH"
+      }
+    ],
+    "minor": [
+      {
+        "endpoint": "Public read load 50 concurrent",
+        "issue": "Latensi p95 masih tinggi di halaman SSR berat (contoh: '/' 2813.95ms, '/berita' 1990.99ms, '/admin/settings' 2458.97ms), meski error rate read 0%."
+      }
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [
+      {
+        "flow": "Mobile browser perf admin set",
+        "issue": "5 route non-OK di artefak mobile admin (1x 404 stale contact record, 1x 500 stale /admin/users/1, 3x download route tercatat null karena event download).",
+        "affected_selectors": []
+      }
+    ],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/tests/Feature/Admin/UserCrudTest.php",
+    "/app/tests/Feature/AdminRoutesTest.php",
+    "/app/test_reports/pytest/iteration_20_pest.xml",
+    "/app/test_reports/performance/iteration_20_perf_backend.json",
+    "/app/test_reports/performance/iteration_20_browser_desktop.json",
+    "/app/test_reports/performance/iteration_20_browser_mobile.json"
+  ],
+  "action_items": [
+    "Regenerate/annotate artefak perf iteration_20 agar konsisten dengan state pasca-fix (khusus /admin/users/1 harus 405, bukan 500).",
+    "Pisahkan route download (export) dari metrik page.goto LCP agar tidak dihitung sebagai failure/null perf.",
+    "Lanjutkan optimasi SSR untuk rute publik/admin dengan p95 tinggi pada load 50 concurrent."
+  ],
+  "critical_code_review_comments": [
+    "Perubahan routes/admin.php -> Route::resource('users')->except('show') sudah tepat dan mencegah dispatch ke method show() yang tidak ada.",
+    "Artefak performa sebaiknya memuat timestamp + commit hash/state fix agar tidak terjadi false positive dari run lama.",
+    "Skenario browser perf perlu klasifikasi eksplisit untuk endpoint download agar status null tidak mencemari success rate halaman render."
+  ],
+  "updated_files": [
+    "/app/test_reports/iteration_20.json"
+  ],
+  "success_rate": {
+    "backend": "95%",
+    "frontend": "92%"
+  },
+  "seed_data_creation": "Tidak membuat seed baru. Verifikasi residu DB perftest menunjukkan 0 untuk contact_messages, testimonials, ratings, categories, tags, homepage_links.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Target tests pass: 19 passed / 102 assertions. route:list admin.users hanya 6 route (tanpa show). Verifikasi live setelah login admin: /admin/users=200, /admin/users/1=405, /admin/users/1/edit=200 redirect ke /admin/users. False positives iteration19 terkoreksi di artefak: /berita/selamat-datang=200 dan /en/berita/welcome=200; /en/pencarian dan /en/peta-situs tidak ada di public set; categories/tags/galleries seeded count = 0 (N/A).",
+  "rca of the issue": "RCA bug awal: route resource users sebelumnya mendaftarkan route show yang memanggil UserController::show() tidak tersedia, menyebabkan 500. Mitigasi benar: except('show'). RCA mismatch saat ini: artefak perf iteration_20 dihasilkan sebelum/di state berbeda dari fix final, sehingga masih memuat 500 pada /admin/users/1 meski verifikasi live sudah 405."
+}

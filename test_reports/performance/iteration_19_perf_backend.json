@@ -1,7 +1,7 @@
 {
   "meta": {
-    "started_at": "2026-07-27T14:33:13.557639+00:00",
-    "finished_at": "2026-07-27T14:34:18.711959+00:00",
+    "started_at": "2026-07-27T14:44:58.257338+00:00",
+    "finished_at": "2026-07-27T14:46:06.436423+00:00",
     "base_url": "http://127.0.0.1:3000",
     "ssr_health": 200,
     "credentials_used": "admin@papenajam.test",
@@ -150,42 +150,42 @@
       {
         "route": "/",
         "status": 200,
-        "time_ms": 79.13,
+        "time_ms": 78.03,
         "bytes": 198162,
         "error": null
       },
       {
         "route": "/berita",
         "status": 200,
-        "time_ms": 41.44,
+        "time_ms": 42.19,
         "bytes": 75375,
         "error": null
       },
       {
         "route": "/pencarian?q=layanan",
         "status": 200,
-        "time_ms": 39.3,
+        "time_ms": 39.65,
         "bytes": 75168,
         "error": null
       },
       {
         "route": "/peta-situs",
         "status": 200,
-        "time_ms": 54.75,
+        "time_ms": 56.85,
         "bytes": 120707,
         "error": null
       },
       {
         "route": "/feed",
         "status": 200,
-        "time_ms": 16.44,
+        "time_ms": 28.9,
         "bytes": 804,
         "error": null
       },
       {
         "route": "/sitemap.xml",
         "status": 200,
-        "time_ms": 1.03,
+        "time_ms": 1.06,
         "bytes": 5834,
         "error": null
       },
@@ -199,161 +199,161 @@
       {
         "route": "/galeri",
         "status": 200,
-        "time_ms": 36.24,
+        "time_ms": 36.75,
         "bytes": 73311,
         "error": null
       },
       {
         "route": "/survei-kepuasan-masyarakat",
         "status": 200,
-        "time_ms": 40.83,
+        "time_ms": 41.72,
         "bytes": 83148,
         "error": null
       },
       {
         "route": "/laporan-kinerja",
         "status": 200,
-        "time_ms": 40.1,
+        "time_ms": 101.36,
         "bytes": 82570,
         "error": null
       },
       {
         "route": "/standar-operasional-prosedur",
         "status": 200,
-        "time_ms": 42.51,
+        "time_ms": 45.51,
         "bytes": 82848,
         "error": null
       },
       {
         "route": "/lhkpn",
         "status": 200,
-        "time_ms": 40.1,
+        "time_ms": 40.3,
         "bytes": 82496,
         "error": null
       },
       {
         "route": "/zona-integritas",
         "status": 200,
-        "time_ms": 44.03,
+        "time_ms": 38.53,
         "bytes": 82479,
         "error": null
       },
       {
         "route": "/validasi-akta-cerai",
         "status": 200,
-        "time_ms": 38.36,
+        "time_ms": 40.83,
         "bytes": 82689,
         "error": null
       },
       {
         "route": "/ptsp",
         "status": 200,
-        "time_ms": 38.32,
+        "time_ms": 38.72,
         "bytes": 82860,
         "error": null
       },
       {
         "route": "/sidang-keliling",
         "status": 200,
-        "time_ms": 39.94,
+        "time_ms": 40.86,
         "bytes": 82765,
         "error": null
       },
       {
         "route": "/prodeo",
         "status": 200,
-        "time_ms": 38.21,
+        "time_ms": 39.7,
         "bytes": 82854,
         "error": null
       },
       {
         "route": "/posbakum",
         "status": 200,
-        "time_ms": 37.97,
+        "time_ms": 38.63,
         "bytes": 82863,
         "error": null
       },
       {
         "route": "/biaya-perkara",
         "status": 200,
-        "time_ms": 31.87,
+        "time_ms": 32.48,
         "bytes": 82728,
         "error": null
       },
       {
         "route": "/prosedur-berperkara",
         "status": 200,
-        "time_ms": 31.63,
+        "time_ms": 32.35,
         "bytes": 82683,
         "error": null
       },
       {
         "route": "/selamat-datang",
         "status": 404,
-        "time_ms": 17.4,
+        "time_ms": 17.61,
         "bytes": 13433,
         "error": null
       },
       {
         "route": "/artikel",
         "status": 200,
-        "time_ms": 32.48,
+        "time_ms": 31.52,
         "bytes": 73451,
         "error": null
       },
       {
         "route": "/pengumuman",
         "status": 200,
-        "time_ms": 55.69,
+        "time_ms": 30.49,
         "bytes": 73529,
         "error": null
       },
       {
         "route": "/panggilan-sidang",
         "status": 200,
-        "time_ms": 29.85,
+        "time_ms": 30.42,
         "bytes": 73751,
         "error": null
       },
       {
         "route": "/agenda",
         "status": 200,
-        "time_ms": 56.4,
+        "time_ms": 30.34,
         "bytes": 73425,
         "error": null
       },
       {
         "route": "/en",
         "status": 200,
-        "time_ms": 44.96,
+        "time_ms": 44.23,
         "bytes": 197853,
         "error": null
       },
       {
         "route": "/en/berita",
         "status": 200,
-        "time_ms": 32.76,
+        "time_ms": 33.12,
         "bytes": 75048,
         "error": null
       },
       {
         "route": "/en/peta-situs",
         "status": 404,
-        "time_ms": 17.68,
+        "time_ms": 17.76,
         "bytes": 13433,
         "error": null
       },
       {
         "route": "/en/pencarian?q=service",
         "status": 404,
-        "time_ms": 16.7,
+        "time_ms": 17.38,
         "bytes": 13433,
         "error": null
       },
       {
         "route": "/en/survei-kepuasan-masyarakat",
         "status": 404,
-        "time_ms": 16.44,
+        "time_ms": 17.25,
         "bytes": 13433,
         "error": null
       }
@@ -362,217 +362,217 @@
       {
         "route": "/admin",
         "status": 200,
-        "time_ms": 56.98,
+        "time_ms": 58.43,
         "bytes": 94727,
         "error": null
       },
       {
         "route": "/admin/posts",
         "status": 200,
-        "time_ms": 56.74,
+        "time_ms": 61.76,
         "bytes": 93440,
         "error": null
       },
       {
         "route": "/admin/posts/create",
         "status": 200,
-        "time_ms": 64.13,
+        "time_ms": 64.08,
         "bytes": 116015,
         "error": null
       },
       {
         "route": "/admin/posts/trash",
         "status": 200,
-        "time_ms": 52.53,
+        "time_ms": 51.51,
         "bytes": 86114,
         "error": null
       },
       {
         "route": "/admin/pages",
         "status": 200,
-        "time_ms": 58.22,
+        "time_ms": 59.72,
         "bytes": 148191,
         "error": null
       },
       {
         "route": "/admin/pages/create",
         "status": 200,
-        "time_ms": 44.77,
+        "time_ms": 47.74,
         "bytes": 107642,
         "error": null
       },
       {
         "route": "/admin/pages/trash",
         "status": 200,
-        "time_ms": 33.91,
+        "time_ms": 40.42,
         "bytes": 86128,
         "error": null
       },
       {
         "route": "/admin/categories",
         "status": 200,
-        "time_ms": 33.24,
+        "time_ms": 35.53,
         "bytes": 85579,
         "error": null
       },
       {
         "route": "/admin/tags",
         "status": 200,
-        "time_ms": 32.44,
+        "time_ms": 50.54,
         "bytes": 85369,
         "error": null
       },
       {
         "route": "/admin/content-types",
         "status": 200,
-        "time_ms": 55.81,
+        "time_ms": 55.46,
         "bytes": 97877,
         "error": null
       },
       {
         "route": "/admin/galleries",
         "status": 200,
-        "time_ms": 51.55,
+        "time_ms": 51.37,
         "bytes": 85434,
         "error": null
       },
       {
         "route": "/admin/menus",
         "status": 200,
-        "time_ms": 72.12,
+        "time_ms": 73.62,
         "bytes": 230431,
         "error": null
       },
       {
         "route": "/admin/widgets",
         "status": 200,
-        "time_ms": 55.0,
+        "time_ms": 58.29,
         "bytes": 102079,
         "error": null
       },
       {
         "route": "/admin/homepage-links",
         "status": 200,
-        "time_ms": 62.79,
+        "time_ms": 78.92,
         "bytes": 136420,
         "error": null
       },
       {
         "route": "/admin/media",
         "status": 200,
-        "time_ms": 57.56,
+        "time_ms": 46.87,
         "bytes": 89789,
         "error": null
       },
       {
         "route": "/admin/testimonials",
         "status": 200,
-        "time_ms": 55.98,
+        "time_ms": 32.43,
         "bytes": 82958,
         "error": null
       },
       {
         "route": "/admin/ratings",
         "status": 200,
-        "time_ms": 42.75,
+        "time_ms": 33.4,
         "bytes": 84944,
         "error": null
       },
       {
         "route": "/admin/contact-messages",
         "status": 200,
-        "time_ms": 32.83,
+        "time_ms": 33.38,
         "bytes": 85797,
         "error": null
       },
       {
         "route": "/admin/faq-chats",
         "status": 200,
-        "time_ms": 33.01,
+        "time_ms": 33.07,
         "bytes": 87337,
         "error": null
       },
       {
         "route": "/admin/activity-log",
         "status": 200,
-        "time_ms": 50.59,
-        "bytes": 96965,
+        "time_ms": 41.33,
+        "bytes": 123718,
         "error": null
       },
       {
         "route": "/admin/backups",
         "status": 200,
-        "time_ms": 35.49,
+        "time_ms": 33.4,
         "bytes": 85470,
         "error": null
       },
       {
         "route": "/admin/settings",
         "status": 200,
-        "time_ms": 40.78,
+        "time_ms": 42.04,
         "bytes": 188372,
         "error": null
       },
       {
         "route": "/admin/settings/ai",
         "status": 200,
-        "time_ms": 35.4,
+        "time_ms": 55.66,
         "bytes": 107772,
         "error": null
       },
       {
         "route": "/admin/settings/languages",
         "status": 200,
-        "time_ms": 33.66,
+        "time_ms": 35.02,
         "bytes": 91207,
         "error": null
       },
       {
         "route": "/admin/users",
         "status": 200,
-        "time_ms": 33.68,
+        "time_ms": 70.18,
         "bytes": 87263,
         "error": null
       },
       {
         "route": "/admin/templates",
         "status": 200,
-        "time_ms": 33.5,
+        "time_ms": 32.31,
         "bytes": 85193,
         "error": null
       },
       {
         "route": "/admin/writing-styles",
         "status": 200,
-        "time_ms": 58.23,
+        "time_ms": 33.34,
         "bytes": 88752,
         "error": null
       },
       {
         "route": "/admin/rating-criteria",
         "status": 200,
-        "time_ms": 36.85,
+        "time_ms": 33.3,
         "bytes": 93840,
         "error": null
       },
       {
         "route": "/settings/profile",
         "status": 200,
-        "time_ms": 72.97,
+        "time_ms": 32.84,
         "bytes": 90527,
         "error": null
       },
       {
         "route": "/settings/security",
         "status": 200,
-        "time_ms": 51.09,
+        "time_ms": 47.0,
         "bytes": 26877,
         "error": null
       },
       {
         "route": "/settings/appearance",
         "status": 200,
-        "time_ms": 53.88,
+        "time_ms": 49.76,
         "bytes": 87607,
         "error": null
       }
@@ -589,243 +589,243 @@
     "read_only_50_concurrent_public": {
       "/": {
         "total_requests": 200,
-        "duration_sec": 10.168,
-        "throughput_req_per_sec": 19.669,
+        "duration_sec": 10.375,
+        "throughput_req_per_sec": 19.277,
         "error_rate_pct": 0.0,
         "status_distribution": {
           "200": 200
         },
         "latency_ms": {
-          "p50": 2512.73,
-          "p95": 2643.03,
-          "p99": 2665.38,
-          "avg": 2235.86
+          "p50": 2539.83,
+          "p95": 2677.74,
+          "p99": 2683.47,
+          "avg": 2273.52
         }
       },
       "/berita": {
         "total_requests": 200,
-        "duration_sec": 7.159,
-        "throughput_req_per_sec": 27.937,
+        "duration_sec": 7.43,
+        "throughput_req_per_sec": 26.92,
         "error_rate_pct": 0.0,
         "status_distribution": {
           "200": 200
         },
         "latency_ms": {
-          "p50": 1744.87,
-          "p95": 1823.85,
-          "p99": 1835.01,
-          "avg": 1559.62
+          "p50": 1814.53,
+          "p95": 1927.76,
+          "p99": 1944.19,
+          "avg": 1628.06
         }
       },
       "/peta-situs": {
         "total_requests": 200,
-        "duration_sec": 8.879,
-        "throughput_req_per_sec": 22.524,
+        "duration_sec": 9.497,
+        "throughput_req_per_sec": 21.06,
         "error_rate_pct": 0.0,
         "status_distribution": {
           "200": 200
         },
         "latency_ms": {
-          "p50": 2197.99,
-          "p95": 2283.5,
-          "p99": 2300.33,
-          "avg": 1959.15
+          "p50": 2342.09,
+          "p95": 2437.58,
+          "p99": 2461.06,
+          "avg": 2077.13
         }
       },
       "/feed": {
         "total_requests": 200,
-        "duration_sec": 2.847,
-        "throughput_req_per_sec": 70.261,
+        "duration_sec": 3.056,
+        "throughput_req_per_sec": 65.45,
         "error_rate_pct": 0.0,
         "status_distribution": {
           "200": 200
         },
         "latency_ms": {
-          "p50": 699.41,
-          "p95": 715.72,
-          "p99": 719.57,
-          "avg": 621.08
+          "p50": 754.57,
+          "p95": 762.9,
+          "p99": 764.73,
+          "avg": 667.96
         }
       },
       "/sitemap.xml": {
         "total_requests": 200,
-        "duration_sec": 0.179,
-        "throughput_req_per_sec": 1120.026,
+        "duration_sec": 0.207,
+        "throughput_req_per_sec": 964.099,
         "error_rate_pct": 0.0,
         "status_distribution": {
           "200": 200
         },
         "latency_ms": {
-          "p50": 16.79,
-          "p95": 49.56,
-          "p99": 58.15,
-          "avg": 19.36
+          "p50": 17.26,
+          "p95": 42.42,
+          "p99": 49.04,
+          "avg": 19.72
         }
       },
       "/robots.txt": {
         "total_requests": 200,
-        "duration_sec": 0.261,
-        "throughput_req_per_sec": 766.968,
+        "duration_sec": 0.22,
+        "throughput_req_per_sec": 909.097,
         "error_rate_pct": 0.0,
         "status_distribution": {
           "200": 200
         },
         "latency_ms": {
-          "p50": 21.8,
-          "p95": 51.54,
-          "p99": 57.55,
-          "avg": 25.45
+          "p50": 19.81,
+          "p95": 54.06,
+          "p99": 60.86,
+          "avg": 24.51
         }
       },
       "/pencarian?q=layanan": {
         "total_requests": 200,
-        "duration_sec": 6.872,
-        "throughput_req_per_sec": 29.104,
+        "duration_sec": 6.979,
+        "throughput_req_per_sec": 28.657,
         "error_rate_pct": 0.0,
         "status_distribution": {
           "200": 200
         },
         "latency_ms": {
-          "p50": 1692.31,
-          "p95": 1743.35,
-          "p99": 1765.36,
-          "avg": 1509.04
+          "p50": 1682.57,
+          "p95": 1768.68,
+          "p99": 1796.11,
+          "avg": 1522.45
         }
       }
     },
     "read_only_50_concurrent_admin": {
       "/admin": {
         "total_requests": 120,
-        "duration_sec": 5.051,
-        "throughput_req_per_sec": 23.756,
+        "duration_sec": 5.149,
+        "throughput_req_per_sec": 23.303,
         "error_rate_pct": 0.0,
         "status_distribution": {
           "200": 120
         },
         "latency_ms": {
-          "p50": 2071.43,
-          "p95": 2159.93,
-          "p99": 2185.87,
-          "avg": 1688.9
+          "p50": 2089.27,
+          "p95": 2156.25,
+          "p99": 2177.15,
+          "avg": 1707.92
         }
       },
       "/admin/posts": {
         "total_requests": 120,
-        "duration_sec": 5.001,
-        "throughput_req_per_sec": 23.997,
+        "duration_sec": 5.299,
+        "throughput_req_per_sec": 22.645,
         "error_rate_pct": 0.0,
         "status_distribution": {
           "200": 120
         },
         "latency_ms": {
-          "p50": 2013.33,
-          "p95": 2145.38,
-          "p99": 2166.25,
-          "avg": 1666.09
+          "p50": 2098.66,
+          "p95": 2274.65,
+          "p99": 2312.63,
+          "avg": 1748.63
         }
       },
       "/admin/pages": {
         "total_requests": 120,
-        "duration_sec": 5.213,
-        "throughput_req_per_sec": 23.019,
+        "duration_sec": 5.368,
+        "throughput_req_per_sec": 22.353,
         "error_rate_pct": 0.0,
         "status_distribution": {
           "200": 120
         },
         "latency_ms": {
-          "p50": 2061.03,
-          "p95": 2192.29,
-          "p99": 2232.21,
-          "avg": 1729.83
+          "p50": 2165.83,
+          "p95": 2287.73,
+          "p99": 2340.6,
+          "avg": 1776.62
         }
       },
       "/admin/categories": {
         "total_requests": 120,
-        "duration_sec": 4.389,
-        "throughput_req_per_sec": 27.341,
+        "duration_sec": 4.622,
+        "throughput_req_per_sec": 25.965,
         "error_rate_pct": 0.0,
         "status_distribution": {
           "200": 120
         },
         "latency_ms": {
-          "p50": 1774.24,
-          "p95": 1875.69,
-          "p99": 1887.26,
-          "avg": 1462.26
+          "p50": 1878.99,
+          "p95": 1968.73,
+          "p99": 1979.51,
+          "avg": 1539.62
         }
       },
       "/admin/tags": {
         "total_requests": 120,
-        "duration_sec": 4.503,
-        "throughput_req_per_sec": 26.647,
+        "duration_sec": 4.684,
+        "throughput_req_per_sec": 25.617,
         "error_rate_pct": 0.0,
         "status_distribution": {
           "200": 120
         },
         "latency_ms": {
-          "p50": 1795.6,
-          "p95": 1890.21,
-          "p99": 1892.62,
-          "avg": 1483.12
+          "p50": 1889.69,
+          "p95": 1973.66,
+          "p99": 1997.54,
+          "avg": 1552.74
         }
       }
     },
     "write_controlled_public_forms": {
-      "test_id": "perftest-rwf97ri5",
-      "email": "perftest-rwf97ri5@example.com",
+      "test_id": "perftest-8puh27r9",
+      "email": "perftest-8puh27r9@example.com",
       "csrf_found": false,
       "xsrf_found": true,
       "results": [
         {
           "total_requests": 18,
-          "duration_sec": 0.562,
-          "throughput_req_per_sec": 32.0,
+          "duration_sec": 0.554,
+          "throughput_req_per_sec": 32.473,
           "error_rate_pct": 72.22,
           "status_distribution": {
             "429": 13,
             "200": 5
           },
           "latency_ms": {
-            "p50": 135.5,
-            "p95": 362.49,
-            "p99": 402.25,
-            "avg": 175.76
+            "p50": 144.94,
+            "p95": 338.41,
+            "p99": 381.41,
+            "avg": 172.0
           },
           "name": "contact",
           "route": "/kontak"
         },
         {
           "total_requests": 12,
-          "duration_sec": 0.189,
-          "throughput_req_per_sec": 63.59,
+          "duration_sec": 0.203,
+          "throughput_req_per_sec": 59.225,
           "error_rate_pct": 100.0,
           "status_distribution": {
             "422": 3,
             "429": 9
           },
           "latency_ms": {
-            "p50": 54.09,
-            "p95": 63.96,
-            "p99": 75.97,
-            "avg": 55.08
+            "p50": 58.95,
+            "p95": 69.39,
+            "p99": 83.49,
+            "avg": 59.85
           },
           "name": "testimonial",
           "route": "/testimoni"
         },
         {
           "total_requests": 12,
-          "duration_sec": 0.188,
-          "throughput_req_per_sec": 63.792,
+          "duration_sec": 0.209,
+          "throughput_req_per_sec": 57.473,
           "error_rate_pct": 100.0,
           "status_distribution": {
             "422": 3,
             "429": 9
           },
           "latency_ms": {
-            "p50": 55.14,
-            "p95": 64.34,
-            "p99": 77.36,
-            "avg": 55.53
+            "p50": 59.35,
+            "p95": 72.31,
+            "p99": 89.4,
+            "avg": 61.69
           },
           "name": "rating",
           "route": "/rating"
@@ -833,7 +833,7 @@
       ]
     },
     "write_controlled_admin_endpoints": {
-      "token": "perftest-admin-3jrexwkm",
+      "token": "perftest-admin-9ca0l5bz",
       "csrf_found": false,
       "xsrf_found": true,
       "results": [
@@ -841,28 +841,28 @@
           "name": "admin.categories.store",
           "route": "/admin/categories",
           "status": 200,
-          "time_ms": 81.5,
+          "time_ms": 83.98,
           "final_url": "http://127.0.0.1:3000/admin/categories"
         },
         {
           "name": "admin.tags.store",
           "route": "/admin/tags",
           "status": 200,
-          "time_ms": 79.77,
+          "time_ms": 82.51,
           "final_url": "http://127.0.0.1:3000/admin/categories"
         },
         {
           "name": "admin.homepage-links.store",
           "route": "/admin/homepage-links",
           "status": 422,
-          "time_ms": 22.37,
+          "time_ms": 23.88,
           "final_url": "http://127.0.0.1:3000/admin/homepage-links"
         },
         {
           "name": "admin.pages.preview",
           "route": "/admin/pages/preview",
           "status": 422,
-          "time_ms": 22.18,
+          "time_ms": 22.46,
           "final_url": "http://127.0.0.1:3000/admin/pages/preview"
         }
       ]
@@ -871,317 +871,332 @@
   "resource_monitoring": {
     "samples": [
       {
-        "ts": "2026-07-27T14:33:16.690431+00:00",
-        "loadavg": "2.58 2.38 2.17 2/2733 15512",
-        "memory_used_pct": 58.04
+        "ts": "2026-07-27T14:45:01.411539+00:00",
+        "loadavg": "0.72 1.18 1.62 5/2763 17868",
+        "memory_used_pct": 58.94
       },
       {
-        "ts": "2026-07-27T14:33:17.691619+00:00",
-        "loadavg": "2.69 2.40 2.18 2/2782 15561",
-        "memory_used_pct": 58.07
+        "ts": "2026-07-27T14:45:02.412836+00:00",
+        "loadavg": "0.82 1.20 1.62 5/2813 17917",
+        "memory_used_pct": 59.0
       },
       {
-        "ts": "2026-07-27T14:33:18.691838+00:00",
-        "loadavg": "2.69 2.40 2.18 3/2785 15561",
-        "memory_used_pct": 58.21
-      },
-      {
-        "ts": "2026-07-27T14:33:19.692063+00:00",
-        "loadavg": "2.69 2.40 2.18 2/2782 15561",
-        "memory_used_pct": 58.17
-      },
-      {
-        "ts": "2026-07-27T14:33:20.692289+00:00",
-        "loadavg": "2.69 2.40 2.18 4/2782 15561",
-        "memory_used_pct": 58.13
-      },
-      {
-        "ts": "2026-07-27T14:33:21.692508+00:00",
-        "loadavg": "2.69 2.40 2.18 2/2782 15561",
-        "memory_used_pct": 58.11
-      },
-      {
-        "ts": "2026-07-27T14:33:22.692742+00:00",
-        "loadavg": "2.56 2.38 2.17 3/2782 15561",
-        "memory_used_pct": 58.13
-      },
-      {
-        "ts": "2026-07-27T14:33:23.692972+00:00",
-        "loadavg": "2.56 2.38 2.17 2/2782 15561",
-        "memory_used_pct": 58.09
-      },
-      {
-        "ts": "2026-07-27T14:33:24.693203+00:00",
-        "loadavg": "2.56 2.38 2.17 2/2788 15561",
-        "memory_used_pct": 58.12
-      },
-      {
-        "ts": "2026-07-27T14:33:25.693420+00:00",
-        "loadavg": "2.56 2.38 2.17 2/2788 15561",
-        "memory_used_pct": 58.11
-      },
-      {
-        "ts": "2026-07-27T14:33:26.693615+00:00",
-        "loadavg": "2.56 2.38 2.17 2/2788 15561",
-        "memory_used_pct": 57.9
-      },
-      {
-        "ts": "2026-07-27T14:33:27.693804+00:00",
-        "loadavg": "2.51 2.37 2.17 4/2788 15611",
-        "memory_used_pct": 57.83
-      },
-      {
-        "ts": "2026-07-27T14:33:28.694017+00:00",
-        "loadavg": "2.51 2.37 2.17 1/2783 15611",
-        "memory_used_pct": 57.83
-      },
-      {
-        "ts": "2026-07-27T14:33:29.694232+00:00",
-        "loadavg": "2.51 2.37 2.17 2/2783 15611",
-        "memory_used_pct": 57.84
-      },
-      {
-        "ts": "2026-07-27T14:33:30.694463+00:00",
-        "loadavg": "2.51 2.37 2.17 2/2783 15611",
-        "memory_used_pct": 57.84
-      },
-      {
-        "ts": "2026-07-27T14:33:31.694697+00:00",
-        "loadavg": "2.51 2.37 2.17 2/2783 15611",
-        "memory_used_pct": 57.87
-      },
-      {
-        "ts": "2026-07-27T14:33:32.694909+00:00",
-        "loadavg": "2.39 2.35 2.16 2/2788 15611",
-        "memory_used_pct": 57.88
-      },
-      {
-        "ts": "2026-07-27T14:33:33.695114+00:00",
-        "loadavg": "2.39 2.35 2.16 4/2787 15611",
-        "memory_used_pct": 57.88
-      },
-      {
-        "ts": "2026-07-27T14:33:34.695347+00:00",
-        "loadavg": "2.39 2.35 2.16 2/2787 15661",
-        "memory_used_pct": 57.9
-      },
-      {
-        "ts": "2026-07-27T14:33:35.695562+00:00",
-        "loadavg": "2.39 2.35 2.16 2/2787 15661",
-        "memory_used_pct": 57.9
-      },
-      {
-        "ts": "2026-07-27T14:33:36.695769+00:00",
-        "loadavg": "2.39 2.35 2.16 2/2787 15661",
-        "memory_used_pct": 57.95
-      },
-      {
-        "ts": "2026-07-27T14:33:37.695982+00:00",
-        "loadavg": "2.28 2.33 2.16 3/2787 15661",
-        "memory_used_pct": 57.95
-      },
-      {
-        "ts": "2026-07-27T14:33:38.696203+00:00",
-        "loadavg": "2.28 2.33 2.16 2/2784 15661",
-        "memory_used_pct": 57.9
-      },
-      {
-        "ts": "2026-07-27T14:33:39.696422+00:00",
-        "loadavg": "2.28 2.33 2.16 3/2784 15661",
-        "memory_used_pct": 57.94
-      },
-      {
-        "ts": "2026-07-27T14:33:40.696635+00:00",
-        "loadavg": "2.28 2.33 2.16 2/2784 15661",
-        "memory_used_pct": 57.91
-      },
-      {
-        "ts": "2026-07-27T14:33:41.696839+00:00",
-        "loadavg": "2.28 2.33 2.16 2/2784 15661",
-        "memory_used_pct": 57.83
-      },
-      {
-        "ts": "2026-07-27T14:33:42.697050+00:00",
-        "loadavg": "2.18 2.31 2.15 2/2784 15661",
-        "memory_used_pct": 57.85
-      },
-      {
-        "ts": "2026-07-27T14:33:43.697265+00:00",
-        "loadavg": "2.18 2.31 2.15 3/2784 15711",
-        "memory_used_pct": 57.84
-      },
-      {
-        "ts": "2026-07-27T14:33:44.697977+00:00",
-        "loadavg": "2.18 2.31 2.15 3/2784 15711",
-        "memory_used_pct": 57.84
-      },
-      {
-        "ts": "2026-07-27T14:33:45.698160+00:00",
-        "loadavg": "2.18 2.31 2.15 2/2784 15711",
-        "memory_used_pct": 57.84
-      },
-      {
-        "ts": "2026-07-27T14:33:46.698335+00:00",
-        "loadavg": "2.18 2.31 2.15 5/2784 15844",
-        "memory_used_pct": 57.79
-      },
-      {
-        "ts": "2026-07-27T14:33:47.698539+00:00",
-        "loadavg": "2.08 2.28 2.14 4/2784 15844",
-        "memory_used_pct": 57.79
-      },
-      {
-        "ts": "2026-07-27T14:33:48.699328+00:00",
-        "loadavg": "2.08 2.28 2.14 5/2792 15844",
-        "memory_used_pct": 57.82
-      },
-      {
-        "ts": "2026-07-27T14:33:49.699544+00:00",
-        "loadavg": "2.08 2.28 2.14 4/2852 15844",
-        "memory_used_pct": 58.17
-      },
-      {
-        "ts": "2026-07-27T14:33:50.699771+00:00",
-        "loadavg": "2.08 2.28 2.14 6/2860 15844",
-        "memory_used_pct": 58.74
-      },
-      {
-        "ts": "2026-07-27T14:33:51.699982+00:00",
-        "loadavg": "2.08 2.28 2.14 3/2862 15844",
+        "ts": "2026-07-27T14:45:03.413097+00:00",
+        "loadavg": "0.82 1.20 1.62 5/2811 17917",
         "memory_used_pct": 59.04
       },
       {
-        "ts": "2026-07-27T14:33:52.700201+00:00",
-        "loadavg": "2.08 2.28 2.14 4/2866 15844",
-        "memory_used_pct": 58.95
+        "ts": "2026-07-27T14:45:04.413317+00:00",
+        "loadavg": "0.82 1.20 1.62 3/2813 17917",
+        "memory_used_pct": 59.23
       },
       {
-        "ts": "2026-07-27T14:33:53.700889+00:00",
-        "loadavg": "2.08 2.28 2.14 4/2866 15894",
-        "memory_used_pct": 59.0
+        "ts": "2026-07-27T14:45:05.413533+00:00",
+        "loadavg": "0.82 1.20 1.62 3/2811 17917",
+        "memory_used_pct": 59.25
       },
       {
-        "ts": "2026-07-27T14:33:54.701931+00:00",
-        "loadavg": "2.08 2.28 2.14 2/2866 15894",
-        "memory_used_pct": 59.0
-      },
-      {
-        "ts": "2026-07-27T14:33:55.702155+00:00",
-        "loadavg": "2.08 2.28 2.14 2/2866 15894",
-        "memory_used_pct": 59.48
-      },
-      {
-        "ts": "2026-07-27T14:33:56.702386+00:00",
-        "loadavg": "2.08 2.28 2.14 2/2866 15894",
-        "memory_used_pct": 59.5
-      },
-      {
-        "ts": "2026-07-27T14:33:57.702601+00:00",
-        "loadavg": "1.99 2.26 2.14 2/2866 15894",
-        "memory_used_pct": 59.46
-      },
-      {
-        "ts": "2026-07-27T14:33:58.702823+00:00",
-        "loadavg": "1.99 2.26 2.14 2/2866 15944",
-        "memory_used_pct": 59.34
-      },
-      {
-        "ts": "2026-07-27T14:33:59.703049+00:00",
-        "loadavg": "1.99 2.26 2.14 2/2866 15944",
+        "ts": "2026-07-27T14:45:06.413765+00:00",
+        "loadavg": "0.82 1.20 1.62 6/2811 17917",
         "memory_used_pct": 59.32
       },
       {
-        "ts": "2026-07-27T14:34:00.703245+00:00",
-        "loadavg": "1.99 2.26 2.14 3/2866 15944",
-        "memory_used_pct": 59.31
+        "ts": "2026-07-27T14:45:07.414010+00:00",
+        "loadavg": "0.84 1.19 1.62 3/2811 17917",
+        "memory_used_pct": 59.38
       },
       {
-        "ts": "2026-07-27T14:34:01.703464+00:00",
-        "loadavg": "1.99 2.26 2.14 2/2866 15944",
-        "memory_used_pct": 59.28
+        "ts": "2026-07-27T14:45:08.414245+00:00",
+        "loadavg": "0.84 1.19 1.62 3/2811 17917",
+        "memory_used_pct": 59.27
       },
       {
-        "ts": "2026-07-27T14:34:02.703671+00:00",
-        "loadavg": "1.91 2.24 2.13 1/2867 15944",
-        "memory_used_pct": 59.28
+        "ts": "2026-07-27T14:45:09.414502+00:00",
+        "loadavg": "0.84 1.19 1.62 3/2811 17917",
+        "memory_used_pct": 59.27
       },
       {
-        "ts": "2026-07-27T14:34:03.703894+00:00",
-        "loadavg": "1.91 2.24 2.13 2/2867 15994",
-        "memory_used_pct": 59.29
+        "ts": "2026-07-27T14:45:10.414717+00:00",
+        "loadavg": "0.84 1.19 1.62 4/2811 17917",
+        "memory_used_pct": 59.33
       },
       {
-        "ts": "2026-07-27T14:34:04.704132+00:00",
-        "loadavg": "1.91 2.24 2.13 3/2790 15994",
-        "memory_used_pct": 58.3
+        "ts": "2026-07-27T14:45:11.414949+00:00",
+        "loadavg": "0.84 1.19 1.62 7/2811 17917",
+        "memory_used_pct": 58.55
       },
       {
-        "ts": "2026-07-27T14:34:05.704349+00:00",
-        "loadavg": "1.91 2.24 2.13 2/2790 15994",
+        "ts": "2026-07-27T14:45:12.415188+00:00",
+        "loadavg": "0.85 1.19 1.61 2/2811 17967",
+        "memory_used_pct": 58.45
+      },
+      {
+        "ts": "2026-07-27T14:45:13.415389+00:00",
+        "loadavg": "0.85 1.19 1.61 4/2811 17967",
+        "memory_used_pct": 58.4
+      },
+      {
+        "ts": "2026-07-27T14:45:14.415587+00:00",
+        "loadavg": "0.85 1.19 1.61 3/2811 17967",
+        "memory_used_pct": 58.38
+      },
+      {
+        "ts": "2026-07-27T14:45:15.415830+00:00",
+        "loadavg": "0.85 1.19 1.61 3/2811 17967",
+        "memory_used_pct": 58.36
+      },
+      {
+        "ts": "2026-07-27T14:45:16.416061+00:00",
+        "loadavg": "0.85 1.19 1.61 8/2811 17967",
+        "memory_used_pct": 58.43
+      },
+      {
+        "ts": "2026-07-27T14:45:17.416310+00:00",
+        "loadavg": "0.94 1.20 1.62 3/2811 17967",
+        "memory_used_pct": 58.41
+      },
+      {
+        "ts": "2026-07-27T14:45:18.416517+00:00",
+        "loadavg": "0.94 1.20 1.62 2/2811 17967",
+        "memory_used_pct": 58.41
+      },
+      {
+        "ts": "2026-07-27T14:45:19.416742+00:00",
+        "loadavg": "0.94 1.20 1.62 3/2811 18017",
+        "memory_used_pct": 58.42
+      },
+      {
+        "ts": "2026-07-27T14:45:20.416986+00:00",
+        "loadavg": "0.94 1.20 1.62 3/2811 18017",
+        "memory_used_pct": 58.43
+      },
+      {
+        "ts": "2026-07-27T14:45:21.417223+00:00",
+        "loadavg": "0.94 1.20 1.62 4/2811 18017",
+        "memory_used_pct": 58.44
+      },
+      {
+        "ts": "2026-07-27T14:45:22.417456+00:00",
+        "loadavg": "1.03 1.22 1.62 3/2811 18017",
+        "memory_used_pct": 58.48
+      },
+      {
+        "ts": "2026-07-27T14:45:23.417691+00:00",
+        "loadavg": "1.03 1.22 1.62 3/2811 18017",
+        "memory_used_pct": 58.49
+      },
+      {
+        "ts": "2026-07-27T14:45:24.417943+00:00",
+        "loadavg": "1.03 1.22 1.62 4/2811 18017",
+        "memory_used_pct": 58.52
+      },
+      {
+        "ts": "2026-07-27T14:45:25.418175+00:00",
+        "loadavg": "1.03 1.22 1.62 2/2811 18017",
+        "memory_used_pct": 58.57
+      },
+      {
+        "ts": "2026-07-27T14:45:26.418411+00:00",
+        "loadavg": "1.03 1.22 1.62 8/2811 18017",
+        "memory_used_pct": 58.65
+      },
+      {
+        "ts": "2026-07-27T14:45:27.418636+00:00",
+        "loadavg": "1.10 1.23 1.62 2/2811 18017",
+        "memory_used_pct": 58.64
+      },
+      {
+        "ts": "2026-07-27T14:45:28.418875+00:00",
+        "loadavg": "1.10 1.23 1.62 2/2789 18017",
+        "memory_used_pct": 56.33
+      },
+      {
+        "ts": "2026-07-27T14:45:29.419110+00:00",
+        "loadavg": "1.10 1.23 1.62 2/2789 18067",
+        "memory_used_pct": 56.35
+      },
+      {
+        "ts": "2026-07-27T14:45:30.419328+00:00",
+        "loadavg": "1.10 1.23 1.62 8/2789 18067",
+        "memory_used_pct": 56.34
+      },
+      {
+        "ts": "2026-07-27T14:45:31.419559+00:00",
+        "loadavg": "1.10 1.23 1.62 2/2789 18067",
+        "memory_used_pct": 56.33
+      },
+      {
+        "ts": "2026-07-27T14:45:32.419759+00:00",
+        "loadavg": "1.10 1.22 1.62 5/2789 18202",
+        "memory_used_pct": 56.3
+      },
+      {
+        "ts": "2026-07-27T14:45:33.419973+00:00",
+        "loadavg": "1.10 1.22 1.62 2/2789 18202",
+        "memory_used_pct": 56.3
+      },
+      {
+        "ts": "2026-07-27T14:45:34.420184+00:00",
+        "loadavg": "1.10 1.22 1.62 2/2789 18202",
+        "memory_used_pct": 56.3
+      },
+      {
+        "ts": "2026-07-27T14:45:35.420410+00:00",
+        "loadavg": "1.10 1.22 1.62 1/2789 18202",
+        "memory_used_pct": 56.29
+      },
+      {
+        "ts": "2026-07-27T14:45:36.420639+00:00",
+        "loadavg": "1.10 1.22 1.62 5/2789 18202",
+        "memory_used_pct": 56.29
+      },
+      {
+        "ts": "2026-07-27T14:45:37.420880+00:00",
+        "loadavg": "1.09 1.22 1.61 2/2789 18202",
+        "memory_used_pct": 56.29
+      },
+      {
+        "ts": "2026-07-27T14:45:38.421104+00:00",
+        "loadavg": "1.09 1.22 1.61 2/2788 18202",
+        "memory_used_pct": 56.29
+      },
+      {
+        "ts": "2026-07-27T14:45:39.421318+00:00",
+        "loadavg": "1.09 1.22 1.61 3/2788 18252",
+        "memory_used_pct": 56.29
+      },
+      {
+        "ts": "2026-07-27T14:45:40.421532+00:00",
+        "loadavg": "1.09 1.22 1.61 1/2788 18252",
+        "memory_used_pct": 56.29
+      },
+      {
+        "ts": "2026-07-27T14:45:41.421763+00:00",
+        "loadavg": "1.09 1.22 1.61 3/2788 18252",
+        "memory_used_pct": 56.27
+      },
+      {
+        "ts": "2026-07-27T14:45:42.422483+00:00",
+        "loadavg": "1.08 1.22 1.61 1/2788 18252",
+        "memory_used_pct": 56.27
+      },
+      {
+        "ts": "2026-07-27T14:45:43.422720+00:00",
+        "loadavg": "1.08 1.22 1.61 2/2788 18252",
+        "memory_used_pct": 56.29
+      },
+      {
+        "ts": "2026-07-27T14:45:44.422953+00:00",
+        "loadavg": "1.08 1.22 1.61 4/2778 18302",
+        "memory_used_pct": 56.3
+      },
+      {
+        "ts": "2026-07-27T14:45:45.423200+00:00",
+        "loadavg": "1.08 1.22 1.61 3/2772 18302",
+        "memory_used_pct": 55.58
+      },
+      {
+        "ts": "2026-07-27T14:45:46.423430+00:00",
+        "loadavg": "1.08 1.22 1.61 4/2771 18302",
+        "memory_used_pct": 55.86
+      },
+      {
+        "ts": "2026-07-27T14:45:47.423685+00:00",
+        "loadavg": "1.15 1.23 1.61 2/2771 18302",
+        "memory_used_pct": 56.12
+      },
+      {
+        "ts": "2026-07-27T14:45:48.423922+00:00",
+        "loadavg": "1.15 1.23 1.61 4/2771 18302",
+        "memory_used_pct": 57.25
+      },
+      {
+        "ts": "2026-07-27T14:45:49.424152+00:00",
+        "loadavg": "1.15 1.23 1.61 2/2778 18302",
+        "memory_used_pct": 57.63
+      },
+      {
+        "ts": "2026-07-27T14:45:50.424376+00:00",
+        "loadavg": "1.15 1.23 1.61 4/2785 18352",
         "memory_used_pct": 58.29
       },
       {
-        "ts": "2026-07-27T14:34:06.704573+00:00",
-        "loadavg": "1.91 2.24 2.13 2/2794 15994",
-        "memory_used_pct": 58.23
+        "ts": "2026-07-27T14:45:51.424576+00:00",
+        "loadavg": "1.15 1.23 1.61 5/2798 18352",
+        "memory_used_pct": 58.62
       },
       {
-        "ts": "2026-07-27T14:34:07.704798+00:00",
-        "loadavg": "1.92 2.23 2.13 2/2794 15994",
-        "memory_used_pct": 58.15
+        "ts": "2026-07-27T14:45:52.424803+00:00",
+        "loadavg": "1.38 1.28 1.63 3/2861 18352",
+        "memory_used_pct": 58.77
       },
       {
-        "ts": "2026-07-27T14:34:08.705011+00:00",
-        "loadavg": "1.92 2.23 2.13 2/2794 16044",
-        "memory_used_pct": 58.11
+        "ts": "2026-07-27T14:45:53.425134+00:00",
+        "loadavg": "1.38 1.28 1.63 8/2880 18352",
+        "memory_used_pct": 59.09
       },
       {
-        "ts": "2026-07-27T14:34:09.705239+00:00",
-        "loadavg": "1.92 2.23 2.13 2/2790 16044",
-        "memory_used_pct": 58.12
+        "ts": "2026-07-27T14:45:54.425392+00:00",
+        "loadavg": "1.38 1.28 1.63 3/2870 18352",
+        "memory_used_pct": 59.15
       },
       {
-        "ts": "2026-07-27T14:34:10.705438+00:00",
-        "loadavg": "1.92 2.23 2.13 2/2790 16044",
-        "memory_used_pct": 58.12
+        "ts": "2026-07-27T14:45:55.425610+00:00",
+        "loadavg": "1.38 1.28 1.63 4/2791 18402",
+        "memory_used_pct": 59.14
       },
       {
-        "ts": "2026-07-27T14:34:11.705638+00:00",
-        "loadavg": "1.92 2.23 2.13 2/2790 16044",
-        "memory_used_pct": 58.09
+        "ts": "2026-07-27T14:45:56.426549+00:00",
+        "loadavg": "1.38 1.28 1.63 6/2791 18402",
+        "memory_used_pct": 59.1
       },
       {
-        "ts": "2026-07-27T14:34:12.705853+00:00",
-        "loadavg": "1.84 2.21 2.12 2/2790 16044",
-        "memory_used_pct": 58.12
+        "ts": "2026-07-27T14:45:57.426766+00:00",
+        "loadavg": "1.43 1.29 1.63 2/2787 18402",
+        "memory_used_pct": 59.05
       },
       {
-        "ts": "2026-07-27T14:34:13.706075+00:00",
-        "loadavg": "1.84 2.21 2.12 2/2790 16094",
-        "memory_used_pct": 58.11
+        "ts": "2026-07-27T14:45:58.426966+00:00",
+        "loadavg": "1.43 1.29 1.63 3/2788 18402",
+        "memory_used_pct": 59.02
       },
       {
-        "ts": "2026-07-27T14:34:14.706291+00:00",
-        "loadavg": "1.84 2.21 2.12 2/2790 16094",
-        "memory_used_pct": 58.11
+        "ts": "2026-07-27T14:45:59.427194+00:00",
+        "loadavg": "1.43 1.29 1.63 3/2787 18402",
+        "memory_used_pct": 58.97
       },
       {
-        "ts": "2026-07-27T14:34:15.706530+00:00",
-        "loadavg": "1.84 2.21 2.12 3/2790 16094",
-        "memory_used_pct": 58.08
+        "ts": "2026-07-27T14:46:00.427418+00:00",
+        "loadavg": "1.43 1.29 1.63 2/2787 18452",
+        "memory_used_pct": 58.93
       },
       {
-        "ts": "2026-07-27T14:34:16.706748+00:00",
-        "loadavg": "1.84 2.21 2.12 3/2790 16094",
-        "memory_used_pct": 58.11
+        "ts": "2026-07-27T14:46:01.427710+00:00",
+        "loadavg": "1.43 1.29 1.63 3/2787 18452",
+        "memory_used_pct": 58.88
       },
       {
-        "ts": "2026-07-27T14:34:17.706961+00:00",
-        "loadavg": "2.02 2.24 2.13 2/2746 16100",
-        "memory_used_pct": 58.13
+        "ts": "2026-07-27T14:46:02.428569+00:00",
+        "loadavg": "1.48 1.30 1.63 2/2788 18452",
+        "memory_used_pct": 58.83
+      },
+      {
+        "ts": "2026-07-27T14:46:03.428797+00:00",
+        "loadavg": "1.48 1.30 1.63 2/2788 18452",
+        "memory_used_pct": 58.77
+      },
+      {
+        "ts": "2026-07-27T14:46:04.429011+00:00",
+        "loadavg": "1.48 1.30 1.63 3/2744 18458",
+        "memory_used_pct": 58.48
+      },
+      {
+        "ts": "2026-07-27T14:46:05.429244+00:00",
+        "loadavg": "1.48 1.30 1.63 5/2746 18466",
+        "memory_used_pct": 58.39
       }
     ],
-    "sample_count": 62
+    "sample_count": 65
   },
   "runtime_errors": {
     "recent_log_error_lines": [

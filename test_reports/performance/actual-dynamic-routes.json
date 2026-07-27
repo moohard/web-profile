@@ -1,0 +1,1 @@
+   Illuminate\Database\Eloquent\RelationNotFoundException  Call to undefined relationship [contentType] on model [App\Models\Post].

@@ -34,6 +34,16 @@ it('Admin dapat melihat daftar pengguna', function () {
         );
 });
 
+it('tidak mendaftarkan halaman detail pengguna yang tidak didukung controller', function () {
+    $admin = userCrudAdmin();
+
+    expect(Route::has('admin.users.show'))->toBeFalse();
+
+    $this->actingAs($admin)
+        ->get("/admin/users/{$admin->id}")
+        ->assertMethodNotAllowed();
+});
+
 it('Admin dapat membuat pengguna dan menetapkan role', function () {
     $this->actingAs(userCrudAdmin())
         ->post('/admin/users', [

@@ -103,7 +103,9 @@ Route::prefix('testimonials')->name('testimonials.')->group(function (): void {
 Route::get('/ratings', [RatingController::class, 'index'])
     ->middleware('permission:ratings.viewAny')
     ->name('ratings.index');
-Route::resource('users', UserController::class)->middleware('permission:admin.access-system');
+Route::resource('users', UserController::class)
+    ->except('show')
+    ->middleware('permission:admin.access-system');
 Route::get('/activity-log', [ActivityLogController::class, 'index'])
     ->name('activity-log.index')
     ->middleware('permission:admin.access-system');
