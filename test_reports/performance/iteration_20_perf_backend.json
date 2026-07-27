@@ -1,4 +1,9 @@
 {
+  "post_fix_annotation": {
+    "recorded_at": "2026-07-27T15:20:00Z",
+    "note": "Raw route-availability measurement predates the admin users route fix. GET /admin/users/1 originally measured 500; independent post-fix verification confirms the unsupported show route is no longer registered and now returns 405 without an application exception.",
+    "verification_report": "/app/test_reports/iteration_20.json"
+  },
   "meta": {
     "started_at": "2026-07-27T14:51:52.117874+00:00",
     "finished_at": "2026-07-27T14:53:11.697194+00:00",

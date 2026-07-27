@@ -1,4 +1,9 @@
 {
+  "post_fix_annotation": {
+    "recorded_at": "2026-07-27T15:20:00Z",
+    "note": "The mobile raw run contains three download navigations (not renderable pages), one stale contact-message detail after cleanup, and the pre-fix /admin/users/1 response. Live independent verification confirms /admin/users/1 now returns 405 instead of 500. These five entries are excluded from page Web Vitals scoring.",
+    "verification_report": "/app/test_reports/iteration_20.json"
+  },
   "mobile": {
     "public": [
       {

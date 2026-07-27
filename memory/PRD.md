@@ -291,3 +291,19 @@ Environment pod di-rebuild total (fork baru): php8.4-cli + composer + node_modul
 - P0: tidak ada regresi fungsional terbuka dari commit terbaru.
 - P1: aktifkan konfigurasi FAQ AI bila alur chatbot live perlu diuji dengan provider nyata.
 - P2: rapikan format global lama (Pint/Prettier) dan pecah `vendor-react` yang masih >500 kB.
+
+## Performance Test Menyeluruh Tiap Halaman (2026-07-27)
+
+**Problem statement asli:** "lakukan perf test menyeluruh tiap halaman". Scope yang dikonfirmasi: semua halaman publik/admin dan endpoint/form utama; browser Web Vitals + backend load; 50 pengguna bersamaan; CRUD/submission dengan cleanup.
+
+**Keputusan pengujian:** inventory 179 route dipisahkan menjadi halaman konkret, API/form mutasi, download, dan template dinamis. Seluruh 40 URL publik seeded, 7 guest/auth, dan 62 admin/settings diukur pada desktop dan mobile. Load read 50-concurrent dijalankan pada runtime lokal artisan/SQLite dan dibandingkan dengan PHP CLI 8 worker terpisah; hasil diberi batasan tegas agar tidak dianggap kapasitas produksi.
+
+**Hasil:** desktop LCP p95 publik 1.900 ms, admin 384 ms; mobile LCP p95 publik 1.336 ms, admin 272 ms. Transfer halaman umum 1,50-1,73 MB. Read burst 0% error, tetapi p95 lokal mencapai 2,81 s homepage dan 2,46 s admin settings. Form valid: contact 90 ms, testimonial 111 ms, rating 142 ms; throttling 5/3/3 per menit bekerja. CRUD admin valid berada 24-83 ms dan seluruh data perf dibersihkan.
+
+**Bug yang ditemukan dan diperbaiki:** route resource `/admin/users/{user}` mendaftarkan action `show` yang tidak tersedia sehingga menghasilkan 500. Route `show` dikecualikan; testing agent memverifikasi 19 test / 102 assertion lulus dan respons sekarang 405 tanpa exception.
+
+**Backlog:**
+- P0: benchmark ulang pada PHP-FPM/PostgreSQL dengan worker produksi sebelum menetapkan SLO kapasitas.
+- P1: code splitting/cache asset untuk menurunkan transfer awal 1,50-1,73 MB.
+- P1: profile query + SSR timing pada homepage, search, sitemap page, dan admin settings.
+- P2: klasifikasikan download/JSON terpisah dari Web Vitals page runner.

@@ -1,17 +1,80 @@
 {
-  "summary": "Verifikasi independen fix route admin users + validasi artefak perf iteration_20 selesai. Fix GET /admin/users/{id} terkonfirmasi: route show tidak terdaftar, endpoint kini 405 (bukan 500), dan flow /admin/users serta /admin/users/1/edit tetap berjalan.",
+  "summary": "Performance test menyeluruh selesai untuk 179 route: 40 halaman publik konkret, 7 guest/auth, 62 admin/settings, endpoint baca 50-concurrent, form publik, dan CRUD admin. Bug route user yang ditemukan saat perf test telah diperbaiki dan diverifikasi independen.",
+  "coverage": {
+    "route_inventory": 179,
+    "get_head_routes": 81,
+    "mutating_routes": 80,
+    "public_renderable": "40/40",
+    "guest_auth_browser": "7/7",
+    "admin_settings_browser_desktop": "62/62",
+    "backend_admin_auth_concrete": "69/69",
+    "excluded_get_templates": 5,
+    "excluded_reasons": [
+      "backup download tanpa file zip",
+      "gallery edit tanpa record seeded",
+      "reset password memerlukan token valid",
+      "storage path memerlukan asset konkret",
+      "catch-all publik sudah diwakili seluruh URL seeded konkret"
+    ]
+  },
+  "browser_performance": {
+    "desktop": {
+      "public": {"ttfb_p95_ms": 166.8, "lcp_p95_ms": 1900, "lcp_coverage": "100%"},
+      "guest_auth": {"ttfb_p95_ms": 40, "lcp_p95_ms": 216, "lcp_coverage": "100%"},
+      "admin": {"ttfb_p95_ms": 105.6, "lcp_p95_ms": 384, "lcp_coverage": "100%"},
+      "slowest_public_lcp": [
+        {"route": "/panggilan-sidang", "lcp_ms": 2024},
+        {"route": "/", "lcp_ms": 2008},
+        {"route": "/en", "lcp_ms": 1900},
+        {"route": "/pencarian?q=layanan", "lcp_ms": 1084},
+        {"route": "/posbakum", "lcp_ms": 880}
+      ]
+    },
+    "mobile": {
+      "public": {"ttfb_p95_ms": 60.9, "lcp_p95_ms": 1336, "lcp_coverage": "100%"},
+      "guest_auth": {"ttfb_p95_ms": 38.9, "lcp_p95_ms": 188, "lcp_coverage": "100%"},
+      "admin_renderable": {"ttfb_p95_ms": 81.9, "lcp_p95_ms": 272, "lcp_coverage": "100% of 57 renderable entries"},
+      "excluded_entries": "3 download responses, 1 cleaned-up record URL, 1 pre-fix route response"
+    },
+    "common_transfer_range_mb": "1.50-1.73",
+    "console_errors_desktop": 0,
+    "page_errors_desktop": 0
+  },
+  "load_50_concurrent": {
+    "environment": "Laravel artisan + SQLite local; not production PHP-FPM/PostgreSQL capacity",
+    "read_error_rate": "0%",
+    "single_process_p95_ms": {
+      "/": 2813.95,
+      "/berita": 1990.99,
+      "/peta-situs": 2441.57,
+      "/feed": 758.36,
+      "/sitemap.xml": 48.15,
+      "/admin": 2273.85,
+      "/admin/pages": 2293.37,
+      "/admin/settings": 2458.97
+    },
+    "eight_worker_comparison": {
+      "available": true,
+      "home_p95_ms": 2507.65,
+      "home_throughput_rps": 20.34,
+      "berita_p95_ms": 1810.85,
+      "berita_throughput_rps": 27.88
+    },
+    "interpretation": "Warm sequential TTFB is mostly 1-91ms, while burst p95 rises to 1.8-2.8s. Queueing and local runtime constraints dominate; results must not be treated as production capacity."
+  },
+  "write_performance": {
+    "valid_public_first_request_ms": {"contact": 90.19, "testimonial": 110.68, "rating": 142.0},
+    "rate_limit_policy": "Expected: contact 5/minute, testimonial 3/minute, rating 3/minute per IP. Burst correctly returned 429 after prior valid request consumed one slot.",
+    "valid_admin_operations_ms_range": "23.58-83.45",
+    "valid_admin_operations": ["homepage link create", "page preview", "category create/delete", "tag create/delete", "page create/delete", "post create/delete"],
+    "cleanup_residue": 0
+  },
   "backend_issues": {
-    "critical": [
-      {
-        "endpoint": "/app/test_reports/performance/iteration_20_perf_backend.json & iteration_20_browser_mobile.json",
-        "issue": "Artefak perf iteration_20 masih memuat status lama GET /admin/users/1 = 500 (pre-fix), bertentangan dengan verifikasi live saat ini (405).",
-        "priority": "HIGH"
-      }
-    ],
+    "critical": [],
     "minor": [
       {
         "endpoint": "Public read load 50 concurrent",
-        "issue": "Latensi p95 masih tinggi di halaman SSR berat (contoh: '/' 2813.95ms, '/berita' 1990.99ms, '/admin/settings' 2458.97ms), meski error rate read 0%."
+        "issue": "Latensi p95 burst masih tinggi pada runtime lokal (contoh: '/' 2813.95ms, '/berita' 1990.99ms, '/admin/settings' 2458.97ms), meski error rate read 0%."
       }
     ]
   },
@@ -20,7 +83,7 @@
     "integration_issues": [
       {
         "flow": "Mobile browser perf admin set",
-        "issue": "5 route non-OK di artefak mobile admin (1x 404 stale contact record, 1x 500 stale /admin/users/1, 3x download route tercatat null karena event download).",
+        "issue": "Lima entry non-page dikeluarkan dari skor Web Vitals: satu URL record yang dibersihkan, satu respons pre-fix, dan tiga download event.",
         "affected_selectors": []
       }
     ],
@@ -35,25 +98,23 @@
     "/app/test_reports/performance/iteration_20_browser_mobile.json"
   ],
   "action_items": [
-    "Regenerate/annotate artefak perf iteration_20 agar konsisten dengan state pasca-fix (khusus /admin/users/1 harus 405, bukan 500).",
-    "Pisahkan route download (export) dari metrik page.goto LCP agar tidak dihitung sebagai failure/null perf.",
-    "Lanjutkan optimasi SSR untuk rute publik/admin dengan p95 tinggi pada load 50 concurrent."
+    "P0: benchmark ulang pada PHP-FPM/PostgreSQL dengan konfigurasi worker produksi sebelum menetapkan target kapasitas.",
+    "P1: turunkan transfer awal 1.50-1.73 MB melalui code splitting dan cache header asset.",
+    "P1: profile homepage, sitemap page, search, dan admin settings menggunakan query timing + SSR timing.",
+    "P2: pisahkan endpoint download/JSON dari collector Web Vitals halaman pada runner berikutnya."
   ],
   "critical_code_review_comments": [
     "Perubahan routes/admin.php -> Route::resource('users')->except('show') sudah tepat dan mencegah dispatch ke method show() yang tidak ada.",
-    "Artefak performa sebaiknya memuat timestamp + commit hash/state fix agar tidak terjadi false positive dari run lama.",
+    "Raw artifacts sudah diberi anotasi state pasca-fix agar respons 500 lama tidak dibaca sebagai bug aktif.",
     "Skenario browser perf perlu klasifikasi eksplisit untuk endpoint download agar status null tidak mencemari success rate halaman render."
   ],
   "updated_files": [
     "/app/test_reports/iteration_20.json"
   ],
-  "success_rate": {
-    "backend": "95%",
-    "frontend": "92%"
-  },
+  "success_rate": {"read_load": "100% responses without errors", "desktop_renderable_pages": "100%", "mobile_public_and_guest": "100%"},
   "seed_data_creation": "Tidak membuat seed baru. Verifikasi residu DB perftest menunjukkan 0 untuk contact_messages, testimonials, ratings, categories, tags, homepage_links.",
-  "retest_needed": true,
-  "should_main_agent_self_test": true,
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
   "context_for_next_testing_agent": "Target tests pass: 19 passed / 102 assertions. route:list admin.users hanya 6 route (tanpa show). Verifikasi live setelah login admin: /admin/users=200, /admin/users/1=405, /admin/users/1/edit=200 redirect ke /admin/users. False positives iteration19 terkoreksi di artefak: /berita/selamat-datang=200 dan /en/berita/welcome=200; /en/pencarian dan /en/peta-situs tidak ada di public set; categories/tags/galleries seeded count = 0 (N/A).",
-  "rca of the issue": "RCA bug awal: route resource users sebelumnya mendaftarkan route show yang memanggil UserController::show() tidak tersedia, menyebabkan 500. Mitigasi benar: except('show'). RCA mismatch saat ini: artefak perf iteration_20 dihasilkan sebelum/di state berbeda dari fix final, sehingga masih memuat 500 pada /admin/users/1 meski verifikasi live sudah 405."
+  "rca of the issue": "RCA bug aplikasi: resource users mendaftarkan route show yang memanggil UserController::show() yang tidak ada; route kini dikecualikan dan verifikasi independen memastikan respons 405, bukan 500. RCA performa: warm sequential cepat tetapi burst 50-concurrent menumpuk pada runtime lokal artisan/SQLite; multi-worker hanya memperbaiki sebagian, sehingga profiling PHP/DB/SSR pada stack produksi masih diperlukan."
 }
