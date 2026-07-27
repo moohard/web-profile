@@ -1,5 +1,5 @@
 import { Head, router, useForm } from '@inertiajs/react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import LanguageTabs from '@/components/admin/language-tabs';
 import type { LanguageOption } from '@/components/admin/language-tabs';
 import InputError from '@/components/input-error';
@@ -20,6 +20,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import { erroredLanguageId } from '@/lib/translation-errors';
 import { dashboard } from '@/routes/admin';
 import menusRoutes, { index as menusIndex } from '@/routes/admin/menus';
 
@@ -197,30 +198,6 @@ function ItemDialog({
         translationErrors[language.id] = errorsAt[`translations.${index}.label`];
     });
 
-    // Bila validasi gagal pada bahasa yang sedang TIDAK aktif, loncat otomatis
-    // ke tab tersebut supaya error tidak "diam-diam" tersembunyi di tab lain.
-    // Error "bahasa default wajib diisi" dari backend memakai key generik
-    // `translations` (bukan per-index) — karena bahasa default yang kosong
-    // sudah dibuang dari payload oleh transform() sebelum submit, sehingga
-    // tidak ada index array untuk dirujuk. Jadi khusus error ini, arahkan ke
-    // tab bahasa default secara eksplisit.
-    useEffect(() => {
-        const erroredLanguage = languages.find(
-            (lang) => translationErrors[lang.id] !== undefined,
-        );
-
-        if (erroredLanguage && erroredLanguage.id !== activeLanguageId) {
-            setActiveLanguageId(erroredLanguage.id);
-        } else if (
-            errorsAt.translations !== undefined &&
-            languages[0] &&
-            languages[0].id !== activeLanguageId
-        ) {
-            setActiveLanguageId(languages[0].id);
-        }
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [form.errors]);
-
     function submit(event: React.FormEvent) {
         event.preventDefault();
         form.transform((data) => ({
@@ -241,6 +218,15 @@ function ItemDialog({
         form.post(menusRoutes.items.store.url(menu.id), {
             preserveScroll: true,
             onSuccess: onClose,
+            // Bila validasi gagal pada bahasa yang sedang TIDAK aktif, loncat
+            // ke tab tersebut supaya error tidak "diam-diam" tersembunyi.
+            onError: (errors: Record<string, unknown>) => {
+                const target = erroredLanguageId(languages, errors);
+
+                if (target !== undefined) {
+                    setActiveLanguageId(target);
+                }
+            },
         });
     }
 

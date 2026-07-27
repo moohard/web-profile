@@ -1,5 +1,5 @@
 import { Head, useForm } from '@inertiajs/react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { AiSuggestButton } from '@/components/admin/ai-suggest-button';
 import LanguageTabs from '@/components/admin/language-tabs';
@@ -19,6 +19,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import { erroredLanguageId } from '@/lib/translation-errors';
 import { dashboard } from '@/routes/admin';
 import * as aiRoutes from '@/routes/admin/ai';
 import pagesRoutes, { index as pagesIndex } from '@/routes/admin/pages';
@@ -145,21 +146,6 @@ export default function PageForm({
     const errorsAt = form.errors as Record<string, string | undefined>;
     const translationsError = errorsAt.translations;
 
-    // Bila validasi gagal pada bahasa yang sedang TIDAK aktif, loncat otomatis
-    // ke tab tersebut supaya error tidak "diam-diam" tersembunyi di tab lain.
-    useEffect(() => {
-        const erroredLanguage = languages.find((lang, idx) =>
-            Object.keys(errorsAt).some((key) =>
-                key.startsWith(`translations.${idx}.`),
-            ),
-        );
-
-        if (erroredLanguage && erroredLanguage.id !== activeLanguageId) {
-            setActiveLanguageId(erroredLanguage.id);
-        }
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [form.errors]);
-
     function updateTranslation(
         languageId: number,
         patch: Partial<TranslationFormState>,
@@ -200,10 +186,22 @@ export default function PageForm({
                 }),
         }));
 
+        // Bila validasi gagal pada bahasa yang sedang TIDAK aktif, loncat ke
+        // tab tersebut supaya error tidak "diam-diam" tersembunyi.
+        const options = {
+            onError: (errors: Record<string, unknown>) => {
+                const target = erroredLanguageId(languages, errors);
+
+                if (target !== undefined) {
+                    setActiveLanguageId(target);
+                }
+            },
+        };
+
         if (isEditing) {
-            form.put(pagesRoutes.update.url(page.id));
+            form.put(pagesRoutes.update.url(page.id), options);
         } else {
-            form.post(pagesRoutes.store.url());
+            form.post(pagesRoutes.store.url(), options);
         }
     }
 

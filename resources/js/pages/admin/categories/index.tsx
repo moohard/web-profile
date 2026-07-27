@@ -1,5 +1,5 @@
 import { Head, router, useForm } from '@inertiajs/react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import DataTable from '@/components/admin/data-table';
 import type { DataTableColumn } from '@/components/admin/data-table';
 import LanguageTabs from '@/components/admin/language-tabs';
@@ -22,6 +22,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import { erroredLanguageId } from '@/lib/translation-errors';
 import { dashboard } from '@/routes/admin';
 import categoriesRoutes, {
     index as categoriesIndex,
@@ -126,28 +127,6 @@ function CategoryFormDialog({
         translationErrors[lang.id] = errorsAt[`translations.${i}.name`];
     });
 
-    // Bila validasi gagal pada bahasa yang sedang TIDAK aktif, loncat otomatis
-    // ke tab tersebut supaya error tidak "diam-diam" tersembunyi di tab lain.
-    // Error "bahasa default wajib diisi" memakai key generik `translations`
-    // (bahasa default kosong sudah dibuang dari payload sebelum submit) —
-    // untuk kasus ini arahkan langsung ke tab bahasa default.
-    useEffect(() => {
-        const erroredLanguage = languages.find(
-            (lang) => translationErrors[lang.id] !== undefined,
-        );
-
-        if (erroredLanguage && erroredLanguage.id !== activeLanguageId) {
-            setActiveLanguageId(erroredLanguage.id);
-        } else if (
-            errorsAt.translations !== undefined &&
-            languages[0] &&
-            languages[0].id !== activeLanguageId
-        ) {
-            setActiveLanguageId(languages[0].id);
-        }
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [form.errors]);
-
     function submit(e: React.FormEvent) {
         e.preventDefault();
 
@@ -164,6 +143,15 @@ function CategoryFormDialog({
         const options = {
             preserveScroll: true,
             onSuccess: () => onClose(),
+            // Bila validasi gagal pada bahasa yang sedang TIDAK aktif, loncat
+            // ke tab tersebut supaya error tidak "diam-diam" tersembunyi.
+            onError: (errors: Record<string, unknown>) => {
+                const target = erroredLanguageId(languages, errors);
+
+                if (target !== undefined) {
+                    setActiveLanguageId(target);
+                }
+            },
         };
 
         if (isEditing) {

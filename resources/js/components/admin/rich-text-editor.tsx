@@ -1,9 +1,9 @@
+import { useHttp } from '@inertiajs/react';
 import Image from '@tiptap/extension-image';
 import Link from '@tiptap/extension-link';
 import type { Editor } from '@tiptap/react';
 import { EditorContent, useEditor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
-import { useHttp } from '@inertiajs/react';
 import {
     Bold,
     Italic,
@@ -141,7 +141,11 @@ function UploadFromDeviceButton({
         upload
             .post(quickUpload.url(), {
                 onSuccess: (response) => {
-                    editor.chain().focus().setImage({ src: response.data.url }).run();
+                    editor
+                        .chain()
+                        .focus()
+                        .setImage({ src: response.data.url })
+                        .run();
                 },
             })
             .catch(() => undefined);

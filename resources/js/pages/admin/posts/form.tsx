@@ -1,5 +1,5 @@
 import { Head, useForm, useHttp } from '@inertiajs/react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { AiSuggestButton } from '@/components/admin/ai-suggest-button';
 import LanguageTabs from '@/components/admin/language-tabs';
@@ -18,6 +18,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import { erroredLanguageId } from '@/lib/translation-errors';
 import { dashboard } from '@/routes/admin';
 import aiRoutes from '@/routes/admin/ai';
 import postsRoutes, { index as postsIndex } from '@/routes/admin/posts';
@@ -180,24 +181,6 @@ export default function PostForm({
     const errorsAt = form.errors as Record<string, string | undefined>;
     const translationsError = errorsAt.translations;
 
-    // Bila validasi gagal pada bahasa yang sedang TIDAK aktif, loncat otomatis
-    // ke tab tersebut supaya error tidak "diam-diam" tersembunyi di tab lain.
-    useEffect(() => {
-        const erroredLanguage = languages.find((lang, idx) =>
-            Object.keys(errorsAt).some((key) =>
-                key.startsWith(`translations.${idx}.`),
-            ),
-        );
-
-        if (
-            erroredLanguage &&
-            erroredLanguage.id !== activeLanguageId
-        ) {
-            setActiveLanguageId(erroredLanguage.id);
-        }
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [form.errors]);
-
     // Gaya bahasa dari jenis konten yang dipilih — dipakai sebagai konteks "Koreksi dengan AI".
     const selectedWritingStyleId =
         contentTypes.find((ct) => ct.id === form.data.type_id)
@@ -272,10 +255,22 @@ export default function PostForm({
                 }),
         }));
 
+        // Bila validasi gagal pada bahasa yang sedang TIDAK aktif, loncat ke
+        // tab tersebut supaya error tidak "diam-diam" tersembunyi.
+        const options = {
+            onError: (errors: Record<string, unknown>) => {
+                const target = erroredLanguageId(languages, errors);
+
+                if (target !== undefined) {
+                    setActiveLanguageId(target);
+                }
+            },
+        };
+
         if (isEditing) {
-            form.put(postsRoutes.update.url(post.id));
+            form.put(postsRoutes.update.url(post.id), options);
         } else {
-            form.post(postsRoutes.store.url());
+            form.post(postsRoutes.store.url(), options);
         }
     }
 
