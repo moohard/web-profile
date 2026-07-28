@@ -178,8 +178,12 @@ it('Skip link aksesibilitas ada', function () {
     expect($html)->toMatch('/sr-only.*Lewati ke konten/i');
 });
 
-it('LocaleSwitcher render dua locale', function () {
+it('LocaleSwitcher render dua locale sebagai kode pendek + label aksesibilitas', function () {
     $html = $this->get('/')->getContent();
 
-    expect($html)->toContain('Bahasa Indonesia')->toContain('English');
+    // Tampilan ringkas: kode uppercase (ID/EN), bukan label panjang.
+    expect($html)->toContain('>ID<')->toContain('>EN<')
+        // Label panjang dipertahankan sebagai aria-label/title untuk aksesibilitas.
+        ->and($html)->toMatch('/aria-label="Bahasa Indonesia"/')
+        ->toMatch('/aria-label="English"/');
 });
