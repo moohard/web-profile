@@ -89,6 +89,13 @@ export default function PublicLayout(props: PublicLayoutProps) {
     const { url } = usePage();
     const currentPath = url.split('?')[0];
     const siteName = props.siteName ?? 'Pengadilan Agama Penajam';
+    const hero = region?.hero?.enabled ? (
+        <Hero
+            {...region.hero}
+            variant={fullBleed ? 'home' : 'page'}
+            socialLinks={region.hero.socialLinks ?? props.footer?.social_links}
+        />
+    ) : null;
 
     return (
         <LazyMotion features={domAnimation} strict>
@@ -140,31 +147,37 @@ export default function PublicLayout(props: PublicLayoutProps) {
                 ecourtUrl={props.ecourtUrl}
             />
 
-            {region?.hero?.enabled && (
-                <Hero
-                    {...region.hero}
-                    variant={fullBleed ? 'home' : 'page'}
-                    socialLinks={
-                        region.hero.socialLinks ?? props.footer?.social_links
-                    }
-                />
-            )}
-
             {fullBleed ? (
                 <main id="main-content">
+                    {hero}
                     {(region?.widgets?.beforeContent ?? []).map((w, i) => (
                         <WidgetRenderer key={`bc-${i}`} widget={w} />
                     ))}
                     {children}
-                    {(region?.widgets?.afterContent ?? []).map((w, i) => (
-                        <WidgetRenderer key={`ac-${i}`} widget={w} />
-                    ))}
+                    {(region?.widgets?.afterContent ?? []).length > 0 && (
+                        <div
+                            data-testid="after-content-widgets"
+                            className="bg-[var(--secondary)]"
+                        >
+                            <div className="mx-auto w-full max-w-7xl space-y-6 px-5 pb-24 sm:px-8 md:pb-28 lg:px-10">
+                                {(region?.widgets?.afterContent ?? []).map(
+                                    (w, i) => (
+                                        <WidgetRenderer
+                                            key={`ac-${i}`}
+                                            widget={w}
+                                        />
+                                    ),
+                                )}
+                            </div>
+                        </div>
+                    )}
                 </main>
             ) : (
                 <div
                     className={`mx-auto max-w-7xl gap-6 px-4 py-8 sm:px-6 lg:px-8 ${region?.sidebar?.enabled ? 'md:grid md:grid-cols-[1fr_300px]' : ''}`}
                 >
                     <main id="main-content">
+                        {hero}
                         {(region?.widgets?.beforeContent ?? []).map((w, i) => (
                             <WidgetRenderer key={`bc-${i}`} widget={w} />
                         ))}

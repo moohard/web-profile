@@ -41,6 +41,8 @@ export function AccessibilityToolbar() {
     const [open, setOpen] = useState(false);
     const [prefs, setPrefs] = useState<Prefs>(readPrefs);
     const panelRef = useRef<HTMLDivElement | null>(null);
+    const triggerRef = useRef<HTMLButtonElement | null>(null);
+    const wasOpenRef = useRef(false);
 
     useEffect(() => {
         applyPrefs(prefs);
@@ -58,9 +60,21 @@ export function AccessibilityToolbar() {
             }
         }
 
+        const firstControl = panelRef.current?.querySelector<HTMLElement>(
+            'button:not(:disabled), [href], input:not(:disabled)',
+        );
+        firstControl?.focus();
         window.addEventListener('keydown', onKeyDown);
 
         return () => window.removeEventListener('keydown', onKeyDown);
+    }, [open]);
+
+    useEffect(() => {
+        if (wasOpenRef.current && !open) {
+            triggerRef.current?.focus();
+        }
+
+        wasOpenRef.current = open;
     }, [open]);
 
     const scaleIndex = SCALES.indexOf(prefs.scale);
@@ -71,10 +85,11 @@ export function AccessibilityToolbar() {
     }
 
     return (
-        <div className="fixed bottom-4 left-4 z-50">
+        <div className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-[max(1rem,env(safe-area-inset-left))] z-50">
             {open && (
                 <div
                     ref={panelRef}
+                    id="accessibility-panel"
                     role="dialog"
                     aria-label="Pengaturan aksesibilitas"
                     data-testid="accessibility-panel"
@@ -120,7 +135,7 @@ export function AccessibilityToolbar() {
                                 </button>
                                 <span
                                     aria-live="polite"
-                                    className="min-w-14 text-center tabular-nums text-muted-foreground"
+                                    className="min-w-14 text-center text-muted-foreground tabular-nums"
                                 >
                                     {prefs.scale}%
                                 </span>
@@ -183,7 +198,9 @@ export function AccessibilityToolbar() {
             )}
 
             <button
+                ref={triggerRef}
                 type="button"
+                aria-controls="accessibility-panel"
                 onClick={() => setOpen((value) => !value)}
                 aria-expanded={open}
                 aria-label="Pengaturan aksesibilitas: perbesar teks dan kontras tinggi"

@@ -24,7 +24,11 @@ export function HtmlWidget({ title, content }: HtmlWidgetProps) {
             )}
             {content && (
                 <div
-                    className={title ? 'mt-3' : undefined}
+                    className={
+                        title
+                            ? 'mt-3 [&>:first-child]:mt-0'
+                            : '[&>:first-child]:mt-0'
+                    }
                     dangerouslySetInnerHTML={{ __html: content }}
                 />
             )}

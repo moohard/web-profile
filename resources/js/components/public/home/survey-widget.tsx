@@ -78,11 +78,11 @@ export function SurveyWidget({
     return (
         <Section
             tone="white"
-            space="md"
+            space="sm"
             labelledBy="survey-heading"
             className={className}
         >
-            <div className="grid gap-10 lg:grid-cols-[0.85fr_1.15fr] lg:gap-16">
+            <div className="grid gap-8 md:grid-cols-[0.85fr_1.15fr] md:items-center md:gap-10 lg:gap-16">
                 <div>
                     <SectionHeading
                         id="survey-heading"

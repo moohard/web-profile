@@ -140,7 +140,6 @@ function SecondaryLink({ item }: { item: QuickAccessItem }) {
 
 /**
  * Akses cepat: bento layanan utama (kartu pertama lebih besar) + pil tautan sekunder.
- * Ditarik naik agar bertumpuk dengan hero (menghilangkan kesan blok bertumpuk kaku).
  */
 export function QuickAccess({
     items = [],
@@ -160,14 +159,21 @@ export function QuickAccess({
     return (
         <section
             className={cn(
-                'relative z-20 -mt-14 pb-16 md:-mt-24 md:pb-24',
+                'relative z-20 pt-14 pb-14 sm:pt-16 sm:pb-16 md:pt-20 md:pb-20 lg:pt-24 lg:pb-24',
                 className,
             )}
             aria-labelledby="quick-access-heading"
             data-testid="quick-access-section"
         >
             <div className="mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-10">
-                <div className="grid gap-4 lg:grid-cols-3 lg:gap-5">
+                <SectionHeading
+                    id="quick-access-heading"
+                    title={title}
+                    subtitle={subtitle}
+                    eyebrow={eyebrow}
+                    className="mb-8 md:mb-10"
+                />
+                <div className="grid gap-4 md:grid-cols-[0.9fr_1.1fr] md:gap-5 lg:grid-cols-3">
                     {first && (
                         <Reveal
                             direction="left"
@@ -176,7 +182,7 @@ export function QuickAccess({
                             <PrimaryCard item={first} featured />
                         </Reveal>
                     )}
-                    <div className="grid gap-4 sm:grid-cols-2 lg:col-span-2 lg:gap-5">
+                    <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-1 lg:col-span-2 lg:grid-cols-2 lg:gap-5">
                         {rest.map((item, index) => (
                             <Reveal
                                 key={item.label}
@@ -195,14 +201,7 @@ export function QuickAccess({
                 </div>
 
                 {secondary.length > 0 && (
-                    <div className="mt-14 md:mt-20">
-                        <SectionHeading
-                            id="quick-access-heading"
-                            title={title}
-                            subtitle={subtitle}
-                            eyebrow={eyebrow}
-                            className="mb-8 md:mb-10"
-                        />
+                    <div className="mt-10 sm:mt-14 md:mt-16 lg:mt-20">
                         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                             {secondary.map((item, index) => (
                                 <Reveal

@@ -1,4 +1,5 @@
-import { Megaphone } from 'lucide-react';
+import { Megaphone, Pause, Play } from 'lucide-react';
+import { useState } from 'react';
 import { Marquee } from '@/components/ui/marquee';
 import { cn } from '@/lib/utils';
 
@@ -17,6 +18,7 @@ export function AnnouncementTicker({
     text,
     className,
 }: AnnouncementTickerProps) {
+    const [paused, setPaused] = useState(false);
     const message = (text && text.trim() !== '' ? text : DEFAULT_TEXT).trim();
 
     return (
@@ -45,14 +47,28 @@ export function AnnouncementTicker({
                     />
                     <Marquee
                         pauseOnHover
+                        paused={paused}
                         repeat={3}
-                        className="[--duration:45s] [--gap:4rem] py-0 motion-reduce:animate-none"
+                        className="py-0 [--duration:45s] [--gap:4rem] motion-reduce:animate-none"
                     >
                         <p className="text-xs font-medium whitespace-nowrap sm:text-sm">
                             {message}
                         </p>
                     </Marquee>
                 </div>
+                <button
+                    type="button"
+                    onClick={() => setPaused((value) => !value)}
+                    aria-pressed={paused}
+                    aria-label={paused ? 'Putar pengumuman' : 'Jeda pengumuman'}
+                    className="flex size-11 shrink-0 items-center justify-center rounded-full text-foreground transition-colors hover:bg-black/5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                >
+                    {paused ? (
+                        <Play className="size-4" aria-hidden />
+                    ) : (
+                        <Pause className="size-4" aria-hidden />
+                    )}
+                </button>
             </div>
         </div>
     );

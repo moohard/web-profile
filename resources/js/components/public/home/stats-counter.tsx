@@ -89,7 +89,7 @@ export function StatsCounter({ stats, className }: StatsCounterProps) {
 
     return (
         <div className={cn('relative', className)} data-testid="stats-section">
-            <div className="grid grid-cols-2 gap-x-8 gap-y-10 lg:grid-cols-4 lg:gap-x-6">
+            <div className="grid grid-cols-2 gap-x-5 gap-y-10 sm:gap-x-8 lg:grid-cols-4 lg:gap-x-6">
                 {statItems.map((item) => {
                     const IconComponent = item.icon;
 
@@ -114,7 +114,7 @@ export function StatsCounter({ stats, className }: StatsCounterProps) {
                                 />
                                 {item.hint}
                             </div>
-                            <div className="mt-3 font-display text-[2.25rem] leading-none font-semibold text-[var(--color-accent-gold)] tabular-nums md:text-[2.75rem]">
+                            <div className="mt-3 font-display text-[1.25rem] leading-none font-semibold text-[var(--color-accent-gold)] tabular-nums sm:text-[2.25rem] md:text-[2.75rem]">
                                 {prefersReducedMotion ? (
                                     <span>
                                         {formatNumberStatic(item.value)}
@@ -122,7 +122,7 @@ export function StatsCounter({ stats, className }: StatsCounterProps) {
                                 ) : (
                                     <NumberTicker
                                         value={item.value}
-                                        className="font-display text-[2.25rem] leading-none font-semibold text-[var(--color-accent-gold)] tabular-nums md:text-[2.75rem]"
+                                        className="font-display text-[1.25rem] leading-none font-semibold text-[var(--color-accent-gold)] tabular-nums sm:text-[2.25rem] md:text-[2.75rem]"
                                     />
                                 )}
                             </div>

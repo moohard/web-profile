@@ -13,10 +13,12 @@ interface MarqueeProps extends ComponentPropsWithoutRef<"div"> {
    */
   reverse?: boolean
   /**
-   * Whether to pause the animation on hover
+   * Whether to pause the animation on hover or keyboard focus
    * @default false
    */
   pauseOnHover?: boolean
+  /** Whether the animation is paused by an external control */
+  paused?: boolean
   /**
    * Content to be displayed in the marquee
    */
@@ -37,6 +39,7 @@ export function Marquee({
   className,
   reverse = false,
   pauseOnHover = false,
+  paused = false,
   children,
   vertical = false,
   repeat = 4,
@@ -59,11 +62,13 @@ export function Marquee({
         .map((_, i) => (
           <div
             key={i}
+            aria-hidden={i > 0 ? true : undefined}
             className={cn("flex shrink-0 justify-around gap-(--gap) motion-reduce:animate-none", {
               "animate-marquee flex-row": !vertical,
               "animate-marquee-vertical flex-col": vertical,
-              "group-hover:[animation-play-state:paused]": pauseOnHover,
+              "group-hover:[animation-play-state:paused] group-focus-within:[animation-play-state:paused]": pauseOnHover,
               "[animation-direction:reverse]": reverse,
+              '[animation-play-state:paused]': paused,
             })}
           >
             {children}

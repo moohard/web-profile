@@ -5,7 +5,8 @@ import {
     Megaphone,
     Newspaper,
 } from 'lucide-react';
-import { useState } from 'react';
+import type { KeyboardEvent } from 'react';
+import { useRef, useState } from 'react';
 import { SectionHeading } from '@/components/public/home/section-heading';
 import { Reveal } from '@/components/public/reveal';
 import { cn } from '@/lib/utils';
@@ -148,6 +149,36 @@ export function NewsSection({
     className,
 }: NewsSectionProps) {
     const [active, setActive] = useState<TabKey>('berita');
+    const tabRefs = useRef<Record<TabKey, HTMLButtonElement | null>>({
+        berita: null,
+        pengumuman: null,
+        'panggilan-sidang': null,
+    });
+
+    function selectTab(tab: TabKey) {
+        setActive(tab);
+        tabRefs.current[tab]?.focus();
+    }
+
+    function handleTabKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
+        const currentIndex = TABS.findIndex((tab) => tab.key === active);
+        let nextIndex = currentIndex;
+
+        if (event.key === 'ArrowRight') {
+            nextIndex = (currentIndex + 1) % TABS.length;
+        } else if (event.key === 'ArrowLeft') {
+            nextIndex = (currentIndex - 1 + TABS.length) % TABS.length;
+        } else if (event.key === 'Home') {
+            nextIndex = 0;
+        } else if (event.key === 'End') {
+            nextIndex = TABS.length - 1;
+        } else {
+            return;
+        }
+
+        event.preventDefault();
+        selectTab(TABS[nextIndex].key);
+    }
 
     const collections: Record<TabKey, PostItem[]> = {
         berita: latestPosts,
@@ -160,7 +191,7 @@ export function NewsSection({
 
     return (
         <div className={cn('relative', className)} data-testid="news-section">
-            <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+            <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
                 <SectionHeading
                     id="news-heading"
                     title={title}
@@ -171,7 +202,7 @@ export function NewsSection({
                 <div
                     role="tablist"
                     aria-label="Kategori informasi"
-                    className="flex flex-wrap gap-1.5 rounded-full border border-[var(--hairline)] bg-card/70 p-1.5"
+                    className="flex w-full max-w-full gap-1.5 overflow-x-auto rounded-2xl border border-[var(--hairline)] bg-card/70 p-1.5 lg:w-auto lg:rounded-full"
                 >
                     {TABS.map((tab) => {
                         const Icon = tab.icon;
@@ -180,13 +211,20 @@ export function NewsSection({
                         return (
                             <button
                                 key={tab.key}
+                                ref={(element) => {
+                                    tabRefs.current[tab.key] = element;
+                                }}
+                                id={`news-tab-${tab.key}`}
                                 type="button"
                                 role="tab"
                                 aria-selected={isActive}
+                                aria-controls="news-tabpanel"
+                                tabIndex={isActive ? 0 : -1}
                                 data-testid={`news-tab-${tab.key}`}
                                 onClick={() => setActive(tab.key)}
+                                onKeyDown={handleTabKeyDown}
                                 className={cn(
-                                    'inline-flex min-h-10 items-center gap-2 rounded-full px-4 text-sm font-semibold transition-all duration-300',
+                                    'inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full px-4 text-sm font-semibold transition-all duration-300',
                                     isActive
                                         ? 'bg-[var(--brand-forest)] text-white shadow-sm'
                                         : 'text-muted-foreground hover:bg-[var(--brand-forest)]/8 hover:text-foreground',
@@ -200,35 +238,41 @@ export function NewsSection({
                 </div>
             </div>
 
-            {items.length === 0 ? (
-                <p className="mt-12 rounded-2xl border border-dashed border-[var(--hairline)] py-16 text-center text-sm text-muted-foreground">
-                    Belum ada konten pada kategori ini.
-                </p>
-            ) : (
-                <div className="mt-12 grid gap-8 lg:grid-cols-[1.05fr_0.95fr] lg:gap-14">
-                    {featured && (
-                        <Reveal direction="left">
-                            <FeaturedPost post={featured} />
+            <div
+                id="news-tabpanel"
+                role="tabpanel"
+                aria-labelledby={`news-tab-${active}`}
+            >
+                {items.length === 0 ? (
+                    <p className="mt-12 rounded-2xl border border-dashed border-[var(--hairline)] py-16 text-center text-sm text-muted-foreground">
+                        Belum ada konten pada kategori ini.
+                    </p>
+                ) : (
+                    <div className="mt-8 grid gap-8 sm:mt-10 md:grid-cols-[1.05fr_0.95fr] md:gap-8 lg:mt-12 lg:gap-14">
+                        {featured && (
+                            <Reveal direction="left">
+                                <FeaturedPost post={featured} />
+                            </Reveal>
+                        )}
+                        <Reveal delay={0.12} direction="right">
+                            <div className="flex flex-col">
+                                {rest.slice(0, 5).map((post, index) => (
+                                    <PostRow
+                                        key={post.id}
+                                        post={post}
+                                        index={index}
+                                    />
+                                ))}
+                                {rest.length === 0 && (
+                                    <p className="text-sm text-muted-foreground">
+                                        Belum ada konten lain pada kategori ini.
+                                    </p>
+                                )}
+                            </div>
                         </Reveal>
-                    )}
-                    <Reveal delay={0.12} direction="right">
-                        <div className="flex flex-col">
-                            {rest.slice(0, 5).map((post, index) => (
-                                <PostRow
-                                    key={post.id}
-                                    post={post}
-                                    index={index}
-                                />
-                            ))}
-                            {rest.length === 0 && (
-                                <p className="text-sm text-muted-foreground">
-                                    Belum ada konten lain pada kategori ini.
-                                </p>
-                            )}
-                        </div>
-                    </Reveal>
-                </div>
-            )}
+                    </div>
+                )}
+            </div>
         </div>
     );
 }

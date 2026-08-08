@@ -20,9 +20,11 @@ export default defineConfig({
             fonts: [
                 bunny('Plus Jakarta Sans', {
                     weights: [400, 500, 600, 700, 800],
+                    preload: false,
                 }),
                 bunny('Newsreader', {
                     weights: [400, 500, 600, 700],
+                    preload: false,
                 }),
             ],
         }),

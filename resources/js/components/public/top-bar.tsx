@@ -1,5 +1,8 @@
 import { Clock, Mail, Phone } from 'lucide-react';
+import { useSyncExternalStore } from 'react';
 import { cn } from '@/lib/utils';
+
+const noop = () => () => {};
 
 export type TopBarProps = {
     phone?: string | null;
@@ -17,13 +20,25 @@ function weekdayHours(rows: { label: string; hours: string }[]): string | null {
     return row ? row.hours : null;
 }
 
-/** Status pelayanan berdasarkan waktu perangkat pengunjung. */
-function isServiceOpen(): boolean {
-    const now = new Date();
-    const day = now.getDay();
-    const minutes = now.getHours() * 60 + now.getMinutes();
+/** Status pelayanan berdasarkan zona waktu resmi WITA. */
+function isServiceOpen(now: Date): boolean {
+    const parts = new Intl.DateTimeFormat('en-US', {
+        timeZone: 'Asia/Makassar',
+        weekday: 'short',
+        hour: '2-digit',
+        minute: '2-digit',
+        hourCycle: 'h23',
+    }).formatToParts(now);
+    const values = Object.fromEntries(
+        parts.map((part) => [part.type, part.value]),
+    );
+    const minutes = Number(values.hour) * 60 + Number(values.minute);
 
-    return day >= 1 && day <= 5 && minutes >= 480 && minutes <= 990;
+    return (
+        ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'].includes(values.weekday) &&
+        minutes >= 480 &&
+        minutes <= 990
+    );
 }
 
 /**
@@ -35,14 +50,24 @@ export function TopBar({
     serviceHours = [],
     className,
 }: TopBarProps) {
-    const today = new Intl.DateTimeFormat('id-ID', {
-        weekday: 'long',
-        day: 'numeric',
-        month: 'long',
-        year: 'numeric',
-    }).format(new Date());
+    const mounted = useSyncExternalStore(
+        noop,
+        () => true,
+        () => false,
+    );
+    const now = mounted ? new Date() : null;
+
+    const today = now
+        ? new Intl.DateTimeFormat('id-ID', {
+              timeZone: 'Asia/Makassar',
+              weekday: 'long',
+              day: 'numeric',
+              month: 'long',
+              year: 'numeric',
+          }).format(now)
+        : 'Waktu layanan WITA';
     const hours = weekdayHours(serviceHours);
-    const open = isServiceOpen();
+    const open = now ? isServiceOpen(now) : null;
 
     return (
         <div
@@ -65,7 +90,7 @@ export function TopBar({
                         data-testid="top-bar-status"
                         className={cn(
                             'inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[0.65rem] font-bold tracking-[0.1em] uppercase',
-                            open
+                            open === true
                                 ? 'bg-[var(--color-accent-gold)]/18 text-[var(--color-accent-gold)]'
                                 : 'bg-white/8 text-white/55',
                         )}
@@ -73,12 +98,16 @@ export function TopBar({
                         <span
                             className={cn(
                                 'size-1.5 rounded-full',
-                                open
+                                open === true
                                     ? 'bg-[var(--color-accent-gold)]'
                                     : 'bg-white/45',
                             )}
                         />
-                        {open ? 'Pelayanan buka' : 'Pelayanan tutup'}
+                        {open === null
+                            ? 'Memuat status'
+                            : open
+                              ? 'Pelayanan buka'
+                              : 'Pelayanan tutup'}
                     </span>
                 </div>
 

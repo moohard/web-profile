@@ -119,13 +119,13 @@ export function FaqChat() {
     }
 
     return (
-        <div className="fixed right-4 bottom-22 z-50 flex flex-col items-end">
+        <div className="fixed right-[max(1rem,env(safe-area-inset-right))] bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-50 flex flex-col items-end">
             {open && (
                 <div
                     role="dialog"
                     aria-label="Asisten tanya jawab"
                     data-testid="faq-chat-panel"
-                    className="mb-3 flex h-[28rem] w-[min(22rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-xl border border-border bg-card shadow-xl"
+                    className="mb-3 flex h-[min(28rem,calc(100dvh-10rem-env(safe-area-inset-bottom)))] w-[min(22rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-xl border border-border bg-card shadow-xl"
                 >
                     <div className="flex items-center justify-between bg-[var(--brand-forest-deep,#123524)] px-4 py-3 text-white">
                         <div>

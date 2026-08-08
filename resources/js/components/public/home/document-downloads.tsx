@@ -39,7 +39,7 @@ export function DocumentDownloads({
             className={className}
             motif
         >
-            <div className="grid gap-10 lg:grid-cols-[0.85fr_1.15fr] lg:gap-16">
+            <div className="grid gap-8 md:grid-cols-[0.85fr_1.15fr] md:gap-10 lg:gap-16">
                 <div className="lg:sticky lg:top-28 lg:self-start">
                     <SectionHeading
                         id="documents-heading"

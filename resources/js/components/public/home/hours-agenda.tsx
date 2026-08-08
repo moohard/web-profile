@@ -41,7 +41,7 @@ export function HoursAgenda({
                 subtitle={subtitle}
                 eyebrow={eyebrow}
             />
-            <div className="grid grid-cols-1 gap-5 lg:grid-cols-[0.8fr_1.2fr]">
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-[0.8fr_1.2fr]">
                 <Reveal>
                     <ServiceHours rows={serviceHours} note={serviceHoursNote} />
                 </Reveal>

@@ -9,11 +9,14 @@ import {
     Facebook,
     Globe,
     Instagram,
+    Pause,
+    Play,
     Scale,
     Twitter,
     Youtube,
 } from 'lucide-react';
 import { m, useReducedMotion } from 'motion/react';
+import { useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
 
 export type HeroProps = {
@@ -109,6 +112,8 @@ export function Hero({
     variant = 'page',
 }: HeroProps) {
     const reduce = useReducedMotion();
+    const videoRef = useRef<HTMLVideoElement | null>(null);
+    const [videoPaused, setVideoPaused] = useState(Boolean(reduce));
     const hasImage = Boolean(image && image.trim() !== '');
     const isHome = variant === 'home';
     const status = serviceStatus(weekdayHours);
@@ -134,20 +139,56 @@ export function Hero({
             data-testid="hero-section"
             className={
                 isHome
-                    ? 'relative isolate overflow-hidden bg-[var(--brand-forest-ink)] pb-32 text-white md:pb-44'
+                    ? 'relative isolate overflow-hidden bg-[var(--brand-forest-ink)] pb-16 text-white sm:pb-20 md:pb-24'
                     : 'relative isolate overflow-hidden bg-[var(--brand-forest-ink)] text-white'
             }
         >
             {/* Media */}
             {hasImage && mediaType === 'video' ? (
-                <video
-                    src={image}
-                    muted
-                    playsInline
-                    autoPlay
-                    loop
-                    className="mask-fade-left absolute inset-y-0 right-0 -z-10 h-full w-full object-cover opacity-30 md:w-[62%]"
-                />
+                <>
+                    <video
+                        ref={videoRef}
+                        src={image}
+                        muted
+                        playsInline
+                        autoPlay={!reduce}
+                        loop
+                        onPlay={() => setVideoPaused(false)}
+                        onPause={() => setVideoPaused(true)}
+                        className="mask-fade-left absolute inset-y-0 right-0 -z-10 h-full w-full object-cover opacity-30 md:w-[62%]"
+                    />
+                    <button
+                        type="button"
+                        onClick={() => {
+                            const video = videoRef.current;
+
+                            if (!video) {
+                                return;
+                            }
+
+                            if (video.paused) {
+                                void video.play();
+                                setVideoPaused(false);
+                            } else {
+                                video.pause();
+                                setVideoPaused(true);
+                            }
+                        }}
+                        aria-pressed={videoPaused}
+                        aria-label={
+                            videoPaused
+                                ? 'Putar video latar'
+                                : 'Jeda video latar'
+                        }
+                        className="absolute top-4 right-4 z-20 flex size-11 items-center justify-center rounded-full bg-[var(--brand-forest-ink)]/90 text-white transition-colors hover:text-[var(--color-accent-gold)] focus-visible:ring-2 focus-visible:ring-[var(--color-accent-gold)] focus-visible:outline-none"
+                    >
+                        {videoPaused ? (
+                            <Play className="size-4" aria-hidden />
+                        ) : (
+                            <Pause className="size-4" aria-hidden />
+                        )}
+                    </button>
+                </>
             ) : hasImage ? (
                 <img
                     src={image}
@@ -178,7 +219,7 @@ export function Hero({
             <div
                 className={
                     isHome
-                        ? 'mx-auto grid w-full max-w-7xl gap-12 px-5 pt-16 sm:px-8 md:pt-24 lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:gap-16 lg:px-10'
+                        ? 'mx-auto grid w-full max-w-7xl gap-9 px-5 pt-12 sm:gap-10 sm:px-8 sm:pt-16 md:grid-cols-[1.05fr_0.95fr] md:items-center md:gap-8 md:pt-20 lg:grid-cols-[1.1fr_0.9fr] lg:gap-16 lg:px-10 lg:pt-24'
                         : 'mx-auto w-full max-w-7xl px-5 py-8 sm:px-8 md:py-11 lg:px-10'
                 }
             >
@@ -235,7 +276,7 @@ export function Hero({
                                     : 'https://ecourt.mahkamahagung.go.id'
                             }
                             data-testid="hero-primary-cta"
-                            className="group inline-flex min-h-12 items-center gap-2.5 rounded-full bg-[var(--color-accent-gold)] px-6 text-sm font-bold text-[var(--color-accent-gold-foreground)] transition-all duration-300 hover:bg-[color-mix(in_oklab,var(--accent-gold)_82%,var(--accent-orange))] hover:shadow-[0_16px_34px_-18px_rgba(200,145,47,0.9)] focus-visible:ring-2 focus-visible:ring-[var(--color-accent-gold)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--brand-forest-ink)] focus-visible:outline-none"
+                            className="group inline-flex min-h-12 w-full items-center justify-center gap-2.5 rounded-full bg-[var(--color-accent-gold)] px-6 text-center text-sm font-bold text-[var(--color-accent-gold-foreground)] transition-all duration-300 hover:bg-[color-mix(in_oklab,var(--accent-gold)_82%,var(--accent-orange))] hover:shadow-[0_16px_34px_-18px_rgba(200,145,47,0.9)] focus-visible:ring-2 focus-visible:ring-[var(--color-accent-gold)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--brand-forest-ink)] focus-visible:outline-none sm:w-auto"
                         >
                             {ctaText?.trim()
                                 ? ctaText
@@ -247,7 +288,7 @@ export function Hero({
                             target="_blank"
                             rel="noopener noreferrer"
                             data-testid="hero-sipp-cta"
-                            className="inline-flex min-h-12 items-center gap-2.5 rounded-full border border-white/25 px-6 text-sm font-semibold text-white transition-colors duration-300 hover:border-white/60 hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:outline-none"
+                            className="inline-flex min-h-12 w-full items-center justify-center gap-2.5 rounded-full border border-white/25 px-6 text-center text-sm font-semibold text-white transition-colors duration-300 hover:border-white/60 hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:outline-none sm:w-auto"
                         >
                             <Scale className="size-4" aria-hidden />
                             Cari Informasi Perkara
@@ -401,7 +442,7 @@ export function Hero({
                     <span className="text-[0.65rem] tracking-[0.2em] uppercase">
                         Gulir
                     </span>
-                    <ChevronDown className="size-4 animate-bounce" />
+                    <ChevronDown className="size-4 motion-safe:animate-pulse" />
                 </div>
             )}
         </section>

@@ -9,7 +9,8 @@ import {
     X,
 } from 'lucide-react';
 import { AnimatePresence, m, useReducedMotion } from 'motion/react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
+import InputError from '@/components/input-error';
 import { LocaleSwitcher } from '@/components/locale-switcher';
 import { Button } from '@/components/ui/button';
 import {
@@ -81,6 +82,8 @@ function SearchForm({
     className?: string;
 }) {
     const [term, setTerm] = useState('');
+    const [error, setError] = useState<string | null>(null);
+    const errorId = useId();
 
     return (
         <form
@@ -90,9 +93,12 @@ function SearchForm({
                 event.preventDefault();
 
                 if (term.trim() === '') {
+                    setError('Masukkan kata kunci pencarian.');
+
                     return;
                 }
 
+                setError(null);
                 router.get('/pencarian', { q: term.trim() });
                 onDone?.();
             }}
@@ -100,9 +106,17 @@ function SearchForm({
             <Input
                 autoFocus={autoFocus}
                 value={term}
-                onChange={(event) => setTerm(event.target.value)}
+                onChange={(event) => {
+                    setTerm(event.target.value);
+
+                    if (error) {
+                        setError(null);
+                    }
+                }}
                 placeholder="Cari layanan, berita, atau halaman…"
                 aria-label="Kata kunci pencarian"
+                aria-invalid={Boolean(error)}
+                aria-describedby={error ? errorId : undefined}
                 data-testid="header-search-input"
                 className="h-11 rounded-full border-[var(--hairline)] bg-card px-5 text-sm"
             />
@@ -115,6 +129,12 @@ function SearchForm({
             >
                 <Search className="size-4" />
             </Button>
+            <InputError
+                id={errorId}
+                message={error ?? undefined}
+                role="alert"
+                className="basis-full px-4"
+            />
         </form>
     );
 }
@@ -519,6 +539,7 @@ export function SiteHeader({
             >
                 <Link
                     href={homeUrl}
+                    aria-label={`Beranda — ${siteName}`}
                     data-testid="site-logo"
                     className="group flex shrink-0 items-center gap-3 rounded-xl focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                 >

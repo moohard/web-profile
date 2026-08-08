@@ -89,7 +89,7 @@ function ColumnTitle({ children }: { children: string }) {
 
 function CtaBand({ ecourtUrl }: { ecourtUrl: string }) {
     return (
-        <div className="mx-auto -mt-16 max-w-7xl px-5 sm:px-8 lg:px-10">
+        <div className="mx-auto -mt-8 max-w-7xl px-5 sm:px-8 md:-mt-10 lg:px-10">
             <div
                 data-testid="footer-cta-band"
                 className="relative isolate overflow-hidden rounded-[1.5rem] bg-[var(--brand-forest)] px-7 py-8 shadow-[0_30px_60px_-40px_rgba(16,40,24,0.9)] md:px-12 md:py-10"
@@ -108,13 +108,13 @@ function CtaBand({ ecourtUrl }: { ecourtUrl: string }) {
                             secara terbuka.
                         </h2>
                     </div>
-                    <div className="flex flex-wrap gap-3">
+                    <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
                         <a
                             href={ecourtUrl}
                             target="_blank"
                             rel="noopener noreferrer"
                             data-testid="footer-cta-ecourt"
-                            className="inline-flex min-h-12 items-center gap-2 rounded-full bg-[var(--color-accent-gold)] px-6 text-sm font-bold text-[var(--color-accent-gold-foreground)] transition-transform duration-300 hover:-translate-y-0.5"
+                            className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[var(--color-accent-gold)] px-6 text-center text-sm font-bold text-[var(--color-accent-gold-foreground)] transition-transform duration-300 hover:-translate-y-0.5 sm:w-auto"
                         >
                             <Scale className="size-4" aria-hidden />
                             Daftar via E-Court
@@ -124,7 +124,7 @@ function CtaBand({ ecourtUrl }: { ecourtUrl: string }) {
                             target="_blank"
                             rel="noopener noreferrer"
                             data-testid="footer-cta-siwas"
-                            className="inline-flex min-h-12 items-center gap-2 rounded-full border border-white/25 px-6 text-sm font-semibold text-white transition-colors duration-300 hover:border-white/60 hover:bg-white/10"
+                            className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full border border-white/25 px-6 text-center text-sm font-semibold text-white transition-colors duration-300 hover:border-white/60 hover:bg-white/10 sm:w-auto"
                         >
                             <MessageSquareWarning
                                 className="size-4"
@@ -208,7 +208,7 @@ export function SiteFooter({
             id="kontak"
             data-testid="site-footer"
             className={cn(
-                'relative isolate overflow-hidden bg-[var(--brand-forest-ink)] pt-16 text-white',
+                'relative isolate overflow-hidden bg-[var(--brand-forest-ink)] pt-20 text-white md:pt-24',
                 className,
             )}
         >

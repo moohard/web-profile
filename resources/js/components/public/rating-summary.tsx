@@ -111,11 +111,15 @@ export function RatingSummary({
                 noValidate
             >
                 <p className="text-sm font-medium">Beri penilaian Anda</p>
-                {criteria.map((criterion) => {
+                {criteria.map((criterion, criterionIndex) => {
                     const selectedScore =
                         form.data.scores.find(
                             (item) => item.criterion_id === criterion.id,
                         )?.score ?? 5;
+                    const errorId = `rating-${criterion.id}-error`;
+                    const scoreError = (
+                        form.errors as Record<string, string | undefined>
+                    )[`scores.${criterionIndex}.score`];
 
                     return (
                         <fieldset
@@ -125,11 +129,11 @@ export function RatingSummary({
                             <legend className="text-sm">
                                 {criterion.name}
                             </legend>
-                            <div className="flex gap-1">
+                            <div className="flex gap-0.5">
                                 {[1, 2, 3, 4, 5].map((score) => (
                                     <label
                                         key={score}
-                                        className="cursor-pointer"
+                                        className="relative flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-md focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2"
                                     >
                                         <input
                                             type="radio"
@@ -139,13 +143,17 @@ export function RatingSummary({
                                             onChange={() =>
                                                 updateScore(criterion.id, score)
                                             }
+                                            aria-describedby={
+                                                scoreError ? errorId : undefined
+                                            }
+                                            aria-invalid={Boolean(scoreError)}
                                             className="sr-only"
                                         />
                                         <span
                                             className={
                                                 score <= selectedScore
-                                                    ? 'text-amber-500'
-                                                    : 'text-muted-foreground'
+                                                    ? 'text-xl text-amber-500'
+                                                    : 'text-xl text-muted-foreground'
                                             }
                                             aria-hidden="true"
                                         >
@@ -157,6 +165,11 @@ export function RatingSummary({
                                     </label>
                                 ))}
                             </div>
+                            <InputError
+                                id={errorId}
+                                message={scoreError}
+                                className="basis-full"
+                            />
                         </fieldset>
                     );
                 })}

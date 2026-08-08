@@ -1,3 +1,5 @@
+import { Pause, Play } from 'lucide-react';
+import { useState } from 'react';
 import { Marquee } from '@/components/ui/marquee';
 import { cn } from '@/lib/utils';
 
@@ -32,12 +34,12 @@ export function ServiceMarquee({
     pauseOnHover = true,
     repeat = 4,
 }: ServiceMarqueeProps) {
-    const displayServices =
-        services?.length
-            ? services
-            : items?.length
-              ? items
-              : DEFAULT_SERVICE_LABELS;
+    const [paused, setPaused] = useState(false);
+    const displayServices = services?.length
+        ? services
+        : items?.length
+          ? items
+          : DEFAULT_SERVICE_LABELS;
 
     return (
         <section
@@ -59,6 +61,7 @@ export function ServiceMarquee({
 
             <Marquee
                 pauseOnHover={pauseOnHover}
+                paused={paused}
                 repeat={repeat}
                 className="[--duration:42s] [--gap:2.5rem] motion-reduce:animate-none"
             >
@@ -75,6 +78,19 @@ export function ServiceMarquee({
                     </div>
                 ))}
             </Marquee>
+            <button
+                type="button"
+                onClick={() => setPaused((value) => !value)}
+                aria-pressed={paused}
+                aria-label={paused ? 'Putar pita layanan' : 'Jeda pita layanan'}
+                className="absolute top-1/2 right-4 z-20 flex size-11 -translate-y-1/2 items-center justify-center rounded-full bg-[var(--brand-forest-ink)] text-white transition-colors hover:text-[var(--color-accent-gold)] focus-visible:ring-2 focus-visible:ring-[var(--color-accent-gold)] focus-visible:outline-none"
+            >
+                {paused ? (
+                    <Play className="size-4" aria-hidden />
+                ) : (
+                    <Pause className="size-4" aria-hidden />
+                )}
+            </button>
         </section>
     );
 }
