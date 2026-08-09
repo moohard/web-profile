@@ -21,11 +21,13 @@ class HomepageLinkRequest extends FormRequest
     {
         return [
             'group' => ['required', Rule::in(HomepageLink::GROUPS)],
-            'title' => ['required', 'string', 'max:255'],
-            'description' => ['nullable', 'string', 'max:1000'],
+            'translations' => ['required', 'array', 'min:1'],
+            'translations.*.language_id' => ['required', 'integer', 'exists:languages,id', 'distinct'],
+            'translations.*.title' => ['required', 'string', 'max:255'],
+            'translations.*.description' => ['nullable', 'string', 'max:1000'],
+            'translations.*.cta_label' => ['nullable', 'string', 'max:80'],
             'url' => ['required', 'string', 'max:2048', new SafeUrl],
             'icon' => ['nullable', 'string', 'max:64'],
-            'cta_label' => ['nullable', 'string', 'max:80'],
             'badge' => ['nullable', 'string', 'max:40'],
             'accent' => ['nullable', Rule::in(['green', 'gold', 'orange'])],
             'tier' => ['nullable', Rule::in(['primary', 'secondary'])],
@@ -48,7 +50,7 @@ class HomepageLinkRequest extends FormRequest
     {
         return [
             'group' => 'bagian',
-            'title' => 'judul',
+            'translations.*.title' => 'judul',
             'url' => 'tautan',
             'sort_order' => 'urutan',
         ];

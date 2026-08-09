@@ -18,8 +18,10 @@ class InnovationRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'title' => ['required', 'string', 'max:255'],
-            'icon' => ['required', 'string', 'max:255'],
+            'translations' => ['required', 'array', 'min:1'],
+            'translations.*.language_id' => ['required', 'integer', 'exists:languages,id', 'distinct'],
+            'translations.*.title' => ['required', 'string', 'max:255'],
+            'icon' => ['required', 'string', 'max:64'],
             'link' => ['nullable', 'string', 'max:2048', new SafeUrl],
             'sort_order' => ['required', 'integer', 'min:0'],
         ];

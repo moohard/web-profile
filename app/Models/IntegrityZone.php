@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Models\Concerns\LogsAdminActivity;
+use App\Support\HasTranslations;
 use Database\Factories\IntegrityZoneFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * @property int $id
@@ -21,6 +23,7 @@ class IntegrityZone extends Model
     /** @use HasFactory<IntegrityZoneFactory> */
     use HasFactory;
 
+    use HasTranslations;
     use LogsAdminActivity;
 
     protected $fillable = [
@@ -35,5 +38,11 @@ class IntegrityZone extends Model
         return [
             'sort_order' => 'integer',
         ];
+    }
+
+    /** @return HasMany<IntegrityZoneTranslation, $this> */
+    public function translations(): HasMany
+    {
+        return $this->hasMany(IntegrityZoneTranslation::class);
     }
 }

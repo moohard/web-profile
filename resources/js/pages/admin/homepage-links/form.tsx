@@ -1,5 +1,7 @@
 import { Head, useForm, useHttp } from '@inertiajs/react';
 import { useRef } from 'react';
+import LanguageTabs from '@/components/admin/language-tabs';
+import type { LanguageOption } from '@/components/admin/language-tabs';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -8,43 +10,92 @@ import { Label } from '@/components/ui/label';
 import { ICON_NAMES } from '@/lib/lucide-icon';
 import homepageLinks from '@/routes/admin/homepage-links';
 import { GROUP_LABELS } from './index';
-import type { HomepageLink } from './index';
+
+type LinkTranslation = {
+    language_id: number;
+    title: string;
+    description: string | null;
+    cta_label: string | null;
+};
+
+type HomepageLink = {
+    id: number;
+    group: string;
+    url: string;
+    icon: string | null;
+    badge: string | null;
+    accent: string | null;
+    tier: string | null;
+    is_external: boolean;
+    is_active: boolean;
+    sort_order: number;
+    translations: LinkTranslation[];
+};
+
+type TranslationFormState = {
+    title: string;
+    description: string;
+    cta_label: string;
+};
 
 type LinkForm = {
     group: string;
-    title: string;
-    description: string;
     url: string;
     icon: string;
-    cta_label: string;
     badge: string;
     accent: string;
     tier: string;
     is_external: boolean;
     is_active: boolean;
     sort_order: number;
+    translations: Record<number, TranslationFormState>;
 };
 
 const ICON_SUGGESTIONS = ICON_NAMES;
-
 const selectClass =
     'h-9 w-full rounded-md border border-input bg-background px-3 text-sm shadow-xs';
 
-export default function HomepageLinkForm({ link }: { link?: HomepageLink }) {
+function buildInitialTranslations(
+    languages: LanguageOption[],
+    link?: HomepageLink,
+): Record<number, TranslationFormState> {
+    return Object.fromEntries(
+        languages.map((language) => {
+            const existing = link?.translations.find(
+                (translation) => translation.language_id === language.id,
+            );
+
+            return [
+                language.id,
+                {
+                    title: existing?.title ?? '',
+                    description: existing?.description ?? '',
+                    cta_label: existing?.cta_label ?? '',
+                },
+            ];
+        }),
+    );
+}
+
+export default function HomepageLinkForm({
+    link,
+    languages = [],
+}: {
+    link?: HomepageLink;
+    languages?: LanguageOption[];
+}) {
     const editing = link !== undefined;
     const form = useForm<LinkForm>({
         group: link?.group ?? 'quick_access',
-        title: link?.title ?? '',
-        description: link?.description ?? '',
         url: link?.url ?? '',
         icon: link?.icon ?? '',
-        cta_label: link?.cta_label ?? '',
         badge: link?.badge ?? '',
         accent: link?.accent ?? 'green',
         tier: link?.tier ?? 'secondary',
         is_external: link?.is_external ?? false,
         is_active: link?.is_active ?? true,
         sort_order: link?.sort_order ?? 0,
+        translations: buildInitialTranslations(languages, link),
     });
 
     const isQuickAccess = form.data.group === 'quick_access';
@@ -75,12 +126,24 @@ export default function HomepageLinkForm({ link }: { link?: HomepageLink }) {
     function submit(event: React.FormEvent) {
         event.preventDefault();
         form.transform((data) => ({
-            ...data,
+            group: data.group,
+            url: data.url,
             icon: isQuickAccess ? data.icon : '',
-            cta_label: isQuickAccess ? data.cta_label : '',
-            tier: isQuickAccess ? data.tier : '',
             badge: isLiveInfo ? data.badge : '',
             accent: isQuickAccess || isLiveInfo ? data.accent : '',
+            tier: isQuickAccess ? data.tier : '',
+            is_external: data.is_external,
+            is_active: data.is_active,
+            sort_order: data.sort_order,
+            translations: languages.map((language) => ({
+                language_id: language.id,
+                title: data.translations[language.id]?.title ?? '',
+                description:
+                    data.translations[language.id]?.description || null,
+                cta_label: isQuickAccess
+                    ? data.translations[language.id]?.cta_label || null
+                    : null,
+            })),
         }));
 
         if (editing) {
@@ -122,32 +185,105 @@ export default function HomepageLinkForm({ link }: { link?: HomepageLink }) {
                         <InputError message={form.errors.group} />
                     </div>
 
-                    <div className="space-y-1">
-                        <Label htmlFor="title">Judul</Label>
-                        <Input
-                            id="title"
-                            data-testid="homepage-link-title"
-                            value={form.data.title}
-                            onChange={(event) =>
-                                form.setData('title', event.target.value)
-                            }
-                        />
-                        <InputError message={form.errors.title} />
-                    </div>
-
-                    <div className="space-y-1">
-                        <Label htmlFor="description">Deskripsi</Label>
-                        <textarea
-                            id="description"
-                            data-testid="homepage-link-description"
-                            value={form.data.description}
-                            onChange={(event) =>
-                                form.setData('description', event.target.value)
-                            }
-                            className="min-h-20 w-full rounded-md border bg-transparent px-3 py-2 text-sm shadow-xs"
-                        />
-                        <InputError message={form.errors.description} />
-                    </div>
+                    <LanguageTabs
+                        languages={languages}
+                        idPrefix="homepage-link"
+                        renderPanel={(language) => (
+                            <div className="space-y-3">
+                                <div className="space-y-1">
+                                    <Label htmlFor={`title-${language.id}`}>
+                                        Judul ({language.code})
+                                    </Label>
+                                    <Input
+                                        id={`title-${language.id}`}
+                                        data-testid={`homepage-link-title-${language.code}`}
+                                        value={
+                                            form.data.translations[language.id]
+                                                ?.title ?? ''
+                                        }
+                                        onChange={(event) =>
+                                            form.setData('translations', {
+                                                ...form.data.translations,
+                                                [language.id]: {
+                                                    ...form.data.translations[
+                                                        language.id
+                                                    ],
+                                                    title: event.target.value,
+                                                },
+                                            })
+                                        }
+                                    />
+                                    <InputError
+                                        message={
+                                            (form.errors as Record<string, string>)[
+                                                `translations.${languages.findIndex((entry) => entry.id === language.id)}.title`
+                                            ]
+                                        }
+                                    />
+                                </div>
+                                <div className="space-y-1">
+                                    <Label
+                                        htmlFor={`description-${language.id}`}
+                                    >
+                                        Deskripsi ({language.code})
+                                    </Label>
+                                    <textarea
+                                        id={`description-${language.id}`}
+                                        data-testid={`homepage-link-description-${language.code}`}
+                                        value={
+                                            form.data.translations[language.id]
+                                                ?.description ?? ''
+                                        }
+                                        onChange={(event) =>
+                                            form.setData('translations', {
+                                                ...form.data.translations,
+                                                [language.id]: {
+                                                    ...form.data.translations[
+                                                        language.id
+                                                    ],
+                                                    description:
+                                                        event.target.value,
+                                                },
+                                            })
+                                        }
+                                        className="min-h-20 w-full rounded-md border bg-transparent px-3 py-2 text-sm shadow-xs"
+                                    />
+                                </div>
+                                {isQuickAccess && (
+                                    <div className="space-y-1">
+                                        <Label
+                                            htmlFor={`cta-${language.id}`}
+                                        >
+                                            Teks tombol ({language.code})
+                                        </Label>
+                                        <Input
+                                            id={`cta-${language.id}`}
+                                            data-testid={`homepage-link-cta-${language.code}`}
+                                            value={
+                                                form.data.translations[
+                                                    language.id
+                                                ]?.cta_label ?? ''
+                                            }
+                                            onChange={(event) =>
+                                                form.setData('translations', {
+                                                    ...form.data.translations,
+                                                    [language.id]: {
+                                                        ...form.data
+                                                            .translations[
+                                                            language.id
+                                                        ],
+                                                        cta_label:
+                                                            event.target.value,
+                                                    },
+                                                })
+                                            }
+                                            placeholder="Cek Perkara"
+                                        />
+                                    </div>
+                                )}
+                            </div>
+                        )}
+                    />
 
                     <div className="space-y-1">
                         <Label htmlFor="url">
@@ -223,31 +359,8 @@ export default function HomepageLinkForm({ link }: { link?: HomepageLink }) {
                                         <option key={name} value={name} />
                                     ))}
                                 </datalist>
-                                <p className="text-xs text-muted-foreground">
-                                    Pilih dari daftar ikon yang tersedia (klik
-                                    kolom untuk melihat saran). Nama di luar
-                                    daftar akan memakai ikon default.
-                                </p>
                                 <InputError message={form.errors.icon} />
                             </div>
-
-                            <div className="space-y-1">
-                                <Label htmlFor="cta_label">Teks tombol</Label>
-                                <Input
-                                    id="cta_label"
-                                    data-testid="homepage-link-cta"
-                                    value={form.data.cta_label}
-                                    onChange={(event) =>
-                                        form.setData(
-                                            'cta_label',
-                                            event.target.value,
-                                        )
-                                    }
-                                    placeholder="Cek Perkara"
-                                />
-                                <InputError message={form.errors.cta_label} />
-                            </div>
-
                             <div className="space-y-1">
                                 <Label htmlFor="tier">Tier tampilan</Label>
                                 <select

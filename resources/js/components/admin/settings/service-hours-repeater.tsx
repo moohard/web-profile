@@ -1,5 +1,6 @@
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Field } from './field';
@@ -7,15 +8,30 @@ import { emptyServiceHour } from './helpers';
 import type { ServiceHourRow, SettingsFormApi } from './types';
 
 /**
- * Repeater jadwal pelayanan. Baris terakhir tidak dapat dihapus agar tabel
- * jam pelayanan pada beranda tidak pernah kosong.
+ * Repeater jadwal pelayanan per bahasa. Baris terakhir tidak dapat dihapus
+ * agar tabel jam pelayanan pada beranda tidak pernah kosong.
  */
-export function ServiceHoursRepeater({ form }: { form: SettingsFormApi }) {
-    /** Mengganti satu baris pada indeks tertentu tanpa memutasi array asal. */
+export function ServiceHoursRepeater({
+    form,
+    languageId,
+    languageIndex,
+}: {
+    form: SettingsFormApi;
+    languageId: number;
+    languageIndex: number;
+}) {
+    const rows = form.data.service_hours[languageId] ?? [emptyServiceHour()];
+
+    function setRows(nextRows: ServiceHourRow[]) {
+        form.setData('service_hours', {
+            ...form.data.service_hours,
+            [languageId]: nextRows,
+        });
+    }
+
     function updateRow(index: number, patch: Partial<ServiceHourRow>) {
-        form.setData(
-            'service_hours',
-            form.data.service_hours.map((row, rowIndex) =>
+        setRows(
+            rows.map((row, rowIndex) =>
                 rowIndex === index ? { ...row, ...patch } : row,
             ),
         );
@@ -29,32 +45,27 @@ export function ServiceHoursRepeater({ form }: { form: SettingsFormApi }) {
                     type="button"
                     variant="outline"
                     size="sm"
-                    onClick={() =>
-                        form.setData('service_hours', [
-                            ...form.data.service_hours,
-                            emptyServiceHour(),
-                        ])
-                    }
+                    onClick={() => setRows([...rows, emptyServiceHour()])}
                 >
                     Tambah baris
                 </Button>
             </div>
-            {form.data.service_hours.map((row, index) => (
+            {rows.map((row, index) => (
                 <div
-                    key={`service-hour-${index}`}
-                    className="grid gap-3 rounded-lg border p-3 md:grid-cols-[1fr_1fr_1fr_auto]"
+                    key={`service-hour-${languageId}-${index}`}
+                    className="grid gap-3 rounded-lg border p-3 md:grid-cols-[1fr_1fr_1fr_auto_auto]"
                 >
                     <Field
                         label="Label"
-                        id={`service_hours_${index}_label`}
+                        id={`service_hours_${languageId}_${index}_label`}
                         error={
                             (form.errors as Record<string, string>)[
-                                `service_hours.${index}.label`
+                                `service_hours.${languageIndex}.rows.${index}.label`
                             ]
                         }
                     >
                         <Input
-                            id={`service_hours_${index}_label`}
+                            id={`service_hours_${languageId}_${index}_label`}
                             value={row.label}
                             onChange={(event) =>
                                 updateRow(index, { label: event.target.value })
@@ -64,15 +75,15 @@ export function ServiceHoursRepeater({ form }: { form: SettingsFormApi }) {
                     </Field>
                     <Field
                         label="Jam"
-                        id={`service_hours_${index}_hours`}
+                        id={`service_hours_${languageId}_${index}_hours`}
                         error={
                             (form.errors as Record<string, string>)[
-                                `service_hours.${index}.hours`
+                                `service_hours.${languageIndex}.rows.${index}.hours`
                             ]
                         }
                     >
                         <Input
-                            id={`service_hours_${index}_hours`}
+                            id={`service_hours_${languageId}_${index}_hours`}
                             value={row.hours}
                             onChange={(event) =>
                                 updateRow(index, { hours: event.target.value })
@@ -82,15 +93,15 @@ export function ServiceHoursRepeater({ form }: { form: SettingsFormApi }) {
                     </Field>
                     <Field
                         label="Catatan"
-                        id={`service_hours_${index}_note`}
+                        id={`service_hours_${languageId}_${index}_note`}
                         error={
                             (form.errors as Record<string, string>)[
-                                `service_hours.${index}.note`
+                                `service_hours.${languageIndex}.rows.${index}.note`
                             ]
                         }
                     >
                         <Input
-                            id={`service_hours_${index}_note`}
+                            id={`service_hours_${languageId}_${index}_note`}
                             value={row.note ?? ''}
                             onChange={(event) =>
                                 updateRow(index, {
@@ -100,20 +111,34 @@ export function ServiceHoursRepeater({ form }: { form: SettingsFormApi }) {
                             placeholder="Istirahat 12.00–13.00"
                         />
                     </Field>
+                    <div className="flex items-end pb-1">
+                        <div className="flex items-center gap-2">
+                            <Checkbox
+                                id={`service_hours_${languageId}_${index}_closed`}
+                                checked={row.closed === true}
+                                onCheckedChange={(checked) =>
+                                    updateRow(index, {
+                                        closed: checked === true,
+                                    })
+                                }
+                            />
+                            <Label
+                                htmlFor={`service_hours_${languageId}_${index}_closed`}
+                                className="text-xs"
+                            >
+                                Tutup
+                            </Label>
+                        </div>
+                    </div>
                     <div className="flex items-end">
                         <Button
                             type="button"
                             variant="ghost"
                             size="sm"
                             className="text-destructive"
-                            disabled={form.data.service_hours.length <= 1}
+                            disabled={rows.length <= 1}
                             onClick={() =>
-                                form.setData(
-                                    'service_hours',
-                                    form.data.service_hours.filter(
-                                        (_, i) => i !== index,
-                                    ),
-                                )
+                                setRows(rows.filter((_, i) => i !== index))
                             }
                         >
                             Hapus
@@ -121,7 +146,7 @@ export function ServiceHoursRepeater({ form }: { form: SettingsFormApi }) {
                     </div>
                 </div>
             ))}
-            <InputError message={form.errors.service_hours} />
+            <InputError message={form.errors.service_hours as string} />
         </div>
     );
 }

@@ -19,8 +19,10 @@ class AwardRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'title' => ['required', 'string', 'max:255'],
-            'description' => ['nullable', 'string'],
+            'translations' => ['required', 'array', 'min:1'],
+            'translations.*.language_id' => ['required', 'integer', 'exists:languages,id', 'distinct'],
+            'translations.*.title' => ['required', 'string', 'max:255'],
+            'translations.*.description' => ['nullable', 'string'],
             'image_path' => ['nullable', 'string', 'max:2048', $this->safeMediaPath()],
             'year' => ['nullable', 'integer'],
             'link' => ['nullable', 'string', 'max:2048', new SafeUrl],

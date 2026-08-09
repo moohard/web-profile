@@ -43,6 +43,10 @@ class PublicLayoutProps
             Cache::forget("public_home.{$languageId}");
         }
 
+        foreach (Language::query()->pluck('code') as $code) {
+            Cache::forget("public_ui_strings.{$code}");
+        }
+
         foreach (['public_region.version', 'public_search.version', 'public_response.version'] as $versionKey) {
             $version = (int) Cache::get($versionKey, 1);
             Cache::forever($versionKey, $version + 1);
@@ -83,7 +87,7 @@ class PublicLayoutProps
                 'footerMenu' => $footerMenu,
                 'siteName' => $site->site_name,
                 'logoPath' => $site->logo_path,
-                'announcementTicker' => $site->announcement_ticker,
+                'announcementTicker' => setting_translated(SettingTranslationKeys::ANNOUNCEMENT_TICKER),
                 'ecourtUrl' => $site->ecourt_url ?: (string) config('homepage.ecourt_url'),
                 'relatedLinks' => HomepageLink::query()
                     ->activeGroup('related_link')
@@ -106,7 +110,18 @@ class PublicLayoutProps
                     'email' => $site->email,
                     'social_links' => $site->social_links,
                     'maps_embed' => $site->maps_embed,
-                    'service_hours' => self::serviceHours($site),
+                    'service_hours' => ServiceHoursParser::forFooter(
+                        ServiceHoursParser::normalize(
+                            setting_translated_json(SettingTranslationKeys::SERVICE_HOURS),
+                        ),
+                    ),
+                    'cta' => [
+                        'eyebrow' => setting_translated(SettingTranslationKeys::FOOTER_CTA_EYEBROW),
+                        'title' => setting_translated(SettingTranslationKeys::FOOTER_CTA_TITLE),
+                        'subtitle' => setting_translated(SettingTranslationKeys::FOOTER_CTA_SUBTITLE),
+                        'ecourt' => setting_translated(SettingTranslationKeys::FOOTER_CTA_ECOURT),
+                        'complaint' => setting_translated(SettingTranslationKeys::FOOTER_CTA_COMPLAINT),
+                    ],
                 ],
                 'rating' => $rating,
             ];
@@ -115,6 +130,7 @@ class PublicLayoutProps
         return [
             ...$cached,
             'localeLinks' => $localeLinks,
+            'ui' => PublicUiStrings::forLocale(app()->getLocale()),
             'turnstileSiteKey' => config('services.turnstile.site_key'),
             'faqChatEnabled' => AiConfig::resolve(AiTask::FaqAnswer) !== null,
             'galleryUrl' => LocaleUrl::for(app()->getLocale(), '/galeri'),

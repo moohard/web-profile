@@ -1,4 +1,6 @@
 import { Head, useForm } from '@inertiajs/react';
+import LanguageTabs from '@/components/admin/language-tabs';
+import type { LanguageOption } from '@/components/admin/language-tabs';
 import InputError from '@/components/input-error';
 import { MediaPicker } from '@/components/media/media-picker';
 import { Button } from '@/components/ui/button';
@@ -6,36 +8,82 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import awardsRoutes from '@/routes/admin/awards';
 
-type Award = {
-    id: number;
+type AwardTranslation = {
+    language_id: number;
     title: string;
     description: string | null;
+};
+
+type Award = {
+    id: number;
     image_path: string | null;
     year: number | null;
     link: string | null;
     sort_order: number;
+    translations: AwardTranslation[];
 };
-type AwardForm = {
+
+type TranslationFormState = {
     title: string;
     description: string;
+};
+
+type AwardForm = {
     image_path: string;
     year: number | null;
     link: string;
     sort_order: number;
+    translations: Record<number, TranslationFormState>;
 };
 
-export default function AwardForm({ award }: { award?: Award }) {
+function buildInitialTranslations(
+    languages: LanguageOption[],
+    award?: Award,
+): Record<number, TranslationFormState> {
+    return Object.fromEntries(
+        languages.map((language) => {
+            const existing = award?.translations.find(
+                (translation) => translation.language_id === language.id,
+            );
+
+            return [
+                language.id,
+                {
+                    title: existing?.title ?? '',
+                    description: existing?.description ?? '',
+                },
+            ];
+        }),
+    );
+}
+
+export default function AwardForm({
+    award,
+    languages = [],
+}: {
+    award?: Award;
+    languages?: LanguageOption[];
+}) {
     const form = useForm<AwardForm>({
-        title: award?.title ?? '',
-        description: award?.description ?? '',
         image_path: award?.image_path ?? '',
         year: award?.year ?? null,
         link: award?.link ?? '',
         sort_order: award?.sort_order ?? 0,
+        translations: buildInitialTranslations(languages, award),
     });
     const editing = award !== undefined;
+
     function submit(event: React.FormEvent) {
         event.preventDefault();
+        form.transform((data) => ({
+            ...data,
+            translations: languages.map((language) => ({
+                language_id: language.id,
+                title: data.translations[language.id]?.title ?? '',
+                description:
+                    data.translations[language.id]?.description || null,
+            })),
+        }));
 
         if (editing) {
             form.put(awardsRoutes.update.url(award.id));
@@ -52,27 +100,65 @@ export default function AwardForm({ award }: { award?: Award }) {
                     {editing ? 'Ubah penghargaan' : 'Tambah penghargaan'}
                 </h1>
                 <form onSubmit={submit} className="max-w-2xl space-y-4">
-                    <Field
-                        label="Judul"
-                        id="title"
-                        value={form.data.title}
-                        onChange={(value) => form.setData('title', value)}
-                        error={form.errors.title}
+                    <LanguageTabs
+                        languages={languages}
+                        idPrefix="award"
+                        renderPanel={(language) => (
+                            <div className="space-y-3">
+                                <Field
+                                    label={`Judul (${language.code})`}
+                                    id={`award-title-${language.id}`}
+                                    value={
+                                        form.data.translations[language.id]
+                                            ?.title ?? ''
+                                    }
+                                    onChange={(value) =>
+                                        form.setData('translations', {
+                                            ...form.data.translations,
+                                            [language.id]: {
+                                                ...form.data.translations[
+                                                    language.id
+                                                ],
+                                                title: value,
+                                            },
+                                        })
+                                    }
+                                    error={
+                                        (form.errors as Record<string, string>)[
+                                            `translations.${languages.findIndex((entry) => entry.id === language.id)}.title`
+                                        ]
+                                    }
+                                />
+                                <div className="space-y-1">
+                                    <Label
+                                        htmlFor={`award-description-${language.id}`}
+                                    >
+                                        Deskripsi ({language.code})
+                                    </Label>
+                                    <textarea
+                                        id={`award-description-${language.id}`}
+                                        value={
+                                            form.data.translations[language.id]
+                                                ?.description ?? ''
+                                        }
+                                        onChange={(event) =>
+                                            form.setData('translations', {
+                                                ...form.data.translations,
+                                                [language.id]: {
+                                                    ...form.data.translations[
+                                                        language.id
+                                                    ],
+                                                    description:
+                                                        event.target.value,
+                                                },
+                                            })
+                                        }
+                                        className="min-h-24 w-full rounded-md border bg-transparent px-3 py-2 text-sm shadow-xs"
+                                    />
+                                </div>
+                            </div>
+                        )}
                     />
-                    <div className="space-y-1">
-                        <Label htmlFor="description">Deskripsi</Label>
-                        <textarea
-                            id="description"
-                            value={form.data.description}
-                            onChange={(
-                                event: React.ChangeEvent<HTMLTextAreaElement>,
-                            ) =>
-                                form.setData('description', event.target.value)
-                            }
-                            className="min-h-24 w-full rounded-md border bg-transparent px-3 py-2 text-sm shadow-xs"
-                        />
-                        <InputError message={form.errors.description} />
-                    </div>
                     <MediaField
                         value={form.data.image_path}
                         onPick={(url) => form.setData('image_path', url)}
@@ -146,6 +232,7 @@ function Field({
         </div>
     );
 }
+
 function MediaField({
     value,
     onPick,
@@ -172,6 +259,7 @@ function MediaField({
         </div>
     );
 }
+
 function Actions({ processing, href }: { processing: boolean; href: string }) {
     return (
         <div className="flex gap-2">

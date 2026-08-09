@@ -1,3 +1,5 @@
+import type { PublicUiStrings } from './public-ui-strings';
+
 export type PublicLayoutProps = {
     whatsapp: {
         number: string | null;
@@ -12,6 +14,13 @@ export type PublicLayoutProps = {
         social_links: Record<string, string>;
         maps_embed?: string | null;
         service_hours?: { label: string; hours: string }[];
+        cta?: {
+            eyebrow?: string | null;
+            title?: string | null;
+            subtitle?: string | null;
+            ecourt?: string | null;
+            complaint?: string | null;
+        };
     };
     rating: {
         totalRespondents: number;
@@ -22,4 +31,5 @@ export type PublicLayoutProps = {
             total: number;
         }[];
     };
+    ui?: PublicUiStrings;
 };

@@ -93,10 +93,41 @@ if (! function_exists('setting_translated')) {
     }
 }
 
+if (! function_exists('setting_translated_json')) {
+    /**
+     * Ambil nilai JSON setting yang diterjemahkan, decode ke array.
+     * Fallback: locale aktif → bahasa default → null.
+     *
+     * @return array<mixed>|null
+     */
+    function setting_translated_json(string $key, ?string $locale = null): ?array
+    {
+        $raw = setting_translated($key, $locale);
+
+        if ($raw === null || $raw === '') {
+            return null;
+        }
+
+        $decoded = json_decode($raw, true);
+
+        return is_array($decoded) ? $decoded : null;
+    }
+}
+
 if (! function_exists('setting_translated_flush')) {
     function setting_translated_flush(string $key): void
     {
         Language::all()->each(fn (Language $l) => Cache::forget("setting_translated.{$key}.{$l->code}")
         );
+    }
+}
+
+if (! function_exists('setting_translated_flush_keys')) {
+    /** @param  list<string>  $keys */
+    function setting_translated_flush_keys(array $keys): void
+    {
+        foreach ($keys as $key) {
+            setting_translated_flush($key);
+        }
     }
 }

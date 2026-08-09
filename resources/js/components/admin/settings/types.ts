@@ -5,6 +5,7 @@ export type ServiceHourRow = {
     label: string;
     hours: string;
     note: string | null;
+    closed?: boolean;
 };
 
 /** Teks eyebrow/judul/subjudul untuk satu section beranda. */
@@ -29,17 +30,12 @@ export type SiteSettings = {
     hero_enabled: boolean;
     hero_media_type: 'image' | 'video';
     hero_media_path: string | null;
-    hero_heading: string | null;
-    hero_subheading: string | null;
-    hero_cta_text: string | null;
     hero_cta_link: string | null;
     stats_perkara_masuk: number;
     stats_perkara_putus: number;
     stats_sidang_hari_ini: number;
     stats_kunjungan: number;
-    announcement_ticker: string | null;
-    service_hours: ServiceHourRow[];
-    service_hours_note: string | null;
+
     survey_skm: number;
     survey_spak: number;
     survey_spkp: number;
@@ -48,8 +44,7 @@ export type SiteSettings = {
     survey_url: string | null;
     direktori_putusan_url: string | null;
     ecourt_url: string | null;
-    marquee_items: string[];
-    homepage_section_texts: SectionTextRow[];
+
     retention_contact_months: number;
     retention_rating_months: number;
 };
@@ -81,6 +76,7 @@ export type FooterText = {
  * lalu dikembalikan ke bentuk list oleh `form.transform` saat submit.
  */
 export type SiteSettingsForm = SiteSettings &
+    HomepageTranslations &
     SeoSettings & {
         footer_text: Record<number, string>;
         whatsapp_number: string;
@@ -94,3 +90,28 @@ export type SiteSettingsForm = SiteSettings &
  * bukan varian precognitive.
  */
 export type SettingsFormApi = InertiaFormProps<SiteSettingsForm>;
+
+
+export type LocaleScalarMap = Record<number, string>;
+export type LocaleMarqueeMap = Record<number, string[]>;
+export type LocaleServiceHoursMap = Record<number, ServiceHourRow[]>;
+export type LocaleSectionTextsMap = Record<number, SectionTextRow[]>;
+
+export type HomepageTranslations = {
+    hero_heading: LocaleScalarMap;
+    hero_subheading: LocaleScalarMap;
+    hero_cta_text: LocaleScalarMap;
+    announcement_ticker: LocaleScalarMap;
+    service_hours: LocaleServiceHoursMap;
+    service_hours_note: LocaleScalarMap;
+    marquee_items: LocaleMarqueeMap;
+    homepage_section_texts: LocaleSectionTextsMap;
+    direktori_putusan_title: LocaleScalarMap;
+    direktori_putusan_description: LocaleScalarMap;
+    direktori_putusan_cta: LocaleScalarMap;
+    footer_cta_eyebrow: LocaleScalarMap;
+    footer_cta_title: LocaleScalarMap;
+    footer_cta_subtitle: LocaleScalarMap;
+    footer_cta_ecourt: LocaleScalarMap;
+    footer_cta_complaint: LocaleScalarMap;
+};

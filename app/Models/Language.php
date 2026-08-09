@@ -113,6 +113,10 @@ class Language extends Model
             PostTranslation::class,
             RatingCriterionTranslation::class,
             SettingTranslation::class,
+            HomepageLinkTranslation::class,
+            AwardTranslation::class,
+            InnovationTranslation::class,
+            IntegrityZoneTranslation::class,
             TagTranslation::class,
             WidgetTranslation::class,
         ];

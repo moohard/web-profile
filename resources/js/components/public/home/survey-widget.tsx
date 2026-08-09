@@ -2,6 +2,7 @@ import { ExternalLink, Star, Users } from 'lucide-react';
 import { Section } from '@/components/public/home/section';
 import { SectionHeading } from '@/components/public/home/section-heading';
 import { Reveal } from '@/components/public/reveal';
+import type { PublicUiStrings } from '@/types/public-ui-strings';
 
 export type SurveyData = {
     skm: number;
@@ -13,6 +14,7 @@ export type SurveyData = {
 };
 
 export type SurveyWidgetProps = {
+    ui?: PublicUiStrings['survey'];
     survey?: SurveyData | null;
     eyebrow?: string;
     title?: string;
@@ -65,12 +67,15 @@ function ScoreBar({
  * Ringkasan hasil survei layanan (SKM / SPAK / SPKP) dengan bar progres.
  */
 export function SurveyWidget({
+    ui,
     survey,
-    eyebrow = 'Survei Layanan',
-    title = 'Suara masyarakat atas layanan kami',
+    eyebrow,
+    title,
     subtitle,
     className,
 }: SurveyWidgetProps) {
+    const resolvedEyebrow = eyebrow ?? ui?.eyebrow ?? 'Survei Layanan';
+    const resolvedTitle = title ?? ui?.title ?? 'Suara masyarakat atas layanan kami';
     if (!survey) {
         return null;
     }
@@ -86,19 +91,19 @@ export function SurveyWidget({
                 <div>
                     <SectionHeading
                         id="survey-heading"
-                        title={title}
+                        title={resolvedTitle}
                         subtitle={
                             subtitle ||
                             (survey.period
-                                ? `Hasil pengukuran periode ${survey.period}.`
-                                : 'Indeks kepuasan masyarakat dan persepsi anti korupsi.')
+                                ? (ui?.subtitle_period ?? 'Hasil pengukuran periode :period.').replace(':period', survey.period)
+                                : (ui?.subtitle_default ?? 'Indeks kepuasan masyarakat dan persepsi anti korupsi.'))
                         }
-                        eyebrow={eyebrow}
+                        eyebrow={resolvedEyebrow}
                         className="mb-6"
                     />
                     <p className="inline-flex items-center gap-2 rounded-full border border-[var(--hairline)] bg-[var(--paper)] px-4 py-2 text-xs font-semibold text-muted-foreground">
                         <Users className="size-3.5" aria-hidden />
-                        {survey.respondents} responden
+                        {(ui?.respondents ?? ':count responden').replace(':count', String(survey.respondents))}
                     </p>
                     {survey.url && (
                         <div className="mt-7">
@@ -113,7 +118,7 @@ export function SurveyWidget({
                                     className="size-4 text-[var(--color-accent-gold)]"
                                     aria-hidden
                                 />
-                                Isi survei layanan
+                                {ui?.cta ?? 'Isi survei layanan'}
                                 <ExternalLink className="size-3.5 opacity-70" />
                             </a>
                         </div>
@@ -124,19 +129,19 @@ export function SurveyWidget({
                     <div className="space-y-9 rounded-[1.25rem] border border-[var(--hairline)] bg-[var(--paper)] p-7 md:p-9">
                         <ScoreBar
                             label="SKM"
-                            caption="Indeks Kepuasan Masyarakat"
+                            caption={ui?.skm_caption ?? 'Indeks Kepuasan Masyarakat'}
                             value={survey.skm}
                             max={4}
                         />
                         <ScoreBar
                             label="SPAK"
-                            caption="Survei Persepsi Anti Korupsi"
+                            caption={ui?.spak_caption ?? 'Survei Persepsi Anti Korupsi'}
                             value={survey.spak}
                             max={100}
                         />
                         <ScoreBar
                             label="SPKP"
-                            caption="Survei Persepsi Kualitas Pelayanan"
+                            caption={ui?.spkp_caption ?? 'Survei Persepsi Kualitas Pelayanan'}
                             value={survey.spkp}
                             max={100}
                         />

@@ -23,6 +23,7 @@ import {
     DialogTrigger,
 } from '@/components/ui/dialog';
 import type { PublicMenuItem } from '@/layouts/public-layout';
+import type { PublicUiStrings } from '@/types/public-ui-strings';
 import { cn } from '@/lib/utils';
 
 export type RelatedLink = {
@@ -39,6 +40,13 @@ export type SiteFooterProps = {
         social_links: Record<string, string>;
         maps_embed?: string | null;
         service_hours?: { label: string; hours: string }[];
+        cta?: {
+            eyebrow?: string | null;
+            title?: string | null;
+            subtitle?: string | null;
+            ecourt?: string | null;
+            complaint?: string | null;
+        };
     };
     footerMenu?: PublicMenuItem[];
     relatedLinks?: RelatedLink[];
@@ -55,6 +63,7 @@ export type SiteFooterProps = {
     siteName?: string;
     currentPath: string;
     ecourtUrl?: string;
+    ui?: PublicUiStrings['footer'];
     className?: string;
 };
 
@@ -87,7 +96,15 @@ function ColumnTitle({ children }: { children: string }) {
     );
 }
 
-function CtaBand({ ecourtUrl }: { ecourtUrl: string }) {
+function CtaBand({
+    ecourtUrl,
+    cta,
+    ui,
+}: {
+    ecourtUrl: string;
+    cta?: SiteFooterProps['footer']['cta'];
+    ui?: PublicUiStrings['footer'];
+}) {
     return (
         <div className="mx-auto -mt-8 max-w-7xl px-5 sm:px-8 md:-mt-10 lg:px-10">
             <div
@@ -101,11 +118,10 @@ function CtaBand({ ecourtUrl }: { ecourtUrl: string }) {
                 <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
                     <div className="max-w-xl">
                         <p className="text-[0.65rem] font-bold tracking-[0.2em] text-[var(--color-accent-gold)] uppercase">
-                            Mulai layanan
+                            {cta?.eyebrow?.trim() || ui?.cta_eyebrow || 'Mulai layanan'}
                         </p>
                         <h2 className="mt-2 font-display text-2xl leading-tight font-semibold text-white md:text-3xl">
-                            Ajukan perkara secara elektronik, awasi prosesnya
-                            secara terbuka.
+                            {cta?.title?.trim() || ui?.cta_title || ''}
                         </h2>
                     </div>
                     <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
@@ -117,7 +133,7 @@ function CtaBand({ ecourtUrl }: { ecourtUrl: string }) {
                             className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[var(--color-accent-gold)] px-6 text-center text-sm font-bold text-[var(--color-accent-gold-foreground)] transition-transform duration-300 hover:-translate-y-0.5 sm:w-auto"
                         >
                             <Scale className="size-4" aria-hidden />
-                            Daftar via E-Court
+                            {cta?.ecourt?.trim() || ui?.cta_ecourt || 'Daftar via E-Court'}
                         </a>
                         <a
                             href={SIWAS_URL}
@@ -130,7 +146,7 @@ function CtaBand({ ecourtUrl }: { ecourtUrl: string }) {
                                 className="size-4"
                                 aria-hidden
                             />
-                            Sampaikan Pengaduan
+                            {cta?.complaint?.trim() || ui?.cta_complaint || 'Sampaikan Pengaduan'}
                         </a>
                     </div>
                 </div>
@@ -139,7 +155,13 @@ function CtaBand({ ecourtUrl }: { ecourtUrl: string }) {
     );
 }
 
-function RatingCard({ rating }: { rating: SiteFooterProps['rating'] }) {
+function RatingCard({
+    rating,
+    ui,
+}: {
+    rating: SiteFooterProps['rating'];
+    ui?: PublicUiStrings['footer'];
+}) {
     const average =
         rating.criteria.length > 0
             ? rating.criteria.reduce(
@@ -154,16 +176,16 @@ function RatingCard({ rating }: { rating: SiteFooterProps['rating'] }) {
             className="mt-6 rounded-2xl border border-white/12 bg-white/[0.05] p-5"
         >
             <p className="text-[0.65rem] font-bold tracking-[0.18em] text-[var(--color-accent-gold)] uppercase">
-                Penilaian pengunjung
+                {ui?.rating_eyebrow ?? 'Penilaian pengunjung'}
             </p>
             <div className="mt-3 flex items-baseline gap-2">
                 <span className="font-display text-3xl font-semibold text-white tabular-nums">
                     {average.toFixed(1)}
                 </span>
-                <span className="text-sm text-white/50">/ 5.0</span>
+                <span className="text-sm text-white/50">{ui?.rating_scale ?? '/ 5.0'}</span>
             </div>
             <p className="mt-1 text-xs text-white/50">
-                {rating.totalRespondents} penilai telah memberi masukan.
+                {(ui?.rating_respondents ?? ':count penilai telah memberi masukan.').replace(':count', String(rating.totalRespondents))}
             </p>
             <Dialog>
                 <DialogTrigger
@@ -171,12 +193,12 @@ function RatingCard({ rating }: { rating: SiteFooterProps['rating'] }) {
                     className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-full border border-white/20 px-4 text-xs font-semibold text-white transition-colors hover:border-[var(--color-accent-gold)]/60 hover:text-[var(--color-accent-gold)]"
                 >
                     <Star className="size-3.5" aria-hidden />
-                    Beri penilaian
+                    {ui?.rate_service ?? 'Beri penilaian'}
                 </DialogTrigger>
                 <DialogContent className="max-h-[85vh] overflow-y-auto bg-[var(--paper)] sm:max-w-lg">
                     <DialogHeader>
                         <DialogTitle className="font-display text-xl">
-                            Penilaian layanan
+                            {ui?.rate_dialog_title ?? 'Penilaian layanan'}
                         </DialogTitle>
                     </DialogHeader>
                     <RatingSummary {...rating} />
@@ -198,6 +220,7 @@ export function SiteFooter({
     siteName = 'Pengadilan Agama Penajam',
     currentPath,
     ecourtUrl = 'https://ecourt.mahkamahagung.go.id',
+    ui,
     className,
 }: SiteFooterProps) {
     const serviceHours = footer.service_hours ?? [];
@@ -221,7 +244,7 @@ export function SiteFooter({
                 className="pointer-events-none absolute -top-28 left-1/4 -z-10 size-80 rounded-full bg-[var(--color-accent-gold)]/10 blur-[100px]"
             />
 
-            <CtaBand ecourtUrl={ecourtUrl} />
+            <CtaBand ecourtUrl={ecourtUrl} cta={footer.cta} ui={ui} />
 
             <div className="mx-auto max-w-7xl px-5 pt-16 pb-12 sm:px-8 md:pt-20 lg:px-10">
                 <div className="grid gap-12 md:grid-cols-2 lg:grid-cols-[1.15fr_0.85fr_0.85fr_1.15fr]">
@@ -230,7 +253,7 @@ export function SiteFooter({
                             {siteName}
                         </h2>
                         <p className="mt-1 text-[0.65rem] font-semibold tracking-[0.18em] text-[var(--color-accent-gold)] uppercase">
-                            Mahkamah Agung Republik Indonesia
+                            {ui?.institution_subtitle ?? 'Mahkamah Agung Republik Indonesia'}
                         </p>
                         {footer.text && (
                             <p className="mt-4 max-w-xs text-sm leading-relaxed text-white/60">
@@ -303,7 +326,7 @@ export function SiteFooter({
                     </div>
 
                     <div>
-                        <ColumnTitle>Menu</ColumnTitle>
+                        <ColumnTitle>{ui?.navigation ?? 'Menu'}</ColumnTitle>
                         <ul className="mt-5 space-y-1">
                             {footerMenu.map((item, i) => (
                                 <li key={`${item.label}-${i}`}>
@@ -332,7 +355,7 @@ export function SiteFooter({
                         </ul>
 
                         <div className="mt-8">
-                            <ColumnTitle>Tautan Terkait</ColumnTitle>
+                            <ColumnTitle>{ui?.related_links ?? 'Tautan Terkait'}</ColumnTitle>
                             <ul className="mt-5 space-y-1">
                                 {relatedLinks.map((link) => (
                                     <li key={link.url}>
@@ -355,7 +378,7 @@ export function SiteFooter({
                     </div>
 
                     <div>
-                        <ColumnTitle>Jam Pelayanan</ColumnTitle>
+                        <ColumnTitle>{ui?.service_hours ?? 'Jam Pelayanan'}</ColumnTitle>
                         <ul
                             className="mt-5 space-y-2.5"
                             data-testid="footer-service-hours"
@@ -398,7 +421,7 @@ export function SiteFooter({
                     </div>
 
                     <div>
-                        <ColumnTitle>Lokasi Kantor</ColumnTitle>
+                        <ColumnTitle>{ui?.map ?? 'Lokasi Kantor'}</ColumnTitle>
                         {mapsEmbed ? (
                             <iframe
                                 src={mapsEmbed}
@@ -428,7 +451,7 @@ export function SiteFooter({
                                 />
                             </a>
                         )}
-                        <RatingCard rating={rating} />
+                        <RatingCard rating={rating} ui={ui} />
                     </div>
                 </div>
 
@@ -442,8 +465,9 @@ export function SiteFooter({
 
                 <div className="mt-14 flex flex-col items-center justify-between gap-3 border-t border-white/10 pt-7 text-xs text-white/45 sm:flex-row">
                     <p>
-                        © {new Date().getFullYear()} {siteName}. Hak cipta
-                        dilindungi undang-undang.
+                        {(ui?.copyright ?? '© :year :site. Hak cipta dilindungi.')
+                            .replace(':year', String(new Date().getFullYear()))
+                            .replace(':site', siteName)}
                     </p>
                     <div className="flex items-center gap-4">
                         <a

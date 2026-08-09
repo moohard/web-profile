@@ -1,4 +1,6 @@
 import { Head, useForm } from '@inertiajs/react';
+import LanguageTabs from '@/components/admin/language-tabs';
+import type { LanguageOption } from '@/components/admin/language-tabs';
 import InputError from '@/components/input-error';
 import { MediaPicker } from '@/components/media/media-picker';
 import { Button } from '@/components/ui/button';
@@ -6,34 +8,64 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import integrityZonesRoutes from '@/routes/admin/integrity-zones';
 
+type IntegrityZoneTranslation = {
+    language_id: number;
+    title: string;
+};
+
 type IntegrityZone = {
     id: number;
-    title: string;
     image_path: string | null;
     link: string | null;
     sort_order: number;
+    translations: IntegrityZoneTranslation[];
 };
+
 type IntegrityZoneForm = {
-    title: string;
     image_path: string;
     link: string;
     sort_order: number;
+    translations: Record<number, string>;
 };
+
+function buildInitialTranslations(
+    languages: LanguageOption[],
+    integrityZone?: IntegrityZone,
+): Record<number, string> {
+    return Object.fromEntries(
+        languages.map((language) => [
+            language.id,
+            integrityZone?.translations.find(
+                (translation) => translation.language_id === language.id,
+            )?.title ?? '',
+        ]),
+    );
+}
 
 export default function IntegrityZoneForm({
     integrityZone,
+    languages = [],
 }: {
     integrityZone?: IntegrityZone;
+    languages?: LanguageOption[];
 }) {
     const form = useForm<IntegrityZoneForm>({
-        title: integrityZone?.title ?? '',
         image_path: integrityZone?.image_path ?? '',
         link: integrityZone?.link ?? '',
         sort_order: integrityZone?.sort_order ?? 0,
+        translations: buildInitialTranslations(languages, integrityZone),
     });
     const editing = integrityZone !== undefined;
+
     function submit(event: React.FormEvent) {
         event.preventDefault();
+        form.transform((data) => ({
+            ...data,
+            translations: languages.map((language) => ({
+                language_id: language.id,
+                title: data.translations[language.id] ?? '',
+            })),
+        }));
 
         if (editing) {
             form.put(integrityZonesRoutes.update.url(integrityZone.id));
@@ -56,31 +88,23 @@ export default function IntegrityZoneForm({
                         : 'Tambah zona integritas'}
                 </h1>
                 <form onSubmit={submit} className="max-w-2xl space-y-4">
-                    <Field
-                        label="Judul"
-                        id="title"
-                        value={form.data.title}
-                        onChange={(value) => form.setData('title', value)}
-                        error={form.errors.title}
+                    <LanguageTabs
+                        languages={languages}
+                        values={form.data.translations}
+                        errors={{}}
+                        onChange={(languageId, value) =>
+                            form.setData('translations', {
+                                ...form.data.translations,
+                                [languageId]: value,
+                            })
+                        }
+                        idPrefix="integrity-zone"
                     />
-                    <div className="space-y-2">
-                        <Label>Gambar</Label>
-                        <div className="flex items-center gap-3">
-                            <MediaPicker
-                                onPick={(_, url) =>
-                                    form.setData('image_path', url)
-                                }
-                            />
-                            {form.data.image_path && (
-                                <img
-                                    src={form.data.image_path}
-                                    alt="Pratinjau gambar"
-                                    className="h-16 w-16 rounded object-cover"
-                                />
-                            )}
-                        </div>
-                        <InputError message={form.errors.image_path} />
-                    </div>
+                    <MediaField
+                        value={form.data.image_path}
+                        onPick={(url) => form.setData('image_path', url)}
+                        error={form.errors.image_path}
+                    />
                     <Field
                         label="Tautan"
                         id="link"
@@ -98,19 +122,16 @@ export default function IntegrityZoneForm({
                         }
                         error={form.errors.sort_order}
                     />
-                    <div className="flex gap-2">
-                        <Button type="submit" disabled={form.processing}>
-                            {form.processing ? 'Menyimpan…' : 'Simpan'}
-                        </Button>
-                        <Button variant="outline" asChild>
-                            <a href={integrityZonesRoutes.index.url()}>Batal</a>
-                        </Button>
-                    </div>
+                    <Actions
+                        processing={form.processing}
+                        href={integrityZonesRoutes.index.url()}
+                    />
                 </form>
             </div>
         </>
     );
 }
+
 function Field({
     label,
     id,
@@ -136,6 +157,46 @@ function Field({
                 onChange={(event) => onChange(event.target.value)}
             />
             <InputError message={error} />
+        </div>
+    );
+}
+
+function MediaField({
+    value,
+    onPick,
+    error,
+}: {
+    value: string;
+    onPick: (url: string) => void;
+    error?: string;
+}) {
+    return (
+        <div className="space-y-2">
+            <Label>Gambar</Label>
+            <div className="flex items-center gap-3">
+                <MediaPicker onPick={(_, url) => onPick(url)} />
+                {value && (
+                    <img
+                        src={value}
+                        alt="Pratinjau gambar"
+                        className="h-16 w-16 rounded object-cover"
+                    />
+                )}
+            </div>
+            <InputError message={error} />
+        </div>
+    );
+}
+
+function Actions({ processing, href }: { processing: boolean; href: string }) {
+    return (
+        <div className="flex gap-2">
+            <Button type="submit" disabled={processing}>
+                {processing ? 'Menyimpan…' : 'Simpan'}
+            </Button>
+            <Button variant="outline" asChild>
+                <a href={href}>Batal</a>
+            </Button>
         </div>
     );
 }

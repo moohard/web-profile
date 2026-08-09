@@ -82,3 +82,40 @@ it('setting_translated fallback ke default bila locale hilang', function () {
 it('setting_translated null bila tidak ada', function () {
     expect(setting_translated('site.nonexistent'))->toBeNull();
 });
+
+it('setting_translated_json mengembalikan daftar marquee locale aktif', function () {
+    SettingTranslation::create([
+        'key' => 'site.marquee_items',
+        'language_id' => Language::idFor('id'),
+        'value' => json_encode(['E-Court', 'Posbakum'], JSON_UNESCAPED_UNICODE),
+    ]);
+    SettingTranslation::create([
+        'key' => 'site.marquee_items',
+        'language_id' => Language::idFor('en'),
+        'value' => json_encode(['E-Court EN'], JSON_UNESCAPED_UNICODE),
+    ]);
+
+    setting_translated_flush('site.marquee_items');
+
+    app()->setLocale('en');
+    expect(setting_translated_json('site.marquee_items'))->toBe(['E-Court EN']);
+
+    app()->setLocale('id');
+    expect(setting_translated_json('site.marquee_items'))->toBe(['E-Court', 'Posbakum']);
+});
+
+it('setting_translated_json service hours mempertahankan flag closed', function () {
+    SettingTranslation::create([
+        'key' => 'site.service_hours',
+        'language_id' => Language::idFor('id'),
+        'value' => json_encode([
+            ['label' => 'Sabtu – Minggu', 'hours' => 'Tutup', 'closed' => true],
+        ], JSON_UNESCAPED_UNICODE),
+    ]);
+
+    setting_translated_flush('site.service_hours');
+
+    expect(setting_translated_json('site.service_hours'))->toBe([
+        ['label' => 'Sabtu – Minggu', 'hours' => 'Tutup', 'closed' => true],
+    ]);
+});

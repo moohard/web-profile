@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { m, useReducedMotion } from 'motion/react';
 import { useRef, useState } from 'react';
+import type { PublicUiStrings } from '@/types/public-ui-strings';
 import { cn } from '@/lib/utils';
 
 export type HeroProps = {
@@ -33,11 +34,8 @@ export type HeroProps = {
     scheduleUrl?: string | null;
     /** 'home' = hero penuh dengan panel informasi, 'page' = pita ringkas. */
     variant?: 'home' | 'page';
+    ui?: PublicUiStrings['hero'];
 };
-
-const DEFAULT_HEADING = 'Pengadilan Agama Penajam';
-const DEFAULT_SUBHEADING =
-    'Melayani pencari keadilan dengan cepat, sederhana, dan berbiaya ringan — didukung layanan digital yang terbuka bagi publik.';
 
 const SIPP_URL = 'https://sipp.pa-penajam.go.id';
 const SIPP_SCHEDULE_URL = 'https://sipp.pa-penajam.go.id/list_jadwal_sidang';
@@ -65,19 +63,19 @@ function getSocialIcon(key: string) {
 }
 
 /** Status jam pelayanan sederhana berdasarkan waktu perangkat pengguna. */
-function serviceStatus(weekdayHours?: string | null) {
+function serviceStatus(weekdayHours: string | null | undefined, ui?: PublicUiStrings['hero']) {
     const now = new Date();
     const day = now.getDay();
     const minutes = now.getHours() * 60 + now.getMinutes();
     const isWeekday = day >= 1 && day <= 5;
     const open = isWeekday && minutes >= 480 && minutes <= 990;
 
-    const hours = weekdayHours?.trim() ? weekdayHours : '08.00 – 16.30';
+    const hours = weekdayHours?.trim() ? weekdayHours : (ui?.default_hours ?? '08.00 – 16.30');
 
     return {
         open,
-        label: open ? 'Pelayanan sedang buka' : 'Pelayanan sedang tutup',
-        detail: isWeekday ? hours : `Buka kembali Senin, ${hours}`,
+        label: open ? (ui?.service_open ?? 'Pelayanan sedang buka') : (ui?.service_closed ?? 'Pelayanan sedang tutup'),
+        detail: isWeekday ? hours : (ui?.reopens_weekday ?? 'Buka kembali Senin, :hours').replace(':hours', hours),
     };
 }
 
@@ -110,15 +108,16 @@ export function Hero({
     weekdayHours,
     scheduleUrl,
     variant = 'page',
+    ui,
 }: HeroProps) {
     const reduce = useReducedMotion();
     const videoRef = useRef<HTMLVideoElement | null>(null);
     const [videoPaused, setVideoPaused] = useState(Boolean(reduce));
     const hasImage = Boolean(image && image.trim() !== '');
     const isHome = variant === 'home';
-    const status = serviceStatus(weekdayHours);
-    const title = heading?.trim() ? heading : DEFAULT_HEADING;
-    const subtitle = subheading?.trim() ? subheading : DEFAULT_SUBHEADING;
+    const status = serviceStatus(weekdayHours, ui);
+    const title = heading?.trim() ? heading : (ui?.default_heading ?? '');
+    const subtitle = subheading?.trim() ? subheading : (ui?.default_subheading ?? '');
 
     const rise = (delay: number, initialOpacity = 0) =>
         reduce
@@ -440,7 +439,7 @@ export function Hero({
                     className="pointer-events-none absolute bottom-6 left-1/2 hidden -translate-x-1/2 flex-col items-center gap-1 text-white/40 md:flex"
                 >
                     <span className="text-[0.65rem] tracking-[0.2em] uppercase">
-                        Gulir
+                        {ui?.scroll_hint ?? 'Gulir'}
                     </span>
                     <ChevronDown className="size-4 motion-safe:animate-pulse" />
                 </div>

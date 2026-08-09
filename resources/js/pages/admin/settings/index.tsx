@@ -1,10 +1,13 @@
 import { Head, useForm } from '@inertiajs/react';
 import type { LanguageOption } from '@/components/admin/language-tabs';
-import { SECTION_TEXT_ORDER } from '@/components/admin/settings/constants';
 import { ContactCard } from '@/components/admin/settings/contact-card';
+import { CtaCopyCard } from '@/components/admin/settings/cta-copy-card';
 import { FooterCard } from '@/components/admin/settings/footer-card';
 import { GeneralCard } from '@/components/admin/settings/general-card';
-import { emptyServiceHour } from '@/components/admin/settings/helpers';
+import {
+    normalizeHomepageTranslations,
+    transformHomepageTranslationsPayload,
+} from '@/components/admin/settings/helpers';
 import { HeroCard } from '@/components/admin/settings/hero-card';
 import { HomepagePortalCard } from '@/components/admin/settings/homepage-portal-card';
 import { RetentionCard } from '@/components/admin/settings/retention-card';
@@ -14,6 +17,7 @@ import { StatsCard } from '@/components/admin/settings/stats-card';
 import { SurveyCard } from '@/components/admin/settings/survey-card';
 import type {
     FooterText,
+    HomepageTranslations,
     SeoSettings,
     SiteSettings,
     SiteSettingsForm,
@@ -30,13 +34,19 @@ export default function SiteSettingsIndex({
     footerText,
     whatsapp,
     languages,
+    translations,
 }: {
     site: SiteSettings;
     seo: SeoSettings;
     footerText: FooterText[];
     whatsapp: WhatsappSettings;
     languages: LanguageOption[];
+    translations: HomepageTranslations;
 }) {
+    const normalizedTranslations = normalizeHomepageTranslations(
+        languages,
+        translations,
+    );
     const footerValues = Object.fromEntries(
         languages.map((language) => [
             language.id,
@@ -48,37 +58,14 @@ export default function SiteSettingsIndex({
     const form = useForm<SiteSettingsForm>({
         ...site,
         ...seo,
+        ...normalizedTranslations,
         social_links: { ...site.social_links },
-        marquee_items: site.marquee_items ?? [],
-        homepage_section_texts: SECTION_TEXT_ORDER.map((key) => {
-            const existing = site.homepage_section_texts?.find(
-                (row) => row.key === key,
-            );
-
-            return {
-                key,
-                eyebrow: existing?.eyebrow ?? '',
-                title: existing?.title ?? '',
-                subtitle: existing?.subtitle ?? '',
-            };
-        }),
-        service_hours:
-            site.service_hours?.length > 0
-                ? site.service_hours.map((row) => ({
-                      label: row.label ?? '',
-                      hours: row.hours ?? '',
-                      note: row.note ?? null,
-                  }))
-                : [emptyServiceHour()],
         footer_text: footerValues,
         whatsapp_number: whatsapp.number,
         whatsapp_enabled: whatsapp.enabled,
         whatsapp_default_message: whatsapp.default_message,
     });
 
-    // Key error footer memakai indeks array `languages` (footer_text.N.value),
-    // urutan yang sama dipakai form.transform di bawah saat menyusun payload.
-    // Kedua sisi harus tetap konsisten — jangan pisahkan tanpa memindah keduanya.
     const footerErrors: Record<number, string | undefined> = {};
     languages.forEach((language, index) => {
         footerErrors[language.id] = (form.errors as Record<string, string>)[
@@ -97,6 +84,7 @@ export default function SiteSettingsIndex({
                 language_id: language.id,
                 value: data.footer_text[language.id] ?? '',
             })),
+            ...transformHomepageTranslationsPayload(data, languages),
         }));
         form.put(update.url(), { preserveScroll: true });
     }
@@ -118,15 +106,17 @@ export default function SiteSettingsIndex({
 
                     <SeoCard form={form} />
 
-                    <HeroCard form={form} />
+                    <HeroCard form={form} languages={languages} />
 
                     <StatsCard form={form} />
 
-                    <HomepagePortalCard form={form} />
+                    <HomepagePortalCard form={form} languages={languages} />
+
+                    <CtaCopyCard form={form} languages={languages} />
 
                     <SurveyCard form={form} />
 
-                    <SectionTextsCard form={form} />
+                    <SectionTextsCard form={form} languages={languages} />
 
                     <ContactCard form={form} />
 

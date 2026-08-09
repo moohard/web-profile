@@ -12,7 +12,9 @@ use App\Settings\SeoSettings;
 use App\Settings\SiteSettings;
 use App\Settings\WhatsappSettings;
 use App\Support\PublicLayoutProps;
+use App\Support\SettingTranslationKeys;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Collection;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -24,10 +26,11 @@ class SettingsController extends Controller
         $seo = app(SeoSettings::class);
         $whatsapp = app(WhatsappSettings::class);
         $languages = Language::active()->get(['id', 'code', 'name']);
-        $footerText = SettingTranslation::query()
-            ->where('key', 'site.footer_text')
+        $translations = SettingTranslation::query()
+            ->whereIn('key', SettingTranslationKeys::ALL)
             ->whereIn('language_id', $languages->pluck('id'))
-            ->pluck('value', 'language_id');
+            ->get()
+            ->groupBy('key');
 
         return Inertia::render('admin/settings/index', [
             'site' => [
@@ -43,17 +46,11 @@ class SettingsController extends Controller
                 'hero_enabled' => $site->hero_enabled,
                 'hero_media_type' => $site->hero_media_type,
                 'hero_media_path' => $site->hero_media_path,
-                'hero_heading' => $site->hero_heading,
-                'hero_subheading' => $site->hero_subheading,
-                'hero_cta_text' => $site->hero_cta_text,
                 'hero_cta_link' => $site->hero_cta_link,
                 'stats_perkara_masuk' => $site->stats_perkara_masuk,
                 'stats_perkara_putus' => $site->stats_perkara_putus,
                 'stats_sidang_hari_ini' => $site->stats_sidang_hari_ini,
                 'stats_kunjungan' => $site->stats_kunjungan,
-                'announcement_ticker' => $site->announcement_ticker,
-                'service_hours' => self::decodeServiceHours($site->service_hours_json),
-                'service_hours_note' => $site->service_hours_note,
                 'survey_skm' => $site->survey_skm,
                 'survey_spak' => $site->survey_spak,
                 'survey_spkp' => $site->survey_spkp,
@@ -62,10 +59,26 @@ class SettingsController extends Controller
                 'survey_url' => $site->survey_url,
                 'direktori_putusan_url' => $site->direktori_putusan_url,
                 'ecourt_url' => $site->ecourt_url,
-                'marquee_items' => self::decodeStringList($site->marquee_items_json),
-                'homepage_section_texts' => self::decodeSectionTexts($site->homepage_section_texts_json),
                 'retention_contact_months' => $site->retention_contact_months,
                 'retention_rating_months' => $site->retention_rating_months,
+            ],
+            'translations' => [
+                'hero_heading' => self::mapScalar($languages, $translations, SettingTranslationKeys::HERO_HEADING),
+                'hero_subheading' => self::mapScalar($languages, $translations, SettingTranslationKeys::HERO_SUBHEADING),
+                'hero_cta_text' => self::mapScalar($languages, $translations, SettingTranslationKeys::HERO_CTA_TEXT),
+                'announcement_ticker' => self::mapScalar($languages, $translations, SettingTranslationKeys::ANNOUNCEMENT_TICKER),
+                'service_hours_note' => self::mapScalar($languages, $translations, SettingTranslationKeys::SERVICE_HOURS_NOTE),
+                'marquee_items' => self::mapJsonList($languages, $translations, SettingTranslationKeys::MARQUEE_ITEMS),
+                'service_hours' => self::mapServiceHours($languages, $translations),
+                'homepage_section_texts' => self::mapSectionTexts($languages, $translations),
+                'direktori_putusan_title' => self::mapScalar($languages, $translations, SettingTranslationKeys::DIREKTORI_PUTUSAN_TITLE),
+                'direktori_putusan_description' => self::mapScalar($languages, $translations, SettingTranslationKeys::DIREKTORI_PUTUSAN_DESCRIPTION),
+                'direktori_putusan_cta' => self::mapScalar($languages, $translations, SettingTranslationKeys::DIREKTORI_PUTUSAN_CTA),
+                'footer_cta_eyebrow' => self::mapScalar($languages, $translations, SettingTranslationKeys::FOOTER_CTA_EYEBROW),
+                'footer_cta_title' => self::mapScalar($languages, $translations, SettingTranslationKeys::FOOTER_CTA_TITLE),
+                'footer_cta_subtitle' => self::mapScalar($languages, $translations, SettingTranslationKeys::FOOTER_CTA_SUBTITLE),
+                'footer_cta_ecourt' => self::mapScalar($languages, $translations, SettingTranslationKeys::FOOTER_CTA_ECOURT),
+                'footer_cta_complaint' => self::mapScalar($languages, $translations, SettingTranslationKeys::FOOTER_CTA_COMPLAINT),
             ],
             'seo' => [
                 'default_meta_title' => $seo->default_meta_title,
@@ -75,7 +88,7 @@ class SettingsController extends Controller
             ],
             'footerText' => $languages->map(fn (Language $language): array => [
                 'language_id' => $language->id,
-                'value' => $footerText->get($language->id) ?? '',
+                'value' => $translations->get(SettingTranslationKeys::FOOTER_TEXT)?->firstWhere('language_id', $language->id)?->value ?? '',
             ])->all(),
             'whatsapp' => [
                 'number' => $whatsapp->number,
@@ -105,17 +118,11 @@ class SettingsController extends Controller
         $site->hero_enabled = (bool) $data['hero_enabled'];
         $site->hero_media_type = $data['hero_media_type'] ?? 'image';
         $site->hero_media_path = $data['hero_media_path'] ?? null;
-        $site->hero_heading = $data['hero_heading'] ?? null;
-        $site->hero_subheading = $data['hero_subheading'] ?? null;
-        $site->hero_cta_text = $data['hero_cta_text'] ?? null;
         $site->hero_cta_link = $data['hero_cta_link'] ?? null;
         $site->stats_perkara_masuk = $data['stats_perkara_masuk'];
         $site->stats_perkara_putus = $data['stats_perkara_putus'];
         $site->stats_sidang_hari_ini = $data['stats_sidang_hari_ini'];
         $site->stats_kunjungan = $data['stats_kunjungan'];
-        $site->announcement_ticker = $data['announcement_ticker'] ?? null;
-        $site->service_hours_json = self::encodeServiceHours($data['service_hours'] ?? []);
-        $site->service_hours_note = $data['service_hours_note'] ?? null;
         $site->survey_skm = (float) $data['survey_skm'];
         $site->survey_spak = (float) $data['survey_spak'];
         $site->survey_spkp = (float) $data['survey_spkp'];
@@ -124,8 +131,6 @@ class SettingsController extends Controller
         $site->survey_url = $data['survey_url'] ?? null;
         $site->direktori_putusan_url = $data['direktori_putusan_url'] ?? null;
         $site->ecourt_url = $data['ecourt_url'] ?? null;
-        $site->marquee_items_json = self::encodeStringList($data['marquee_items'] ?? []);
-        $site->homepage_section_texts_json = self::encodeSectionTexts($data['homepage_section_texts'] ?? []);
         $site->retention_contact_months = (int) $data['retention_contact_months'];
         $site->retention_rating_months = (int) $data['retention_rating_months'];
         $site->save();
@@ -141,14 +146,49 @@ class SettingsController extends Controller
         $whatsapp->default_message = $data['whatsapp_default_message'] ?? '';
         $whatsapp->save();
 
+        self::saveScalarTranslations($data['hero_heading'] ?? [], SettingTranslationKeys::HERO_HEADING);
+        self::saveScalarTranslations($data['hero_subheading'] ?? [], SettingTranslationKeys::HERO_SUBHEADING);
+        self::saveScalarTranslations($data['hero_cta_text'] ?? [], SettingTranslationKeys::HERO_CTA_TEXT);
+        self::saveScalarTranslations($data['announcement_ticker'] ?? [], SettingTranslationKeys::ANNOUNCEMENT_TICKER);
+        self::saveScalarTranslations($data['service_hours_note'] ?? [], SettingTranslationKeys::SERVICE_HOURS_NOTE);
+        self::saveScalarTranslations($data['direktori_putusan_title'] ?? [], SettingTranslationKeys::DIREKTORI_PUTUSAN_TITLE);
+        self::saveScalarTranslations($data['direktori_putusan_description'] ?? [], SettingTranslationKeys::DIREKTORI_PUTUSAN_DESCRIPTION);
+        self::saveScalarTranslations($data['direktori_putusan_cta'] ?? [], SettingTranslationKeys::DIREKTORI_PUTUSAN_CTA);
+        self::saveScalarTranslations($data['footer_cta_eyebrow'] ?? [], SettingTranslationKeys::FOOTER_CTA_EYEBROW);
+        self::saveScalarTranslations($data['footer_cta_title'] ?? [], SettingTranslationKeys::FOOTER_CTA_TITLE);
+        self::saveScalarTranslations($data['footer_cta_subtitle'] ?? [], SettingTranslationKeys::FOOTER_CTA_SUBTITLE);
+        self::saveScalarTranslations($data['footer_cta_ecourt'] ?? [], SettingTranslationKeys::FOOTER_CTA_ECOURT);
+        self::saveScalarTranslations($data['footer_cta_complaint'] ?? [], SettingTranslationKeys::FOOTER_CTA_COMPLAINT);
+
         foreach ($data['footer_text'] as $footerText) {
             SettingTranslation::updateOrCreate(
-                ['key' => 'site.footer_text', 'language_id' => $footerText['language_id']],
+                ['key' => SettingTranslationKeys::FOOTER_TEXT, 'language_id' => $footerText['language_id']],
                 ['value' => $footerText['value'] ?: null],
             );
         }
 
-        setting_translated_flush('site.footer_text');
+        foreach ($data['marquee_items'] ?? [] as $entry) {
+            SettingTranslation::updateOrCreate(
+                ['key' => SettingTranslationKeys::MARQUEE_ITEMS, 'language_id' => $entry['language_id']],
+                ['value' => self::encodeStringList($entry['items'] ?? [])],
+            );
+        }
+
+        foreach ($data['service_hours'] ?? [] as $entry) {
+            SettingTranslation::updateOrCreate(
+                ['key' => SettingTranslationKeys::SERVICE_HOURS, 'language_id' => $entry['language_id']],
+                ['value' => self::encodeServiceHours($entry['rows'] ?? [])],
+            );
+        }
+
+        foreach ($data['homepage_section_texts'] ?? [] as $entry) {
+            SettingTranslation::updateOrCreate(
+                ['key' => SettingTranslationKeys::HOMEPAGE_SECTION_TEXTS, 'language_id' => $entry['language_id']],
+                ['value' => self::encodeSectionTexts($entry['rows'] ?? [])],
+            );
+        }
+
+        setting_translated_flush_keys(SettingTranslationKeys::ALL);
         PublicLayoutProps::flushCache();
 
         activity('settings')
@@ -159,9 +199,57 @@ class SettingsController extends Controller
         return back()->with('success', 'Pengaturan situs disimpan.');
     }
 
-    /**
-     * @return list<string>
-     */
+    /** @param  Collection<int, Language>  $languages */
+    private static function mapScalar($languages, $translations, string $key): array
+    {
+        return $languages->mapWithKeys(fn (Language $language): array => [
+            $language->id => $translations->get($key)?->firstWhere('language_id', $language->id)?->value ?? '',
+        ])->all();
+    }
+
+    /** @param  Collection<int, Language>  $languages */
+    private static function mapJsonList($languages, $translations, string $key): array
+    {
+        return $languages->mapWithKeys(function (Language $language) use ($translations, $key): array {
+            $raw = $translations->get($key)?->firstWhere('language_id', $language->id)?->value;
+            $decoded = is_string($raw) ? json_decode($raw, true) : null;
+
+            return [$language->id => is_array($decoded) ? array_values(array_map(strval(...), $decoded)) : []];
+        })->all();
+    }
+
+    /** @param  Collection<int, Language>  $languages */
+    private static function mapServiceHours($languages, $translations): array
+    {
+        return $languages->mapWithKeys(function (Language $language) use ($translations): array {
+            $raw = $translations->get(SettingTranslationKeys::SERVICE_HOURS)?->firstWhere('language_id', $language->id)?->value;
+
+            return [$language->id => self::decodeServiceHours(is_string($raw) ? $raw : '[]')];
+        })->all();
+    }
+
+    /** @param  Collection<int, Language>  $languages */
+    private static function mapSectionTexts($languages, $translations): array
+    {
+        return $languages->mapWithKeys(function (Language $language) use ($translations): array {
+            $raw = $translations->get(SettingTranslationKeys::HOMEPAGE_SECTION_TEXTS)?->firstWhere('language_id', $language->id)?->value;
+
+            return [$language->id => self::decodeSectionTexts(is_string($raw) ? $raw : '[]')];
+        })->all();
+    }
+
+    /** @param  list<array{language_id: int, value: ?string}>  $entries */
+    private static function saveScalarTranslations(array $entries, string $key): void
+    {
+        foreach ($entries as $entry) {
+            SettingTranslation::updateOrCreate(
+                ['key' => $key, 'language_id' => $entry['language_id']],
+                ['value' => ($entry['value'] ?? '') !== '' ? $entry['value'] : null],
+            );
+        }
+    }
+
+    /** @return list<string> */
     private static function decodeStringList(string $json): array
     {
         $decoded = json_decode($json, true);
@@ -170,30 +258,18 @@ class SettingsController extends Controller
             return [];
         }
 
-        return collect($decoded)
-            ->map(fn (mixed $row): string => trim((string) $row))
-            ->filter(fn (string $row): bool => $row !== '')
-            ->values()
-            ->all();
+        return collect($decoded)->map(fn (mixed $row): string => trim((string) $row))->filter()->values()->all();
     }
 
-    /**
-     * @param  list<string>  $rows
-     */
+    /** @param  list<string>  $rows */
     private static function encodeStringList(array $rows): string
     {
-        $normalized = collect($rows)
-            ->map(fn (mixed $row): string => trim((string) $row))
-            ->filter(fn (string $row): bool => $row !== '')
-            ->values()
-            ->all();
+        $normalized = collect($rows)->map(fn (mixed $row): string => trim((string) $row))->filter()->values()->all();
 
         return json_encode($normalized, JSON_UNESCAPED_UNICODE) ?: '[]';
     }
 
-    /**
-     * @return list<array{label: string, hours: string, note: ?string}>
-     */
+    /** @return list<array{label: string, hours: string, note: ?string, closed: bool}> */
     private static function decodeServiceHours(string $json): array
     {
         $decoded = json_decode($json, true);
@@ -207,28 +283,24 @@ class SettingsController extends Controller
             ->map(fn (array $row): array => [
                 'label' => (string) ($row['label'] ?? ''),
                 'hours' => (string) ($row['hours'] ?? ''),
-                'note' => isset($row['note']) && $row['note'] !== ''
-                    ? (string) $row['note']
-                    : null,
+                'note' => isset($row['note']) && $row['note'] !== '' ? (string) $row['note'] : null,
+                'closed' => (bool) ($row['closed'] ?? false),
             ])
             ->values()
             ->all();
     }
 
-    /**
-     * @param  list<array{label?: string, hours?: string, note?: ?string}>  $rows
-     */
+    /** @param  list<array{label?: string, hours?: string, note?: ?string, closed?: bool}>  $rows */
     private static function encodeServiceHours(array $rows): string
     {
         $normalized = collect($rows)
             ->map(fn (array $row): array => [
                 'label' => trim((string) ($row['label'] ?? '')),
                 'hours' => trim((string) ($row['hours'] ?? '')),
-                'note' => isset($row['note']) && trim((string) $row['note']) !== ''
-                    ? trim((string) $row['note'])
-                    : null,
+                'note' => isset($row['note']) && trim((string) $row['note']) !== '' ? trim((string) $row['note']) : null,
+                'closed' => (bool) ($row['closed'] ?? false),
             ])
-            ->filter(fn (array $row): bool => $row['label'] !== '' && $row['hours'] !== '')
+            ->filter(fn (array $row): bool => $row['label'] !== '')
             ->map(function (array $row): array {
                 if ($row['note'] === null) {
                     unset($row['note']);
@@ -242,9 +314,7 @@ class SettingsController extends Controller
         return json_encode($normalized, JSON_UNESCAPED_UNICODE) ?: '[]';
     }
 
-    /**
-     * @return list<array{key: string, eyebrow: ?string, title: ?string, subtitle: ?string}>
-     */
+    /** @return list<array{key: string, eyebrow: ?string, title: ?string, subtitle: ?string}> */
     private static function decodeSectionTexts(string $json): array
     {
         $decoded = json_decode($json, true);
@@ -265,9 +335,7 @@ class SettingsController extends Controller
             ->all();
     }
 
-    /**
-     * @param  list<array{key?: string, eyebrow?: ?string, title?: ?string, subtitle?: ?string}>  $rows
-     */
+    /** @param  list<array{key?: string, eyebrow?: ?string, title?: ?string, subtitle?: ?string}>  $rows */
     private static function encodeSectionTexts(array $rows): string
     {
         $normalized = collect($rows)

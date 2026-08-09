@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Models\Concerns\LogsAdminActivity;
+use App\Support\HasTranslations;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Tautan/konten homepage yang dikelola admin (akses cepat, dokumen, info live, tautan terkait).
@@ -27,6 +29,7 @@ use Illuminate\Database\Eloquent\Model;
  */
 class HomepageLink extends Model
 {
+    use HasTranslations;
     use LogsAdminActivity;
 
     public const GROUPS = ['quick_access', 'document', 'live_info', 'related_link'];
@@ -53,6 +56,12 @@ class HomepageLink extends Model
             'is_active' => 'boolean',
             'sort_order' => 'integer',
         ];
+    }
+
+    /** @return HasMany<HomepageLinkTranslation, $this> */
+    public function translations(): HasMany
+    {
+        return $this->hasMany(HomepageLinkTranslation::class);
     }
 
     /** @param  Builder<HomepageLink>  $query */

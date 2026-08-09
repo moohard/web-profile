@@ -7,10 +7,13 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\HomepageLinkRequest;
 use App\Models\HomepageLink;
+use App\Models\HomepageLinkTranslation;
+use App\Models\Language;
 use App\Support\PublicLayoutProps;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -30,13 +33,11 @@ class HomepageLinkController extends Controller
 
     public function create(): Response
     {
-        return Inertia::render('admin/homepage-links/form');
+        return Inertia::render('admin/homepage-links/form', [
+            'languages' => $this->languages(),
+        ]);
     }
 
-    /**
-     * Unggah berkas dokumen (PDF/DOC/DOCX/XLS/XLSX) untuk item beranda
-     * bergrup "document" dan kembalikan URL publiknya.
-     */
     public function uploadDocument(): JsonResponse
     {
         $validated = request()->validate([
@@ -53,7 +54,28 @@ class HomepageLinkController extends Controller
 
     public function store(HomepageLinkRequest $request): RedirectResponse
     {
-        HomepageLink::create($request->validated());
+        $data = $request->validated();
+
+        DB::transaction(function () use ($data): void {
+            $default = $this->defaultTranslation($data['translations']);
+            $link = HomepageLink::create([
+                'group' => $data['group'],
+                'title' => $default['title'],
+                'description' => $default['description'] ?? null,
+                'url' => $data['url'],
+                'icon' => $data['icon'] ?? null,
+                'cta_label' => $default['cta_label'] ?? null,
+                'badge' => $data['badge'] ?? null,
+                'accent' => $data['accent'] ?? null,
+                'tier' => $data['tier'] ?? null,
+                'is_external' => $data['is_external'],
+                'is_active' => $data['is_active'],
+                'sort_order' => $data['sort_order'],
+            ]);
+
+            $this->syncTranslations($link, $data['translations']);
+        });
+
         PublicLayoutProps::flushCache();
 
         return to_route('admin.homepage-links.index');
@@ -61,12 +83,38 @@ class HomepageLinkController extends Controller
 
     public function edit(HomepageLink $homepageLink): Response
     {
-        return Inertia::render('admin/homepage-links/form', ['link' => $homepageLink]);
+        $homepageLink->load('translations');
+
+        return Inertia::render('admin/homepage-links/form', [
+            'link' => $this->linkData($homepageLink),
+            'languages' => $this->languages(),
+        ]);
     }
 
     public function update(HomepageLinkRequest $request, HomepageLink $homepageLink): RedirectResponse
     {
-        $homepageLink->update($request->validated());
+        $data = $request->validated();
+
+        DB::transaction(function () use ($data, $homepageLink): void {
+            $default = $this->defaultTranslation($data['translations']);
+            $homepageLink->update([
+                'group' => $data['group'],
+                'title' => $default['title'],
+                'description' => $default['description'] ?? null,
+                'url' => $data['url'],
+                'icon' => $data['icon'] ?? null,
+                'cta_label' => $default['cta_label'] ?? null,
+                'badge' => $data['badge'] ?? null,
+                'accent' => $data['accent'] ?? null,
+                'tier' => $data['tier'] ?? null,
+                'is_external' => $data['is_external'],
+                'is_active' => $data['is_active'],
+                'sort_order' => $data['sort_order'],
+            ]);
+
+            $this->syncTranslations($homepageLink, $data['translations']);
+        });
+
         PublicLayoutProps::flushCache();
 
         return to_route('admin.homepage-links.index');
@@ -78,5 +126,73 @@ class HomepageLinkController extends Controller
         PublicLayoutProps::flushCache();
 
         return to_route('admin.homepage-links.index');
+    }
+
+    /** @return list<array{id: int, code: string, name: string}> */
+    private function languages(): array
+    {
+        return Language::active()
+            ->get(['id', 'code', 'name'])
+            ->map(fn (Language $language): array => [
+                'id' => $language->id,
+                'code' => $language->code,
+                'name' => $language->name,
+            ])
+            ->all();
+    }
+
+    /** @return array<string, mixed> */
+    private function linkData(HomepageLink $link): array
+    {
+        return [
+            'id' => $link->id,
+            'group' => $link->group,
+            'url' => $link->url,
+            'icon' => $link->icon,
+            'badge' => $link->badge,
+            'accent' => $link->accent,
+            'tier' => $link->tier,
+            'is_external' => $link->is_external,
+            'is_active' => $link->is_active,
+            'sort_order' => $link->sort_order,
+            'translations' => $link->translations
+                ->map(fn (HomepageLinkTranslation $translation): array => [
+                    'language_id' => $translation->language_id,
+                    'title' => $translation->title,
+                    'description' => $translation->description,
+                    'cta_label' => $translation->cta_label,
+                ])
+                ->values()
+                ->all(),
+        ];
+    }
+
+    /**
+     * @param  list<array{language_id: int, title: string, description?: ?string, cta_label?: ?string}>  $translations
+     * @return array{title: string, description?: ?string, cta_label?: ?string}
+     */
+    private function defaultTranslation(array $translations): array
+    {
+        $defaultLanguageId = Language::defaultModel()->id;
+        $match = collect($translations)->firstWhere('language_id', $defaultLanguageId);
+
+        return $match ?? $translations[0];
+    }
+
+    /**
+     * @param  list<array{language_id: int, title: string, description?: ?string, cta_label?: ?string}>  $translations
+     */
+    private function syncTranslations(HomepageLink $link, array $translations): void
+    {
+        foreach ($translations as $translation) {
+            $link->translations()->updateOrCreate(
+                ['language_id' => $translation['language_id']],
+                [
+                    'title' => $translation['title'],
+                    'description' => $translation['description'] ?? null,
+                    'cta_label' => $translation['cta_label'] ?? null,
+                ],
+            );
+        }
     }
 }

@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Models\Concerns\LogsAdminActivity;
+use App\Support\HasTranslations;
 use Database\Factories\AwardFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * @property int $id
@@ -23,6 +25,7 @@ class Award extends Model
     /** @use HasFactory<AwardFactory> */
     use HasFactory;
 
+    use HasTranslations;
     use LogsAdminActivity;
 
     protected $fillable = [
@@ -40,5 +43,11 @@ class Award extends Model
             'year' => 'integer',
             'sort_order' => 'integer',
         ];
+    }
+
+    /** @return HasMany<AwardTranslation, $this> */
+    public function translations(): HasMany
+    {
+        return $this->hasMany(AwardTranslation::class);
     }
 }

@@ -1,9 +1,11 @@
 import { Calendar, Eye, FileText, Gavel } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { NumberTicker } from '@/components/ui/number-ticker';
+import type { PublicUiStrings } from '@/types/public-ui-strings';
 import { cn } from '@/lib/utils';
 
 export interface StatsCounterProps {
+    ui?: PublicUiStrings['stats'];
     stats?: {
         perkaraMasuk?: number;
         perkaraPutus?: number;
@@ -53,35 +55,35 @@ function formatNumberStatic(val: number): string {
 /**
  * Band statistik pada latar hijau pekat: angka gold besar, tanpa kartu kotak.
  */
-export function StatsCounter({ stats, className }: StatsCounterProps) {
+export function StatsCounter({ ui, stats, className }: StatsCounterProps) {
     const prefersReducedMotion = usePrefersReducedMotion();
 
     const statItems = [
         {
             id: 'perkara-masuk',
-            label: 'Perkara Masuk',
-            hint: 'Tahun berjalan',
+            label: ui?.perkara_masuk ?? 'Perkara Masuk',
+            hint: ui?.perkara_masuk_hint ?? 'Tahun berjalan',
             value: stats?.perkaraMasuk ?? 0,
             icon: FileText,
         },
         {
             id: 'perkara-putus',
-            label: 'Perkara Putus',
-            hint: 'Telah diputus',
+            label: ui?.perkara_putus ?? 'Perkara Putus',
+            hint: ui?.perkara_putus_hint ?? 'Telah diputus',
             value: stats?.perkaraPutus ?? 0,
             icon: Gavel,
         },
         {
             id: 'sidang-hari-ini',
-            label: 'Sidang Hari Ini',
-            hint: 'Agenda persidangan',
+            label: ui?.sidang_hari_ini ?? 'Sidang Hari Ini',
+            hint: ui?.sidang_hari_ini_hint ?? 'Agenda persidangan',
             value: stats?.sidangHariIni ?? 0,
             icon: Calendar,
         },
         {
             id: 'kunjungan-website',
-            label: 'Kunjungan Website',
-            hint: 'Akses publik',
+            label: ui?.kunjungan_website ?? 'Kunjungan Website',
+            hint: ui?.kunjungan_website_hint ?? 'Akses publik',
             value: stats?.kunjunganWebsite ?? 0,
             icon: Eye,
         },

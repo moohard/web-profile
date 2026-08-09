@@ -15,6 +15,7 @@ import type { WidgetItem } from '@/components/public/widget-renderer';
 import { JsonLd } from '@/components/seo/json-ld';
 import { MetaHead } from '@/components/seo/meta-head';
 import type { PublicLayoutProps as PublicLayoutBaseProps } from '@/types';
+import type { PublicUiStrings } from '@/types/public-ui-strings';
 
 export type PublicMenuItem = {
     label: string;
@@ -64,6 +65,7 @@ export type PublicLayoutSharedProps = PublicLayoutBaseProps & {
     announcementTicker?: string | null;
     ecourtUrl?: string;
     relatedLinks?: { label: string; url: string }[];
+    ui?: PublicUiStrings;
 };
 
 type PublicLayoutProps = PublicLayoutSharedProps & {
@@ -94,6 +96,7 @@ export default function PublicLayout(props: PublicLayoutProps) {
             {...region.hero}
             variant={fullBleed ? 'home' : 'page'}
             socialLinks={region.hero.socialLinks ?? props.footer?.social_links}
+            ui={props.ui?.hero}
         />
     ) : null;
 
@@ -103,7 +106,7 @@ export default function PublicLayout(props: PublicLayoutProps) {
                 <link
                     rel="alternate"
                     type="application/rss+xml"
-                    title="RSS Berita"
+                    title={props.ui?.layout?.rss_title ?? 'RSS Berita'}
                     href="/feed"
                 />
             </Head>
@@ -126,7 +129,7 @@ export default function PublicLayout(props: PublicLayoutProps) {
                 href="#main-content"
                 className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-background focus:px-4 focus:py-2 focus:shadow"
             >
-                Lewati ke konten utama
+                {props.ui?.layout?.skip_link ?? 'Lewati ke konten utama'}
             </a>
 
             <TopBar
@@ -199,6 +202,7 @@ export default function PublicLayout(props: PublicLayoutProps) {
 
             <SiteFooter
                 footer={props.footer}
+                ui={props.ui?.footer}
                 footerMenu={props.footerMenu}
                 relatedLinks={props.relatedLinks}
                 rating={props.rating}

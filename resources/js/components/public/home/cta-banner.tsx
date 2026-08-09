@@ -1,7 +1,9 @@
 import { ArrowRight, Scale } from 'lucide-react';
+import type { PublicUiStrings } from '@/types/public-ui-strings';
 import { cn } from '@/lib/utils';
 
 export type CtaBannerProps = {
+    ui?: PublicUiStrings['cta'];
     title?: string;
     description?: string;
     href?: string;
@@ -13,12 +15,21 @@ export type CtaBannerProps = {
  * Pita CTA Direktori Putusan: latar hijau pekat, motif, aksen gold.
  */
 export function CtaBanner({
-    title = 'Direktori Putusan Pengadilan Agama Penajam',
-    description = 'Telusuri salinan putusan yang telah dianonimisasi melalui Direktori Putusan Mahkamah Agung RI.',
+    ui,
+    title,
+    description,
     href = 'https://putusan3.mahkamahagung.go.id/pengadilan/profil/pengadilan/pa-penajam.html',
-    ctaLabel = 'Lihat Direktori Putusan',
+    ctaLabel,
     className,
 }: CtaBannerProps) {
+    const resolvedTitle = title?.trim() || ui?.title || '';
+    const resolvedDescription = description?.trim() || ui?.description || '';
+    const resolvedCta = ctaLabel?.trim() || ui?.cta_label || '';
+
+    if (!resolvedTitle && !resolvedDescription) {
+        return null;
+    }
+
     return (
         <section
             className={cn(
@@ -39,25 +50,27 @@ export function CtaBanner({
                 <div className="max-w-2xl">
                     <span className="inline-flex items-center gap-2.5 text-[0.7rem] font-bold tracking-[0.2em] text-[var(--color-accent-gold)] uppercase">
                         <Scale className="size-4" aria-hidden />
-                        Keterbukaan Putusan
+                        {ui?.eyebrow ?? 'Keterbukaan Putusan'}
                     </span>
                     <h2 className="mt-4 font-display text-2xl leading-[1.15] font-semibold text-balance md:text-4xl">
-                        {title}
+                        {resolvedTitle}
                     </h2>
                     <p className="mt-4 text-sm leading-relaxed text-white/72 md:text-base">
-                        {description}
+                        {resolvedDescription}
                     </p>
                 </div>
-                <a
-                    href={href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    data-testid="cta-banner-link"
-                    className="group inline-flex min-h-13 shrink-0 items-center gap-3 rounded-full bg-[var(--color-accent-gold)] px-7 text-sm font-bold text-[var(--color-accent-gold-foreground)] transition-all duration-300 hover:bg-[color-mix(in_oklab,var(--accent-gold)_82%,var(--accent-orange))] hover:shadow-[0_18px_36px_-18px_rgba(200,145,47,0.85)] focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none"
-                >
-                    {ctaLabel}
-                    <ArrowRight className="size-4 transition-transform duration-300 group-hover:translate-x-1" />
-                </a>
+                {resolvedCta && (
+                    <a
+                        href={href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        data-testid="cta-banner-link"
+                        className="group inline-flex min-h-13 shrink-0 items-center gap-3 rounded-full bg-[var(--color-accent-gold)] px-7 text-sm font-bold text-[var(--color-accent-gold-foreground)] transition-all duration-300 hover:bg-[color-mix(in_oklab,var(--accent-gold)_82%,var(--accent-orange))] hover:shadow-[0_18px_36px_-18px_rgba(200,145,47,0.85)] focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none"
+                    >
+                        {resolvedCta}
+                        <ArrowRight className="size-4 transition-transform duration-300 group-hover:translate-x-1" />
+                    </a>
+                )}
             </div>
         </section>
     );
