@@ -54,7 +54,7 @@ class PostController extends Controller
                         '/'.$contentType->slug.'/'.$translation->slug,
                     ),
                     'excerpt' => excerpt($translation->body),
-                    'featured' => PostFeaturedImage::from($post->getFirstMedia('featured')),
+                    'featured' => PostFeaturedImage::from($post->getFirstMedia('featured'), $translation->body),
                     'published_at' => $translation->published_at?->toIso8601String(),
                     'category' => $this->categoryData($post, $langId),
                 ];
@@ -112,7 +112,7 @@ class PostController extends Controller
         $description = filled($translation->meta_description)
             ? $translation->meta_description
             : excerpt($body);
-        $featured = PostFeaturedImage::from($post->getFirstMedia('featured'));
+        $featured = PostFeaturedImage::from($post->getFirstMedia('featured'), $translation->body);
         $featuredUrl = $featured !== null ? URL::to($featured['src']) : null;
         $category = $this->categoryData($post, $langId);
         $tags = $this->tagData($post, $langId);

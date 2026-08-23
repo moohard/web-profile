@@ -10,6 +10,12 @@ import { Input } from '@/components/ui/input';
 import PublicLayout from '@/layouts/public-layout';
 import type { PublicLayoutSharedProps } from '@/layouts/public-layout';
 
+type FeaturedImage = {
+    src: string;
+    srcset?: string;
+    alt?: string;
+};
+
 type SearchResult = {
     id: string;
     title: string;
@@ -17,6 +23,7 @@ type SearchResult = {
     url: string;
     type: string;
     published_at: string | null;
+    featured?: FeaturedImage | null;
 };
 
 type SearchPageProps = PublicLayoutSharedProps & {
@@ -100,10 +107,23 @@ export default function SearchPage(props: SearchPageProps) {
                                     <Link
                                         href={result.url}
                                         data-testid={`search-result-${index}`}
-                                        className="group flex items-start gap-5 py-6 transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                        className="group flex items-start gap-4 py-6 transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none md:gap-6"
                                     >
+                                        {result.featured?.src && (
+                                            <div className="relative size-20 shrink-0 overflow-hidden rounded-xl border border-[var(--hairline)] bg-muted md:size-24">
+                                                <img
+                                                    src={result.featured.src}
+                                                    alt={
+                                                        result.featured.alt ||
+                                                        result.title
+                                                    }
+                                                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                                                    loading="lazy"
+                                                />
+                                            </div>
+                                        )}
                                         <span className="min-w-0 flex-1">
-                                            <span className="text-[0.68rem] font-bold tracking-[0.18em] text-[color-mix(in_oklab,var(--accent-gold)_70%,var(--foreground))] uppercase">
+                                            <span className="text-xs font-bold tracking-[0.18em] text-[color-mix(in_oklab,var(--accent-gold)_70%,var(--foreground))] uppercase">
                                                 {result.type}
                                             </span>
                                             <span className="mt-1.5 block font-display text-xl leading-snug font-semibold transition-transform duration-300 group-hover:translate-x-1 group-hover:text-[var(--brand-forest)]">

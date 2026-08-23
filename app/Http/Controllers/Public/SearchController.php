@@ -9,6 +9,7 @@ use App\Models\Language;
 use App\Models\PageTranslation;
 use App\Models\PostTranslation;
 use App\Support\LocaleUrl;
+use App\Support\Posts\PostFeaturedImage;
 use App\Support\PublicLayoutProps;
 use App\Support\PublicLocaleLinks;
 use App\Support\Seo\SeoProps;
@@ -63,7 +64,7 @@ class SearchController extends Controller
         $like = '%'.str_replace(['%', '_'], ['\%', '\_'], $query).'%';
 
         $posts = PostTranslation::query()
-            ->with('post.type')
+            ->with(['post.type', 'post.media'])
             ->where('language_id', $langId)
             ->whereHas('post')
             ->published()
@@ -80,6 +81,7 @@ class SearchController extends Controller
                 'url' => LocaleUrl::for($locale, '/'.$translation->post->type->slug.'/'.$translation->slug),
                 'type' => $translation->post->type->slug,
                 'published_at' => $translation->published_at?->toIso8601String(),
+                'featured' => PostFeaturedImage::from($translation->post->getFirstMedia('featured'), $translation->body),
             ]);
 
         $pages = PageTranslation::query()

@@ -122,20 +122,32 @@ export default function PostArchive(props: PostArchiveProps) {
                             >
                                 <article className="group relative flex h-full flex-col overflow-hidden rounded-[1.25rem] border border-[var(--hairline)] bg-card transition-all duration-500 hover:-translate-y-1 hover:border-[var(--brand-forest)]/30 hover:shadow-[0_26px_54px_-34px_rgba(16,40,24,0.4)]">
                                     {post.featured ? (
-                                        <img
-                                            src={post.featured.src}
-                                            srcSet={post.featured.srcset || undefined}
-                                            sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
-                                            alt={post.featured.alt}
-                                            className="aspect-[16/9] w-full object-cover transition-transform duration-700 group-hover:scale-105"
-                                            loading="lazy"
-                                        />
+                                        <div className="relative aspect-[16/10] w-full overflow-hidden bg-muted">
+                                            <img
+                                                src={post.featured.src}
+                                                srcSet={post.featured.srcset || undefined}
+                                                sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+                                                alt={post.featured.alt || post.title}
+                                                className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                                                loading="lazy"
+                                            />
+                                        </div>
                                     ) : (
                                         <div
-                                            className="relative aspect-[16/9] w-full overflow-hidden bg-[var(--brand-forest-deep)]"
+                                            className="relative flex aspect-[16/10] w-full flex-col justify-between overflow-hidden bg-gradient-to-br from-[var(--brand-forest-deep)] to-[#11301e] p-5 text-white"
                                             aria-hidden="true"
                                         >
-                                            <span className="motif-geometric absolute inset-0 opacity-[0.12]" />
+                                            <span className="motif-geometric absolute inset-0 opacity-10" />
+                                            <span className="pointer-events-none absolute -top-12 -right-12 size-36 rounded-full bg-[var(--color-accent-gold)]/20 blur-2xl" />
+                                            <span className="relative z-10 inline-flex self-start rounded-full bg-white/10 px-2.5 py-0.5 text-xs font-bold tracking-wider uppercase backdrop-blur-xs">
+                                                {contentType.name}
+                                            </span>
+                                            <div className="relative z-10 flex items-center justify-between text-xs text-white/70">
+                                                <span>PA Penajam</span>
+                                                <span className="text-[var(--color-accent-gold)]">
+                                                    ★ Resmi
+                                                </span>
+                                            </div>
                                         </div>
                                     )}
                                     <div className="flex flex-1 flex-col p-6">

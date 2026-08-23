@@ -17,6 +17,7 @@ use App\Models\Language;
 use App\Models\PostTranslation;
 use App\Settings\SiteSettings;
 use App\Support\LocaleUrl;
+use App\Support\Posts\PostFeaturedImage;
 use App\Support\PublicLayoutProps;
 use App\Support\PublicLocaleLinks;
 use App\Support\Seo\SeoProps;
@@ -126,21 +127,33 @@ class HomeController extends Controller
     private function contentPayload(int $langId): array
     {
         $latestPosts = PostTranslation::query()
-            ->with('post.type')
+            ->with(['post.type', 'post.category.translations', 'post.media'])
             ->where('language_id', $langId)
             ->whereHas('post')
             ->published()
             ->orderByDesc('published_at')
             ->limit(6)
             ->get()
-            ->map(fn (PostTranslation $translation): array => [
-                'id' => $translation->id,
-                'title' => $translation->title,
-                'url' => LocaleUrl::for(app()->getLocale(), '/'.$translation->post->type->slug.'/'.$translation->slug),
-                'excerpt' => $this->excerptFromBody($translation->body),
-                'published_at' => $translation->published_at?->toAtomString(),
-                'featured' => null,
-            ])
+            ->map(function (PostTranslation $translation) use ($langId): array {
+                $category = $translation->post->category;
+                $categoryName = $category === null
+                    ? null
+                    : ($category->translations->firstWhere('language_id', $langId)?->name ?? $category->slug);
+
+                return [
+                    'id' => $translation->id,
+                    'title' => $translation->title,
+                    'url' => LocaleUrl::for(app()->getLocale(), '/'.$translation->post->type->slug.'/'.$translation->slug),
+                    'excerpt' => $this->excerptFromBody($translation->body),
+                    'published_at' => $translation->published_at?->toAtomString(),
+                    'featured' => PostFeaturedImage::from($translation->post->getFirstMedia('featured'), $translation->body),
+                    'category' => $category === null ? null : [
+                        'id' => $category->id,
+                        'name' => $categoryName,
+                        'url' => LocaleUrl::for(app()->getLocale(), '/kategori/'.$category->slug),
+                    ],
+                ];
+            })
             ->values()
             ->all();
 
@@ -305,7 +318,7 @@ class HomeController extends Controller
         }
 
         return PostTranslation::query()
-            ->with('post')
+            ->with(['post.media', 'post.category.translations'])
             ->where('language_id', $languageId)
             ->whereHas('post', fn ($query) => $query->where('type_id', $contentType->id))
             ->published()
@@ -318,6 +331,7 @@ class HomeController extends Controller
                 'url' => LocaleUrl::for(app()->getLocale(), '/'.$contentType->slug.'/'.$translation->slug),
                 'published_at' => $translation->published_at?->toAtomString(),
                 'excerpt' => $this->excerptFromBody($translation->body),
+                'featured' => PostFeaturedImage::from($translation->post->getFirstMedia('featured'), $translation->body),
             ])
             ->values()
             ->all();

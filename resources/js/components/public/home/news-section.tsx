@@ -11,13 +11,20 @@ import { SectionHeading } from '@/components/public/home/section-heading';
 import { Reveal } from '@/components/public/reveal';
 import { cn } from '@/lib/utils';
 
+export type FeaturedImage = {
+    src: string;
+    srcset?: string;
+    alt?: string;
+};
+
 export type PostItem = {
     id: number | string;
     title: string;
     url: string;
     excerpt?: string | null;
     published_at?: string | null;
-    featured?: boolean | null;
+    featured?: FeaturedImage | boolean | null;
+    category?: { id: number; name: string; url?: string } | null;
 };
 
 export interface NewsSectionProps {
@@ -55,37 +62,54 @@ function linkProps(url: string) {
 
 function FeaturedPost({ post }: { post: PostItem }) {
     const date = formatDate(post.published_at);
+    const featuredSrc = typeof post.featured === 'object' && post.featured !== null ? post.featured.src : null;
+    const featuredAlt = typeof post.featured === 'object' && post.featured !== null ? post.featured.alt : post.title;
 
     return (
         <a
             href={post.url}
             {...linkProps(post.url)}
             data-testid="news-featured"
-            className="group relative flex h-full flex-col justify-end overflow-hidden rounded-[1.5rem] bg-[var(--brand-forest-deep)] p-7 text-white md:p-10"
+            className="group relative flex h-full min-h-[380px] flex-col justify-end overflow-hidden rounded-[1.5rem] bg-[var(--brand-forest-deep)] p-7 text-white md:p-10"
         >
-            <span
-                aria-hidden
-                className="motif-geometric pointer-events-none absolute inset-0 opacity-[0.07] transition-transform duration-700 group-hover:scale-110"
-            />
-            <span
-                aria-hidden
-                className="pointer-events-none absolute -top-24 -right-16 size-72 rounded-full bg-[var(--color-accent-gold)]/20 blur-3xl"
-            />
-            <div className="relative">
-                <span className="inline-flex items-center gap-2 rounded-full border border-[var(--color-accent-gold)]/40 bg-white/5 px-3 py-1 text-xs font-bold tracking-[0.15em] text-[var(--color-accent-gold)] uppercase">
+            {featuredSrc ? (
+                <>
+                    <div className="absolute inset-0 overflow-hidden">
+                        <img
+                            src={featuredSrc}
+                            alt={featuredAlt || post.title}
+                            className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                        />
+                    </div>
+                    <div className="absolute inset-0 bg-gradient-to-t from-[var(--brand-forest-deep)] via-[var(--brand-forest-deep)]/75 to-black/30" />
+                </>
+            ) : (
+                <>
+                    <span
+                        aria-hidden
+                        className="motif-geometric pointer-events-none absolute inset-0 opacity-[0.07] transition-transform duration-700 group-hover:scale-110"
+                    />
+                    <span
+                        aria-hidden
+                        className="pointer-events-none absolute -top-24 -right-16 size-72 rounded-full bg-[var(--color-accent-gold)]/20 blur-3xl"
+                    />
+                </>
+            )}
+            <div className="relative z-10">
+                <span className="inline-flex items-center gap-2 rounded-full border border-[var(--color-accent-gold)]/40 bg-white/10 px-3 py-1 text-xs font-bold tracking-[0.15em] text-[var(--color-accent-gold)] uppercase backdrop-blur-xs">
                     Sorotan
                 </span>
-                <h3 className="mt-6 font-display text-2xl leading-[1.15] font-semibold text-balance md:text-4xl">
+                <h3 className="mt-6 font-display text-2xl leading-[1.15] font-semibold text-balance text-white drop-shadow-xs md:text-4xl">
                     {post.title}
                 </h3>
                 {post.excerpt && (
-                    <p className="mt-4 max-w-xl text-sm leading-relaxed text-white/75 md:text-base">
+                    <p className="mt-4 line-clamp-3 max-w-xl text-sm leading-relaxed text-white/80 md:text-base">
                         {post.excerpt}
                     </p>
                 )}
                 <div className="mt-7 flex items-center gap-4 text-sm">
                     {date && (
-                        <span className="inline-flex items-center gap-1.5 text-white/60">
+                        <span className="inline-flex items-center gap-1.5 text-white/70">
                             <Calendar className="size-3.5" aria-hidden />
                             {date}
                         </span>
@@ -102,28 +126,41 @@ function FeaturedPost({ post }: { post: PostItem }) {
 
 function PostRow({ post, index }: { post: PostItem; index: number }) {
     const date = formatDate(post.published_at);
+    const featuredSrc = typeof post.featured === 'object' && post.featured !== null ? post.featured.src : null;
 
     return (
         <a
             href={post.url}
             {...linkProps(post.url)}
             data-testid={`news-row-${index}`}
-            className="group flex items-start gap-5 border-b border-[var(--hairline)] py-5 transition-colors last:border-0 hover:border-[var(--brand-forest)]/30"
+            className="group flex items-center gap-4 border-b border-[var(--hairline)] py-4 transition-colors last:border-0 hover:border-[var(--brand-forest)]/30"
         >
-            <span className="font-display text-lg font-semibold text-[color-mix(in_oklab,var(--accent-gold)_75%,var(--foreground))] tabular-nums">
-                {String(index + 1).padStart(2, '0')}
-            </span>
+            {featuredSrc ? (
+                <div className="relative size-16 shrink-0 overflow-hidden rounded-xl border border-[var(--hairline)] bg-muted md:size-20">
+                    <img
+                        src={featuredSrc}
+                        alt={post.title}
+                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                        loading="lazy"
+                    />
+                </div>
+            ) : (
+                <div className="flex size-14 shrink-0 items-center justify-center rounded-xl bg-[var(--brand-forest)]/10 font-display text-lg font-bold text-[var(--brand-forest)] tabular-nums md:size-16">
+                    {String(index + 1).padStart(2, '0')}
+                </div>
+            )}
             <span className="min-w-0 flex-1">
-                <span className="block font-display text-lg leading-snug font-semibold text-foreground transition-colors group-hover:text-[var(--brand-forest)]">
+                <span className="line-clamp-2 block font-display text-base leading-snug font-semibold text-foreground transition-colors group-hover:text-[var(--brand-forest)] md:text-lg">
                     {post.title}
                 </span>
                 {date && (
-                    <span className="mt-1.5 block text-xs tracking-wide text-muted-foreground">
+                    <span className="mt-1.5 flex items-center gap-1.5 text-xs tracking-wide text-muted-foreground">
+                        <Calendar className="size-3" aria-hidden />
                         {date}
                     </span>
                 )}
             </span>
-            <ArrowUpRight className="mt-1 size-4 shrink-0 text-muted-foreground transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[var(--brand-forest)]" />
+            <ArrowUpRight className="size-4 shrink-0 text-muted-foreground transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[var(--brand-forest)]" />
         </a>
     );
 }

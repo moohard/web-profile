@@ -76,17 +76,39 @@ export default function TaxonomyArchive(props: Props) {
                                 className="h-full"
                             >
                                 <article className="group flex h-full flex-col overflow-hidden rounded-[1.25rem] border border-[var(--hairline)] bg-card transition-all duration-500 hover:-translate-y-1 hover:border-[var(--brand-forest)]/30">
-                                    {post.featured && (
-                                        <img
-                                            src={post.featured.src}
-                                            srcSet={
-                                                post.featured.srcset ||
-                                                undefined
-                                            }
-                                            alt={post.featured.alt}
-                                            loading="lazy"
-                                            className="aspect-[16/9] w-full object-cover transition-transform duration-700 group-hover:scale-105"
-                                        />
+                                    {post.featured ? (
+                                        <div className="relative aspect-[16/10] w-full overflow-hidden bg-muted">
+                                            <img
+                                                src={post.featured.src}
+                                                srcSet={
+                                                    post.featured.srcset ||
+                                                    undefined
+                                                }
+                                                alt={
+                                                    post.featured.alt ||
+                                                    post.title
+                                                }
+                                                loading="lazy"
+                                                className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                                            />
+                                        </div>
+                                    ) : (
+                                        <div
+                                            className="relative flex aspect-[16/10] w-full flex-col justify-between overflow-hidden bg-gradient-to-br from-[var(--brand-forest-deep)] to-[#11301e] p-5 text-white"
+                                            aria-hidden="true"
+                                        >
+                                            <span className="motif-geometric absolute inset-0 opacity-10" />
+                                            <span className="pointer-events-none absolute -top-12 -right-12 size-36 rounded-full bg-[var(--color-accent-gold)]/20 blur-2xl" />
+                                            <span className="relative z-10 inline-flex self-start rounded-full bg-white/10 px-2.5 py-0.5 text-xs font-bold tracking-wider uppercase backdrop-blur-xs">
+                                                {taxonomy.name}
+                                            </span>
+                                            <div className="relative z-10 flex items-center justify-between text-xs text-white/70">
+                                                <span>PA Penajam</span>
+                                                <span className="text-[var(--color-accent-gold)]">
+                                                    ★ Resmi
+                                                </span>
+                                            </div>
+                                        </div>
                                     )}
                                     <div className="flex flex-1 flex-col p-6">
                                         {formatDate(post.published_at) && (

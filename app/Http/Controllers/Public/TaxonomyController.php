@@ -94,7 +94,7 @@ class TaxonomyController extends Controller
                 '/'.$post->type->slug.'/'.$translation->slug,
             ),
             'excerpt' => excerpt($translation->body),
-            'featured' => PostFeaturedImage::from($post->getFirstMedia('featured')),
+            'featured' => PostFeaturedImage::from($post->getFirstMedia('featured'), $translation->body),
             'published_at' => $translation->published_at?->toIso8601String(),
             'category' => $category === null ? null : [
                 'id' => $category->id,
