@@ -1,3 +1,4 @@
+import { ExternalLink, Scale } from 'lucide-react';
 import { BreadcrumbTrail } from '@/components/public/breadcrumb-trail';
 import ContactForm from '@/components/public/contact-form';
 import { ContentReader } from '@/components/public/content-reader';
@@ -35,7 +36,7 @@ type PageShowProps = PublicLayoutSharedProps & {
 };
 
 const PROSE =
-    'prose prose-neutral dark:prose-invert prose-headings:font-display prose-headings:font-semibold prose-headings:scroll-mt-44 prose-a:text-[var(--brand-forest)] prose-blockquote:border-l-[var(--color-accent-gold)] prose-img:rounded-2xl max-w-none';
+    'prose prose-neutral dark:prose-invert prose-headings:font-display prose-headings:font-semibold prose-headings:scroll-mt-44 prose-a:text-[var(--brand-forest)] prose-a:underline-offset-4 prose-blockquote:border-l prose-blockquote:border-l-[var(--color-accent-gold)] prose-blockquote:bg-[var(--paper)]/50 prose-blockquote:px-5 prose-blockquote:py-2.5 prose-blockquote:rounded-r-xl prose-img:rounded-2xl prose-img:border prose-img:border-[var(--hairline)] max-w-none';
 
 export default function PageShow(props: PageShowProps) {
     const { page, seo, templateKey, jsonLd, ...layoutProps } = props;
@@ -47,11 +48,11 @@ export default function PageShow(props: PageShowProps) {
     );
     const withToc = templateKey === 'default';
     const templateClasses = {
-        default: 'mx-auto max-w-5xl px-1 py-10 md:py-14',
-        'full-width': 'w-full px-1 py-10 md:py-14',
-        landing: 'mx-auto max-w-5xl px-1 py-12 md:py-16',
-        contact: 'mx-auto max-w-3xl px-1 py-10 md:py-14',
-        testimonials: 'mx-auto max-w-5xl px-1 py-10 md:py-14',
+        default: 'mx-auto max-w-7xl px-4 py-8 sm:px-6 md:py-12 lg:px-8',
+        'full-width': 'w-full px-4 py-8 sm:px-6 md:py-12 lg:px-8',
+        landing: 'mx-auto max-w-7xl px-4 py-10 sm:px-6 md:py-14 lg:px-8',
+        contact: 'mx-auto max-w-4xl px-4 py-8 sm:px-6 md:py-12 lg:px-8',
+        testimonials: 'mx-auto max-w-7xl px-4 py-8 sm:px-6 md:py-12 lg:px-8',
     } as const;
 
     return (
@@ -122,7 +123,7 @@ export default function PageShow(props: PageShowProps) {
                         </section>
                     </div>
                 ) : withToc ? (
-                    <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_17rem] lg:gap-14">
+                    <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_24rem] lg:gap-12">
                         <div
                             id="page-content"
                             className={PROSE}
@@ -130,8 +131,58 @@ export default function PageShow(props: PageShowProps) {
                                 __html: page.content?.html ?? '',
                             }}
                         />
-                        <aside className="order-first lg:order-last">
+                        <aside className="space-y-6 lg:sticky lg:top-28 lg:self-start print:hidden">
                             <TableOfContents containerId="page-content" />
+                            <section
+                                aria-label="Layanan Pengadilan"
+                                className="rounded-[1.25rem] border border-[var(--hairline)] bg-[var(--paper)] p-6 shadow-xs"
+                            >
+                                <h2 className="flex items-center gap-2 text-xs font-bold tracking-[0.18em] text-[var(--brand-forest)] uppercase">
+                                    <Scale className="size-4" aria-hidden />
+                                    Layanan Pengadilan
+                                </h2>
+                                <p className="mt-1 text-xs text-muted-foreground">
+                                    Akses cepat ke portal layanan perkara &amp; hukum.
+                                </p>
+                                <div className="mt-4 space-y-2">
+                                    <a
+                                        href="https://sipp.pa-penajam.go.id"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="flex items-center justify-between rounded-xl border border-[var(--hairline)] bg-card px-3.5 py-2.5 text-xs font-medium text-foreground transition-all duration-200 hover:border-[var(--brand-forest)]/40 hover:bg-card/80 hover:text-[var(--brand-forest)]"
+                                    >
+                                        <span>Informasi Perkara (SIPP)</span>
+                                        <ExternalLink className="size-3.5 text-muted-foreground" aria-hidden />
+                                    </a>
+                                    <a
+                                        href="https://ecourt.mahkamahagung.go.id"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="flex items-center justify-between rounded-xl border border-[var(--hairline)] bg-card px-3.5 py-2.5 text-xs font-medium text-foreground transition-all duration-200 hover:border-[var(--brand-forest)]/40 hover:bg-card/80 hover:text-[var(--brand-forest)]"
+                                    >
+                                        <span>Pendaftaran Online (E-Court)</span>
+                                        <ExternalLink className="size-3.5 text-muted-foreground" aria-hidden />
+                                    </a>
+                                    <a
+                                        href="https://gugatanmandiri.badilag.net/"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="flex items-center justify-between rounded-xl border border-[var(--hairline)] bg-card px-3.5 py-2.5 text-xs font-medium text-foreground transition-all duration-200 hover:border-[var(--brand-forest)]/40 hover:bg-card/80 hover:text-[var(--brand-forest)]"
+                                    >
+                                        <span>Gugatan Mandiri Badilag</span>
+                                        <ExternalLink className="size-3.5 text-muted-foreground" aria-hidden />
+                                    </a>
+                                    <a
+                                        href="https://siwas.mahkamahagung.go.id"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="flex items-center justify-between rounded-xl border border-[var(--hairline)] bg-card px-3.5 py-2.5 text-xs font-medium text-foreground transition-all duration-200 hover:border-[var(--brand-forest)]/40 hover:bg-card/80 hover:text-[var(--brand-forest)]"
+                                    >
+                                        <span>Pengaduan Publik (SIWAS)</span>
+                                        <ExternalLink className="size-3.5 text-muted-foreground" aria-hidden />
+                                    </a>
+                                </div>
+                            </section>
                         </aside>
                     </div>
                 ) : (

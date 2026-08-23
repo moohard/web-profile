@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Public;
 
 use App\Http\Controllers\Controller;
+use App\Models\Category;
 use App\Models\ContentType;
 use App\Models\Language;
 use App\Models\Post;
@@ -139,6 +140,47 @@ class PostController extends Controller
             'inLanguage' => app()->getLocale(),
         ];
 
+        $recentPosts = PostTranslation::query()
+            ->where('language_id', $langId)
+            ->where('id', '!=', $translation->id)
+            ->whereNotNull('published_at')
+            ->where('published_at', '<=', now())
+            ->whereHas('post', fn ($q) => $q->where('content_type_id', $contentType->id))
+            ->with(['post.media'])
+            ->latest('published_at')
+            ->limit(4)
+            ->get()
+            ->map(fn (PostTranslation $pt): array => [
+                'id' => $pt->id,
+                'title' => $pt->title,
+                'slug' => $pt->slug,
+                'url' => route('public.posts.show', ['contentType' => $contentType->slug, 'translation' => $pt->slug]),
+                'published_at' => $pt->published_at?->toIso8601String(),
+                'featured' => PostFeaturedImage::from($pt->post->getFirstMedia('featured'), $pt->body),
+            ])
+            ->all();
+
+        $categories = Category::query()
+            ->whereHas('posts', fn ($q) => $q->where('content_type_id', $contentType->id))
+            ->with(['translations' => fn ($q) => $q->where('language_id', $langId)])
+            ->get()
+            ->map(function (Category $c) use ($langId): ?array {
+                $t = $c->translations->firstWhere('language_id', $langId);
+                if (! $t) {
+                    return null;
+                }
+
+                return [
+                    'id' => $c->id,
+                    'name' => $t->name,
+                    'slug' => $t->slug,
+                    'url' => route('public.categories.show', ['translation' => $t->slug]),
+                ];
+            })
+            ->filter()
+            ->values()
+            ->all();
+
         return Inertia::render('public/post-show', array_merge(
             PublicLayoutProps::base($localeLinks),
             [
@@ -157,6 +199,8 @@ class PostController extends Controller
                     'slug' => $contentType->slug,
                     'name' => $this->contentTypeName($contentType),
                 ],
+                'recentPosts' => $recentPosts,
+                'categories' => $categories,
                 'seo' => $seo,
                 'jsonLd' => $jsonLd,
             ],
