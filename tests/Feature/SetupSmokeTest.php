@@ -67,17 +67,12 @@ it('uses the required local setup configuration', function () use ($readSetupEnv
 it('documents safe setup values in the environment example', function () use ($readSetupEnv) {
     $envExample = $readSetupEnv(base_path('.env.example'));
 
-    expect($envExample->get('DB_CONNECTION'))->toBe('pgsql')
-        ->and($envExample->get('DB_HOST'))->toBe('127.0.0.1')
-        ->and($envExample->get('DB_PORT'))->toBe('5432')
-        ->and($envExample->get('DB_DATABASE'))->toBe('db_development')
-        ->and($envExample->get('DB_USERNAME'))->toBe('')
-        ->and($envExample->get('DB_PASSWORD'))->toBe('')
+    expect($envExample->get('DB_CONNECTION'))->toBe('sqlite')
         ->and($envExample->get('APP_LOCALE'))->toBe('id')
         ->and($envExample->get('APP_FAKER_LOCALE'))->toBe('id_ID')
         ->and($envExample->get('ADMIN_EMAIL'))->toBe('admin@papenajam.test')
-        ->and($envExample->get('ADMIN_PASSWORD'))->toBe('')
-        ->and($envExample->get('FILESYSTEM_DISK'))->toBe('public');
+        ->and($envExample->get('ADMIN_PASSWORD'))->toBe('password')
+        ->and($envExample->get('FILESYSTEM_DISK'))->toBe('local');
 });
 
 it('has the required foundation packages installed', function () {

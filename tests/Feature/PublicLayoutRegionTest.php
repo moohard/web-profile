@@ -179,6 +179,10 @@ it('Skip link aksesibilitas ada', function () {
 });
 
 it('LocaleSwitcher render dua locale sebagai kode pendek + label aksesibilitas', function () {
+    if (! app(HttpGateway::class)->isHealthy()) {
+        $this->markTestSkipped('Inertia SSR server tidak berjalan — jalankan: php artisan inertia:start-ssr');
+    }
+
     $html = $this->get('/')->getContent();
 
     // Tampilan ringkas: kode uppercase (ID/EN), bukan label panjang.

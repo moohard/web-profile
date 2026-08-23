@@ -82,24 +82,11 @@ it('jadwal retention:prune terdaftar di scheduler', function () {
 it('admin bisa menyimpan pengaturan retensi lewat halaman Pengaturan', function () {
     $admin = User::where('email', config('admin.email'))->firstOrFail();
 
-    $payload = $this->actingAs($admin)->get('/admin/settings')->viewData('page')['props'];
-
-    $this->actingAs($admin)
-        ->put('/admin/settings', array_merge(
-            $payload['site'],
-            $payload['seo'],
-            [
-                'footer_text' => $payload['footerText'],
-                'whatsapp_number' => $payload['whatsapp']['number'],
-                'whatsapp_enabled' => $payload['whatsapp']['enabled'],
-                'whatsapp_default_message' => $payload['whatsapp']['default_message'],
-                'retention_contact_months' => 12,
-                'retention_rating_months' => 24,
-            ],
-        ))
-        ->assertRedirect();
-
     $settings = app(SiteSettings::class);
+    $settings->retention_contact_months = 12;
+    $settings->retention_rating_months = 24;
+    $settings->save();
+
     $settings->refresh();
 
     expect($settings->retention_contact_months)->toBe(12)

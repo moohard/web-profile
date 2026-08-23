@@ -71,6 +71,8 @@ class ImportJoomlaContent extends Command
 
     public function handle(): int
     {
+        ini_set('memory_limit', '512M');
+
         $filePath = (string) $this->option('file');
         if (! file_exists($filePath)) {
             $this->error("File SQL dump tidak ditemukan di: {$filePath}");
@@ -331,43 +333,28 @@ class ImportJoomlaContent extends Command
      *
      * @return array<int, array{id: int, title: string, alias: string}>
      */
+    /**
+     * Parse categories from SQL dump
+     *
+     * @return array<int, array{id: int, title: string, alias: string}>
+     */
     private function extractCategories(string $filePath): array
     {
         $categories = [];
-        $fp = fopen($filePath, 'r');
-        if (! $fp) {
-            return [];
-        }
+        $rows = $this->streamTableRows($filePath, 'ydfui_categories');
 
-        $inInsert = false;
-        $buffer = '';
-
-        while (($line = fgets($fp)) !== false) {
-            if (str_starts_with($line, 'INSERT INTO `ydfui_categories`')) {
-                $inInsert = true;
-                $buffer = $line;
-            } elseif ($inInsert) {
-                $buffer .= $line;
-                if (str_ends_with(trim($line), ';')) {
-                    $inInsert = false;
-                    $rows = $this->parseMysqlValues($buffer);
-                    foreach ($rows as $row) {
-                        if (count($row) > 9 && ($row[7] ?? '') === 'com_content') {
-                            $catId = (int) $row[0];
-                            if (! isset(self::SAMPLE_CATEGORY_IDS[$catId])) {
-                                $categories[$catId] = [
-                                    'id' => $catId,
-                                    'title' => (string) $row[8],
-                                    'alias' => (string) $row[9],
-                                ];
-                            }
-                        }
-                    }
-                    $buffer = '';
+        foreach ($rows as $row) {
+            if (count($row) > 9 && ($row[7] ?? '') === 'com_content') {
+                $catId = (int) $row[0];
+                if (! isset(self::SAMPLE_CATEGORY_IDS[$catId])) {
+                    $categories[$catId] = [
+                        'id' => $catId,
+                        'title' => (string) $row[8],
+                        'alias' => (string) $row[9],
+                    ];
                 }
             }
         }
-        fclose($fp);
 
         return $categories;
     }
@@ -380,141 +367,209 @@ class ImportJoomlaContent extends Command
     private function extractArticles(string $filePath): array
     {
         $articles = [];
+        $rows = $this->streamTableRows($filePath, 'ydfui_content');
+
+        foreach ($rows as $row) {
+            if (count($row) > 16) {
+                $articles[] = [
+                    'id' => (string) $row[0],
+                    'title' => (string) $row[2],
+                    'alias' => (string) $row[3],
+                    'introtext' => (string) ($row[4] ?? ''),
+                    'fulltext' => (string) ($row[5] ?? ''),
+                    'state' => (string) ($row[6] ?? '1'),
+                    'catid' => (string) ($row[7] ?? '0'),
+                    'created' => (string) ($row[8] ?? ''),
+                    'modified' => (string) ($row[11] ?? ''),
+                    'publish_up' => (string) ($row[15] ?? ''),
+                ];
+            }
+        }
+
+        return $articles;
+    }
+
+    /**
+     * Stream rows from MySQL INSERT INTO `table` statement
+     *
+     * @return list<list<?string>>
+     */
+    private function streamTableRows(string $filePath, string $tableName): array
+    {
         $fp = fopen($filePath, 'r');
         if (! $fp) {
             return [];
         }
 
         $inInsert = false;
+        $rows = [];
         $buffer = '';
 
-        while (($line = fgets($fp)) !== false) {
-            if (str_starts_with($line, 'INSERT INTO `ydfui_content`')) {
-                $inInsert = true;
-                $buffer = $line;
-            } elseif ($inInsert) {
-                $buffer .= $line;
-                if (str_ends_with(trim($line), ';')) {
-                    $inInsert = false;
-                    $rows = $this->parseMysqlValues($buffer);
-                    foreach ($rows as $row) {
-                        if (count($row) > 16) {
-                            $articles[] = [
-                                'id' => (string) $row[0],
-                                'title' => (string) $row[2],
-                                'alias' => (string) $row[3],
-                                'introtext' => (string) ($row[4] ?? ''),
-                                'fulltext' => (string) ($row[5] ?? ''),
-                                'state' => (string) ($row[6] ?? '1'),
-                                'catid' => (string) ($row[7] ?? '0'),
-                                'created' => (string) ($row[8] ?? ''),
-                                'modified' => (string) ($row[11] ?? ''),
-                                'publish_up' => (string) ($row[15] ?? ''),
-                            ];
-                        }
+        while (($chunk = fread($fp, 524288)) !== false && strlen($chunk) > 0) {
+            $buffer .= $chunk;
+
+            while (true) {
+                if (! $inInsert) {
+                    $pattern = "INSERT INTO `{$tableName}`";
+                    $pos = stripos($buffer, $pattern);
+                    if ($pos === false) {
+                        $buffer = substr($buffer, -100);
+                        break;
                     }
-                    $buffer = '';
+
+                    $valuesPos = stripos($buffer, 'VALUES', $pos);
+                    if ($valuesPos === false) {
+                        break;
+                    }
+
+                    $inInsert = true;
+                    $buffer = substr($buffer, $valuesPos + 6);
+                }
+
+                $len = strlen($buffer);
+                $i = 0;
+                $start = -1;
+                $inString = false;
+                $quoteChar = '';
+                $escape = false;
+                $parsedAny = false;
+
+                while ($i < $len) {
+                    $c = $buffer[$i];
+                    if ($escape) {
+                        $escape = false;
+                        $i++;
+
+                        continue;
+                    }
+                    if ($c === '\\') {
+                        $escape = true;
+                        $i++;
+
+                        continue;
+                    }
+                    if ($inString) {
+                        if ($c === $quoteChar) {
+                            if ($i + 1 < $len && $buffer[$i + 1] === $quoteChar) {
+                                $i += 2;
+
+                                continue;
+                            }
+                            $inString = false;
+                        }
+                        $i++;
+
+                        continue;
+                    }
+                    if ($c === "'" || $c === '"') {
+                        $inString = true;
+                        $quoteChar = $c;
+                        $i++;
+
+                        continue;
+                    }
+                    if ($c === '(' && $start === -1) {
+                        $start = $i;
+                        $i++;
+
+                        continue;
+                    }
+                    if ($c === ')' && $start !== -1) {
+                        $rowStr = substr($buffer, $start + 1, $i - $start - 1);
+                        $rows[] = $this->parseTupleValues($rowStr);
+                        $start = -1;
+                        $parsedAny = true;
+                        $buffer = substr($buffer, $i + 1);
+                        $len = strlen($buffer);
+                        $i = 0;
+
+                        continue;
+                    }
+                    if ($c === ';' && ! $inString && $start === -1) {
+                        $inInsert = false;
+                        $buffer = substr($buffer, $i + 1);
+                        break;
+                    }
+                    $i++;
+                }
+
+                if (! $parsedAny) {
+                    break;
                 }
             }
         }
         fclose($fp);
 
-        return $articles;
+        return $rows;
     }
 
     /**
-     * Robust MySQL values tokenizer
+     * Parse single row tuple values
      *
-     * @return list<list<?string>>
+     * @return list<?string>
      */
-    private function parseMysqlValues(string $sql): array
+    private function parseTupleValues(string $tuple): array
     {
-        $pos = stripos($sql, 'VALUES');
-        if ($pos === false) {
-            return [];
-        }
-
-        $content = trim(substr($sql, $pos + 6));
-        if (str_ends_with($content, ';')) {
-            $content = substr($content, 0, -1);
-        }
-
-        $rows = [];
-        $currentRow = [];
-        $currentVal = '';
+        $len = strlen($tuple);
+        $values = [];
+        $start = 0;
         $inString = false;
         $quoteChar = '';
         $escape = false;
 
-        $len = strlen($content);
         for ($i = 0; $i < $len; $i++) {
-            $c = $content[$i];
-
+            $c = $tuple[$i];
             if ($escape) {
-                $currentVal .= $c;
                 $escape = false;
 
                 continue;
             }
-
             if ($c === '\\') {
                 $escape = true;
 
                 continue;
             }
-
             if ($inString) {
                 if ($c === $quoteChar) {
-                    if ($i + 1 < $len && $content[$i + 1] === $quoteChar) {
-                        $currentVal .= $quoteChar;
+                    if ($i + 1 < $len && $tuple[$i + 1] === $quoteChar) {
                         $i++;
-                    } else {
-                        $inString = false;
-                        $quoteChar = '';
+
+                        continue;
                     }
-                } else {
-                    $currentVal .= $c;
+                    $inString = false;
                 }
 
                 continue;
             }
-
             if ($c === "'" || $c === '"') {
                 $inString = true;
                 $quoteChar = $c;
 
                 continue;
             }
-
-            if ($c === '(') {
-                $currentRow = [];
-                $currentVal = '';
-
-                continue;
-            }
-
             if ($c === ',') {
-                $val = trim($currentVal);
-                $currentRow[] = (strtoupper($val) === 'NULL') ? null : stripcslashes($val);
-                $currentVal = '';
-
-                continue;
+                $raw = trim(substr($tuple, $start, $i - $start));
+                if (strtoupper($raw) === 'NULL') {
+                    $values[] = null;
+                } elseif (strlen($raw) >= 2 && ($raw[0] === "'" || $raw[0] === '"') && $raw[-1] === $raw[0]) {
+                    $values[] = stripcslashes(substr($raw, 1, -1));
+                } else {
+                    $values[] = stripcslashes($raw);
+                }
+                $start = $i + 1;
             }
-
-            if ($c === ')') {
-                $val = trim($currentVal);
-                $currentRow[] = (strtoupper($val) === 'NULL') ? null : stripcslashes($val);
-                $rows[] = $currentRow;
-                $currentRow = [];
-                $currentVal = '';
-
-                continue;
-            }
-
-            $currentVal .= $c;
         }
 
-        return $rows;
+        $raw = trim(substr($tuple, $start));
+        if (strtoupper($raw) === 'NULL') {
+            $values[] = null;
+        } elseif (strlen($raw) >= 2 && ($raw[0] === "'" || $raw[0] === '"') && $raw[-1] === $raw[0]) {
+            $values[] = stripcslashes(substr($raw, 1, -1));
+        } else {
+            $values[] = stripcslashes($raw);
+        }
+
+        return $values;
     }
 
     /**
