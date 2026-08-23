@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Admin;
 
+use App\Models\Language;
 use App\Rules\SafeUrl;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
@@ -13,6 +14,22 @@ class AwardRequest extends FormRequest
     public function authorize(): bool
     {
         return true;
+    }
+
+    protected function prepareForValidation(): void
+    {
+        if (! $this->has('translations') && $this->has('title')) {
+            $defaultLangId = Language::idFor('id') ?? 1;
+            $this->merge([
+                'translations' => [
+                    [
+                        'language_id' => $defaultLangId,
+                        'title' => (string) $this->input('title'),
+                        'description' => $this->input('description'),
+                    ],
+                ],
+            ]);
+        }
     }
 
     /** @return array<string, list<mixed>> */

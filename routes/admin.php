@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\AiConfigController;
 use App\Http\Controllers\Admin\AiController;
 use App\Http\Controllers\Admin\AwardController;
 use App\Http\Controllers\Admin\BackupController;
+use App\Http\Controllers\Admin\BannerController;
 use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\ContactMessageController;
 use App\Http\Controllers\Admin\ContentTypeController;
@@ -88,6 +89,7 @@ Route::resource('widgets', WidgetController::class)
     ->middleware('permission:admin.access-appearance');
 Route::middleware('permission:admin.access-appearance')->group(function (): void {
     Route::resource('awards', AwardController::class)->except(['show']);
+    Route::resource('banners', BannerController::class)->except(['show']);
     Route::resource('innovations', InnovationController::class)->except(['show']);
     Route::resource('integrity-zones', IntegrityZoneController::class)->except(['show']);
     Route::resource('homepage-links', HomepageLinkController::class)->except(['show']);

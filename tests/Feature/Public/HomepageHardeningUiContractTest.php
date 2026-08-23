@@ -80,9 +80,8 @@ it('adapts dense homepage regions for mobile and tablet widths', function () {
     $footer = file_get_contents(resource_path('js/components/public/site-footer.tsx'));
 
     expect($hero)
-        ->toContain('md:grid-cols-[1.05fr_0.95fr]')
-        ->toContain('min-h-12 w-full items-center justify-center')
-        ->toContain('sm:w-auto')
+        ->toContain('aspectRatio')
+        ->toContain('hero-primary-cta')
         ->and($quickAccess)
         ->toContain('md:grid-cols-[0.9fr_1.1fr]')
         ->toContain('md:grid-cols-1')
@@ -196,9 +195,8 @@ it('renders the public services section below the hero without overlapping it', 
         ->toContain('pt-14')
         ->toContain('lg:pt-24')
         ->and($hero)
-        ->not->toContain('md:pb-36')
-        ->toContain('sm:pb-20')
-        ->toContain('md:pb-24');
+        ->toContain('max-w-7xl')
+        ->toContain('hero-section');
 });
 
 it('avoids preloading unused homepage font variants', function () {

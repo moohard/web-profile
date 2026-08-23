@@ -155,8 +155,6 @@ export default function PublicLayout(props: PublicLayoutProps) {
                 serviceHours={props.footer.service_hours}
             />
 
-            <AnnouncementTicker text={props.announcementTicker} />
-
             <SiteHeader
                 homeUrl={props.homeUrl}
                 siteName={siteName}
@@ -166,6 +164,8 @@ export default function PublicLayout(props: PublicLayoutProps) {
                 currentPath={currentPath}
                 ecourtUrl={props.ecourtUrl}
             />
+
+            <AnnouncementTicker text={props.announcementTicker} />
 
             {fullBleed ? (
                 <main id="main-content">

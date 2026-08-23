@@ -1,4 +1,4 @@
-import { Megaphone, Pause, Play } from 'lucide-react';
+import { ChevronRight, Pause, Play } from 'lucide-react';
 import { useState } from 'react';
 import { Marquee } from '@/components/ui/marquee';
 import { cn } from '@/lib/utils';
@@ -24,17 +24,17 @@ export function AnnouncementTicker({
     return (
         <div
             className={cn(
-                'border-b border-[var(--color-accent-gold)]/25 bg-[color-mix(in_oklab,var(--accent-gold)_16%,var(--paper))] text-foreground',
+                'border-b border-[var(--color-accent-gold)]/25 bg-[color-mix(in_oklab,var(--accent-gold)_14%,var(--paper))] text-foreground',
                 className,
             )}
             role="region"
             aria-label="Pengumuman"
             data-testid="announcement-ticker"
         >
-            <div className="mx-auto flex max-w-7xl items-center gap-3 px-5 py-2 sm:px-8 lg:px-10">
-                <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[var(--color-accent-gold)] px-3 py-1 text-[0.65rem] font-bold tracking-[0.16em] text-[var(--color-accent-gold-foreground)] uppercase">
-                    <Megaphone className="size-3.5" aria-hidden />
-                    Info
+            <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-2 sm:px-6 lg:px-8">
+                <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-[var(--brand-forest-ink)] px-3 py-1 text-xs font-bold tracking-[0.14em] text-white uppercase shadow-xs">
+                    Informasi
+                    <ChevronRight className="size-3.5 text-[var(--color-accent-gold)]" aria-hidden />
                 </span>
                 <div className="relative min-w-0 flex-1 overflow-hidden">
                     <div

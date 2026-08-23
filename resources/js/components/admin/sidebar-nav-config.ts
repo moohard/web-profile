@@ -29,6 +29,7 @@ import { dashboard } from '@/routes/admin';
 import activityLog from '@/routes/admin/activity-log';
 import awards from '@/routes/admin/awards';
 import backups from '@/routes/admin/backups';
+import banners from '@/routes/admin/banners';
 import categories from '@/routes/admin/categories';
 import contactMessages from '@/routes/admin/contact-messages';
 import contentTypes from '@/routes/admin/content-types';
@@ -140,6 +141,13 @@ export const NAV_ITEMS: NavItem[] = [
         label: 'Konten Beranda',
         href: homepageLinksRoutes.index.url(),
         icon: Home,
+        group: 'appearance',
+        permission: 'admin.access-appearance',
+    },
+    {
+        label: 'Banner Hero',
+        href: banners.index.url(),
+        icon: Image,
         group: 'appearance',
         permission: 'admin.access-appearance',
     },
