@@ -143,11 +143,22 @@ export default function PublicHome(props: HomeProps) {
                 subtitle={text('quick_access', 'subtitle', 'quick_access_subtitle')}
             />
 
-            {/* 2. Pita ragam layanan sebagai transisi */}
+            {/* 2. Inovasi layanan — tepat di bawah layanan yang paling dicari */}
+            <Section tone="paper" space="md" labelledBy="innovations-heading">
+                <SectionHeading
+                    id="innovations-heading"
+                    title={text('innovations', 'title', 'innovations_title')}
+                    subtitle={text('innovations', 'subtitle', 'innovations_subtitle')}
+                    eyebrow={text('innovations', 'eyebrow', 'innovations_eyebrow')}
+                />
+                <Innovations innovations={innovations} />
+            </Section>
+
+            {/* 3. Pita ragam layanan sebagai transisi */}
             <ServiceMarquee items={marqueeItems} ui={layoutProps.ui?.marquee} />
 
-            {/* 3. Ruang informasi editorial */}
-            <Section tone="paper" space="md" labelledBy="news-heading">
+            {/* 4. Ruang informasi editorial */}
+            <Section tone="white" space="md" labelledBy="news-heading">
                 <NewsSection
                     latestPosts={latestPosts}
                     announcements={announcements}
@@ -158,7 +169,7 @@ export default function PublicHome(props: HomeProps) {
                 />
             </Section>
 
-            {/* 4. Band statistik */}
+            {/* 5. Band statistik */}
             <Section tone="forest" space="md" motif labelledBy="stats-heading">
                 <div className="grid gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:items-end lg:gap-16">
                     <SectionHeading
@@ -173,7 +184,7 @@ export default function PublicHome(props: HomeProps) {
                 </div>
             </Section>
 
-            {/* 5. Transparansi perkara & jadwal sidang */}
+            {/* 6. Transparansi perkara & jadwal sidang */}
             <LiveInfoCards
                 items={liveInfo}
                 eyebrow={text('live_info', 'eyebrow', 'live_info_eyebrow')}
@@ -181,7 +192,7 @@ export default function PublicHome(props: HomeProps) {
                 subtitle={text('live_info', 'subtitle', 'live_info_subtitle')}
             />
 
-            {/* 6. Jam pelayanan + agenda */}
+            {/* 7. Jam pelayanan + agenda */}
             <HoursAgenda
                 serviceHours={serviceHours}
                 serviceHoursNote={serviceHoursNote}
@@ -191,7 +202,7 @@ export default function PublicHome(props: HomeProps) {
                 subtitle={text('hours_agenda', 'subtitle', 'hours_agenda_subtitle')}
             />
 
-            {/* 7. Direktori putusan */}
+            {/* 8. Direktori putusan */}
             <CtaBanner
                 ui={layoutProps.ui?.cta}
                 title={ctaBanner?.title ?? undefined}
@@ -200,24 +211,13 @@ export default function PublicHome(props: HomeProps) {
                 href={ctaBanner?.href ?? direktoriPutusanUrl}
             />
 
-            {/* 8. Format dokumen */}
+            {/* 9. Format dokumen */}
             <DocumentDownloads
                 documents={documents}
                 eyebrow={text('documents', 'eyebrow', 'documents_eyebrow')}
                 title={text('documents', 'title', 'documents_title')}
                 subtitle={text('documents', 'subtitle', 'documents_subtitle')}
             />
-
-            {/* 9. Inovasi layanan */}
-            <Section tone="white" space="md" labelledBy="innovations-heading">
-                <SectionHeading
-                    id="innovations-heading"
-                    title={text('innovations', 'title', 'innovations_title')}
-                    subtitle={text('innovations', 'subtitle', 'innovations_subtitle')}
-                    eyebrow={text('innovations', 'eyebrow', 'innovations_eyebrow')}
-                />
-                <Innovations innovations={innovations} />
-            </Section>
 
             {/* 10. Zona integritas */}
             <Section
