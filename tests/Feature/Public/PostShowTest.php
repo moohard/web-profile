@@ -116,3 +116,24 @@ it('single TANPA featured media → ogImage null dan jsonLd.image kosong (tidak 
             ->where('jsonLd.image', [])
         );
 });
+
+it('single memuat recentPosts dan categories untuk sidebar tanpa error query', function () {
+    $category = Category::factory()->withTranslation('id', $this->idLang, ['name' => 'Hukum'])->create();
+
+    $post1 = Post::factory()
+        ->withTranslation('id', $this->idLang, ['slug' => 'berita-utama', 'title' => 'Berita Utama'])
+        ->create(['type_id' => $this->type->id, 'category_id' => $category->id]);
+
+    $post2 = Post::factory()
+        ->withTranslation('id', $this->idLang, ['slug' => 'berita-lain', 'title' => 'Berita Lain'])
+        ->create(['type_id' => $this->type->id, 'category_id' => $category->id]);
+
+    $this->get('/berita/berita-utama')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('public/post-show')
+            ->has('recentPosts')
+            ->where('recentPosts.0.title', 'Berita Lain')
+            ->has('categories')
+        );
+});

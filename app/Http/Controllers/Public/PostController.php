@@ -145,7 +145,7 @@ class PostController extends Controller
             ->where('id', '!=', $translation->id)
             ->whereNotNull('published_at')
             ->where('published_at', '<=', now())
-            ->whereHas('post', fn ($q) => $q->where('content_type_id', $contentType->id))
+            ->whereHas('post', fn ($q) => $q->where('type_id', $contentType->id))
             ->with(['post.media'])
             ->latest('published_at')
             ->limit(4)
@@ -154,14 +154,17 @@ class PostController extends Controller
                 'id' => $pt->id,
                 'title' => $pt->title,
                 'slug' => $pt->slug,
-                'url' => route('public.posts.show', ['contentType' => $contentType->slug, 'translation' => $pt->slug]),
+                'url' => LocaleUrl::for(
+                    app()->getLocale(),
+                    '/'.$contentType->slug.'/'.$pt->slug,
+                ),
                 'published_at' => $pt->published_at?->toIso8601String(),
                 'featured' => PostFeaturedImage::from($pt->post->getFirstMedia('featured'), $pt->body),
             ])
             ->all();
 
         $categories = Category::query()
-            ->whereHas('posts', fn ($q) => $q->where('content_type_id', $contentType->id))
+            ->whereHas('posts', fn ($q) => $q->where('type_id', $contentType->id))
             ->with(['translations' => fn ($q) => $q->where('language_id', $langId)])
             ->get()
             ->map(function (Category $c) use ($langId): ?array {
@@ -173,8 +176,11 @@ class PostController extends Controller
                 return [
                     'id' => $c->id,
                     'name' => $t->name,
-                    'slug' => $t->slug,
-                    'url' => route('public.categories.show', ['translation' => $t->slug]),
+                    'slug' => $c->slug,
+                    'url' => LocaleUrl::for(
+                        app()->getLocale(),
+                        '/'.TaxonomyController::CATEGORY_SEGMENT.'/'.$c->slug,
+                    ),
                 ];
             })
             ->filter()
