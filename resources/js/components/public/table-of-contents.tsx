@@ -102,7 +102,7 @@ export function TableOfContents({
             aria-label="Daftar isi"
             data-testid="table-of-contents"
             className={cn(
-                'rounded-[1.25rem] border border-[var(--hairline)] bg-card p-6 lg:sticky lg:top-44',
+                'rounded-[1.25rem] border border-[var(--hairline)] bg-card p-6 shadow-xs',
                 className,
             )}
         >
