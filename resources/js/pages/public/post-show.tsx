@@ -58,7 +58,7 @@ export default function PostShow(props: PostShowProps) {
     return (
         <PublicLayout {...layoutProps} {...seo} jsonLd={jsonLd}>
             <article
-                className="mx-auto max-w-3xl py-10 md:py-14"
+                className="mx-auto max-w-3xl px-4 py-8 sm:px-6 md:py-12 lg:px-0"
                 data-testid="post-show"
             >
                 <BreadcrumbTrail
@@ -70,6 +70,7 @@ export default function PostShow(props: PostShowProps) {
                     }}
                     homeUrl={layoutProps.homeUrl}
                 />
+
                 <PageHeader
                     eyebrow={
                         <>
@@ -79,7 +80,7 @@ export default function PostShow(props: PostShowProps) {
                                     <Link
                                         href={post.category.url}
                                         data-testid="post-category-link"
-                                        className="text-muted-foreground normal-case hover:text-[var(--brand-forest)]"
+                                        className="text-muted-foreground normal-case transition-colors hover:text-[var(--brand-forest)]"
                                     >
                                         · {post.category.name}
                                     </Link>
@@ -93,19 +94,22 @@ export default function PostShow(props: PostShowProps) {
                     title={post.title}
                     size="compact"
                 >
-                    {formatDate(post.published_at) && (
-                        <time
-                            dateTime={post.published_at ?? ''}
-                            className="mt-5 block border-b border-[var(--hairline)] pb-6 text-sm text-muted-foreground"
-                        >
-                            Dipublikasikan {formatDate(post.published_at)}
-                        </time>
-                    )}
+                    <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-b border-[var(--hairline)] pb-5">
+                        {formatDate(post.published_at) && (
+                            <time
+                                dateTime={post.published_at ?? ''}
+                                className="text-xs text-muted-foreground sm:text-sm"
+                            >
+                                Dipublikasikan {formatDate(post.published_at)}
+                            </time>
+                        )}
+                        <PageActions title={post.title} />
+                    </div>
                 </PageHeader>
 
                 {/* Hero Thumbnail Canvas */}
                 {post.featured ? (
-                    <figure className="relative my-8 overflow-hidden rounded-[1.25rem] border border-[var(--hairline)] bg-muted shadow-sm">
+                    <figure className="relative my-7 overflow-hidden rounded-[1.25rem] border border-[var(--hairline)] bg-muted shadow-sm">
                         <img
                             src={post.featured.src}
                             srcSet={post.featured.srcset || undefined}
@@ -126,7 +130,7 @@ export default function PostShow(props: PostShowProps) {
                         )}
                     </figure>
                 ) : (
-                    <figure className="relative my-8 overflow-hidden rounded-[1.25rem] border border-[var(--hairline)] bg-gradient-to-br from-[var(--brand-forest-deep)] via-[var(--brand-forest)] to-[#11301e] p-7 text-white shadow-sm md:p-10">
+                    <figure className="relative my-7 overflow-hidden rounded-[1.25rem] border border-[var(--hairline)] bg-gradient-to-br from-[var(--brand-forest-deep)] via-[var(--brand-forest)] to-[#11301e] p-7 text-white shadow-sm md:p-10">
                         <div
                             aria-hidden="true"
                             className="motif-geometric pointer-events-none absolute inset-0 opacity-10"
@@ -156,39 +160,39 @@ export default function PostShow(props: PostShowProps) {
                     </figure>
                 )}
 
-                <PageActions title={post.title} className="mt-6" />
                 <ContentReader
                     title={post.title}
                     html={post.body ?? ''}
                     locale={layoutProps.locale}
                     naturalAvailable={layoutProps.naturalTtsEnabled}
                     strings={layoutProps.ui?.tts}
+                    className="my-6"
                 />
 
                 <div
-                    className="prose mt-10 max-w-none prose-neutral dark:prose-invert prose-headings:scroll-mt-28 prose-headings:font-display prose-headings:font-semibold prose-a:text-[var(--brand-forest)] prose-a:underline-offset-4 prose-blockquote:border-l-[var(--color-accent-gold)] prose-img:rounded-2xl"
+                    className="prose mt-8 max-w-none prose-neutral dark:prose-invert prose-headings:scroll-mt-28 prose-headings:font-display prose-headings:font-semibold prose-headings:tracking-tight prose-a:text-[var(--brand-forest)] prose-a:underline-offset-4 prose-blockquote:rounded-r-xl prose-blockquote:border-l prose-blockquote:border-l-[var(--color-accent-gold)] prose-blockquote:bg-[var(--paper)]/50 prose-blockquote:px-5 prose-blockquote:py-2.5 prose-blockquote:italic prose-img:rounded-2xl prose-img:border prose-img:border-[var(--hairline)]"
                     dangerouslySetInnerHTML={{ __html: post.body ?? '' }}
                 />
 
                 {post.tags.length > 0 && (
                     <footer className="mt-12 border-t border-[var(--hairline)] pt-7">
                         <p className="text-xs font-bold tracking-[0.2em] text-muted-foreground uppercase">
-                            Tag
+                            Tag Terkait
                         </p>
-                        <ul className="mt-4 flex flex-wrap gap-2">
+                        <ul className="mt-3.5 flex flex-wrap gap-2">
                             {post.tags.map((tag) => (
                                 <li key={tag.id}>
                                     {tag.url ? (
                                         <Link
                                             href={tag.url}
                                             data-testid="post-tag-link"
-                                            className="inline-block rounded-full border border-[var(--hairline)] bg-card px-4 py-1.5 text-sm text-muted-foreground transition-colors hover:border-[var(--brand-forest)]/40 hover:text-[var(--brand-forest)]"
+                                            className="inline-block rounded-full border border-[var(--hairline)] bg-card px-4 py-1.5 text-xs text-muted-foreground transition-all duration-200 hover:border-[var(--brand-forest)]/40 hover:text-[var(--brand-forest)] hover:shadow-xs"
                                         >
-                                            {tag.name}
+                                            #{tag.name}
                                         </Link>
                                     ) : (
-                                        <span className="inline-block rounded-full border border-[var(--hairline)] bg-card px-4 py-1.5 text-sm text-muted-foreground">
-                                            {tag.name}
+                                        <span className="inline-block rounded-full border border-[var(--hairline)] bg-card px-4 py-1.5 text-xs text-muted-foreground">
+                                            #{tag.name}
                                         </span>
                                     )}
                                 </li>

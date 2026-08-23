@@ -73,22 +73,28 @@ export default function PageShow(props: PageShowProps) {
                     <PageHeader
                         title={page.title}
                         size="compact"
-                        className="mb-10"
-                    />
+                        className="mb-8"
+                    >
+                        {withToc && (
+                            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-b border-[var(--hairline)] pb-5">
+                                <span className="text-xs text-muted-foreground">
+                                    Halaman Resmi Pengadilan Agama Penajam
+                                </span>
+                                <PageActions title={page.title} />
+                            </div>
+                        )}
+                    </PageHeader>
                 )}
 
                 {withToc && (
-                    <>
-                        <PageActions title={page.title} className="mb-8" />
-                        <ContentReader
-                            title={page.title}
-                            html={page.content?.html ?? ''}
-                            locale={layoutProps.locale}
-                            naturalAvailable={layoutProps.naturalTtsEnabled}
-                            strings={layoutProps.ui?.tts}
-                            className="mb-8"
-                        />
-                    </>
+                    <ContentReader
+                        title={page.title}
+                        html={page.content?.html ?? ''}
+                        locale={layoutProps.locale}
+                        naturalAvailable={layoutProps.naturalTtsEnabled}
+                        strings={layoutProps.ui?.tts}
+                        className="mb-8"
+                    />
                 )}
 
                 {templateKey === 'contact' ? (
