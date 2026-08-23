@@ -23,7 +23,6 @@ class RatingCriterion extends Model
     use HasFactory;
 
     use HasTranslations;
-
     use LogsAdminActivity;
 
     protected $fillable = ['is_active', 'sort_order'];

@@ -72,7 +72,7 @@ function FeaturedPost({ post }: { post: PostItem }) {
                 className="pointer-events-none absolute -top-24 -right-16 size-72 rounded-full bg-[var(--color-accent-gold)]/20 blur-3xl"
             />
             <div className="relative">
-                <span className="inline-flex items-center gap-2 rounded-full border border-[var(--color-accent-gold)]/40 bg-white/5 px-3 py-1 text-[0.68rem] font-bold tracking-[0.18em] text-[var(--color-accent-gold)] uppercase">
+                <span className="inline-flex items-center gap-2 rounded-full border border-[var(--color-accent-gold)]/40 bg-white/5 px-3 py-1 text-xs font-bold tracking-[0.15em] text-[var(--color-accent-gold)] uppercase">
                     Sorotan
                 </span>
                 <h3 className="mt-6 font-display text-2xl leading-[1.15] font-semibold text-balance md:text-4xl">

@@ -25,7 +25,6 @@ class Tag extends Model
     use HasFactory;
 
     use HasTranslations;
-
     use LogsAdminActivity;
 
     protected $fillable = ['slug'];

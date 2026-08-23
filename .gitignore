@@ -33,5 +33,10 @@ yarn-error.log
 !/.env.example
 credentials.json
 *.pem
-*.key
 .credentials
+/.commandcode
+/.zcode
+/.omo
+/graphify-out
+/app/graphify-out
+

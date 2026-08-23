@@ -121,14 +121,14 @@ export function IntegrityZones({
                                                         className="size-9"
                                                         aria-hidden
                                                     />
-                                                    <span className="text-[0.6rem] font-bold tracking-[0.18em] text-white/60 uppercase">
+                                                    <span className="text-xs font-bold tracking-[0.15em] text-white/70 uppercase">
                                                         Area {index + 1}
                                                     </span>
                                                 </span>
                                             </>
                                         )}
                                         <span className="absolute inset-0 flex items-end justify-start bg-gradient-to-t from-[var(--brand-forest-ink)]/75 via-transparent to-transparent p-4 opacity-0 transition-opacity duration-500 group-hover:opacity-100">
-                                            <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--color-accent-gold)] px-3 py-1.5 text-[0.68rem] font-bold text-[var(--color-accent-gold-foreground)] uppercase">
+                                            <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--color-accent-gold)] px-3 py-1.5 text-xs font-bold text-[var(--color-accent-gold-foreground)] uppercase">
                                                 <ZoomIn className="size-3.5" />
                                                 Pratinjau
                                             </span>

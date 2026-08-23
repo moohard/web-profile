@@ -23,7 +23,6 @@ class Widget extends Model
     use HasFactory;
 
     use HasTranslations;
-
     use LogsAdminActivity;
 
     protected $fillable = ['type', 'config', 'is_active'];

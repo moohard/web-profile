@@ -39,7 +39,7 @@ function ScoreBar({
         <div data-testid={`survey-${label.toLowerCase()}`}>
             <div className="flex items-end justify-between gap-3">
                 <div>
-                    <p className="text-[0.68rem] font-bold tracking-[0.18em] text-muted-foreground uppercase">
+                    <p className="text-xs font-bold tracking-[0.16em] text-muted-foreground uppercase">
                         {label}
                     </p>
                     <p className="mt-1 text-xs text-muted-foreground/80">

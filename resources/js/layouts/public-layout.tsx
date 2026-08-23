@@ -24,6 +24,21 @@ export type PublicMenuItem = {
     children?: PublicMenuItem[];
 };
 
+export type HeroBannerItem = {
+    id: number | string;
+    title: string;
+    subtitle?: string | null;
+    eyebrow?: string | null;
+    image_path?: string | null;
+    video_path?: string | null;
+    media_type?: 'image' | 'video';
+    cta_text?: string | null;
+    cta_link?: string | null;
+    secondary_cta_text?: string | null;
+    secondary_cta_link?: string | null;
+    sort_order?: number | null;
+};
+
 export type PublicRegion = {
     hero?: {
         enabled: boolean;
@@ -36,6 +51,7 @@ export type PublicRegion = {
         socialLinks?: Record<string, string>;
         address?: string | null;
         weekdayHours?: string | null;
+        banners?: HeroBannerItem[];
     };
     sidebar?: { enabled: boolean; widgets: WidgetItem[] };
     widgets: {
@@ -66,6 +82,7 @@ export type PublicLayoutSharedProps = PublicLayoutBaseProps & {
     ecourtUrl?: string;
     relatedLinks?: { label: string; url: string }[];
     ui?: PublicUiStrings;
+    naturalTtsEnabled?: boolean;
 };
 
 type PublicLayoutProps = PublicLayoutSharedProps & {

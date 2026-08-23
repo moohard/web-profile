@@ -1,0 +1,173 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-08-23T18:41:40.000Z",
+  "title": "Design System: Pengadilan Agama Penajam",
+  "extensions": {
+    "colorMeta": {
+      "primary": {
+        "role": "primary",
+        "displayName": "Judicial Forest Green",
+        "canonical": "oklch(0.38 0.12 142)",
+        "tonalRamp": [
+          "oklch(0.18 0.05 142)",
+          "oklch(0.28 0.09 142)",
+          "oklch(0.38 0.12 142)",
+          "oklch(0.48 0.13 142)",
+          "oklch(0.58 0.12 142)",
+          "oklch(0.72 0.09 142)",
+          "oklch(0.85 0.05 142)",
+          "oklch(0.96 0.02 142)"
+        ]
+      },
+      "accent-gold": {
+        "role": "tertiary",
+        "displayName": "Mahkamah Gold",
+        "canonical": "oklch(0.82 0.12 82)",
+        "tonalRamp": [
+          "oklch(0.32 0.05 82)",
+          "oklch(0.48 0.08 82)",
+          "oklch(0.65 0.11 82)",
+          "oklch(0.82 0.12 82)",
+          "oklch(0.88 0.10 82)",
+          "oklch(0.93 0.06 82)",
+          "oklch(0.96 0.03 82)",
+          "oklch(0.98 0.01 82)"
+        ]
+      },
+      "neutral-bg": {
+        "role": "neutral",
+        "displayName": "Paper White",
+        "canonical": "oklch(0.985 0.005 145)",
+        "tonalRamp": [
+          "oklch(0.16 0.02 145)",
+          "oklch(0.28 0.03 145)",
+          "oklch(0.45 0.02 145)",
+          "oklch(0.65 0.02 145)",
+          "oklch(0.80 0.015 145)",
+          "oklch(0.90 0.015 145)",
+          "oklch(0.96 0.01 145)",
+          "oklch(0.985 0.005 145)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display Serif (Newsreader)",
+        "purpose": "Official headings, hero banners, and court announcements."
+      },
+      "body": {
+        "displayName": "Body Sans (Plus Jakarta Sans)",
+        "purpose": "Primary interface text, forms, tables, and public reading."
+      }
+    },
+    "shadows": [
+      {
+        "name": "shadow-xs",
+        "value": "0 1px 2px 0 rgb(0 0 0 / 0.05)",
+        "purpose": "Buttons and light inputs."
+      },
+      {
+        "name": "shadow-sm",
+        "value": "0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)",
+        "purpose": "Cards, modules, and container panels."
+      },
+      {
+        "name": "shadow-md",
+        "value": "0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)",
+        "purpose": "Hover states on quick access cards and interactive services."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-standard",
+        "value": "cubic-bezier(0.4, 0, 0.2, 1)",
+        "purpose": "Default transitions for UI states, hover shifts, and accordions."
+      }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "md", "value": "768px" },
+      { "name": "lg", "value": "1024px" },
+      { "name": "xl", "value": "1280px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Primary action button in institutional green.",
+      "html": "<button class=\"ds-btn-primary\">Layanan e-Court</button>",
+      "css": ".ds-btn-primary { background: #1c5d3a; color: #ffffff; padding: 8px 16px; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 14px; font-weight: 500; border: none; border-radius: 8px; cursor: pointer; transition: all 0.2s cubic-bezier(0.4,0,0.2,1); } .ds-btn-primary:hover { background: #194a2f; transform: translateY(-1px); box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Subtle action button on soft neutral background.",
+      "html": "<button class=\"ds-btn-secondary\">Jadwal Sidang</button>",
+      "css": ".ds-btn-secondary { background: #f2f7f3; color: #17482d; padding: 8px 16px; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 14px; font-weight: 500; border: 1px solid #e2e6e3; border-radius: 8px; cursor: pointer; transition: all 0.2s cubic-bezier(0.4,0,0.2,1); } .ds-btn-secondary:hover { background: #e2ede5; }"
+    },
+    {
+      "name": "Standard Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Form input field with green focus ring.",
+      "html": "<input class=\"ds-input\" type=\"text\" placeholder=\"Cari nomor perkara / layanan...\" />",
+      "css": ".ds-input { background: #ffffff; color: #202823; border: 1px solid #e2e6e3; border-radius: 8px; padding: 8px 12px; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 14px; width: 100%; outline: none; transition: border-color 0.2s, box-shadow 0.2s; } .ds-input:focus { border-color: #1c5d3a; box-shadow: 0 0 0 3px rgba(28,93,58,0.2); }"
+    },
+    {
+      "name": "Service Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Interactive court service or public information card.",
+      "html": "<div class=\"ds-card\"><h3 class=\"ds-card-title\">Informasi Perkara</h3><p class=\"ds-card-desc\">Lacak status perkara, jadwal persidangan, dan amar putusan secara online.</p></div>",
+      "css": ".ds-card { background: #ffffff; border: 1px solid #e2e6e3; border-radius: 12px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); font-family: 'Plus Jakarta Sans', sans-serif; transition: transform 0.2s, box-shadow 0.2s; } .ds-card:hover { transform: translateY(-2px); box-shadow: 0 10px 15px -3px rgba(0,0,0,0.08); } .ds-card-title { margin: 0 0 8px 0; font-size: 16px; font-weight: 600; color: #1c5d3a; } .ds-card-desc { margin: 0; font-size: 14px; color: #657268; line-height: 1.5; }"
+    },
+    {
+      "name": "Section Heading with Gold Accent",
+      "kind": "custom",
+      "refersTo": "section-heading",
+      "description": "Signature serif heading with authoritative gold indicator bar.",
+      "html": "<div class=\"ds-heading-wrap\"><span class=\"ds-eyebrow\">LAYANAN PUBLIK</span><h2 class=\"ds-heading\">Transparansi & Pelayanan Terpadu</h2><div class=\"ds-gold-bar\"></div></div>",
+      "css": ".ds-heading-wrap { font-family: 'Plus Jakarta Sans', sans-serif; } .ds-eyebrow { font-size: 12px; font-weight: 600; letter-spacing: 0.05em; color: #d4a017; text-transform: uppercase; display: block; margin-bottom: 4px; } .ds-heading { font-family: 'Newsreader', serif; font-size: 28px; font-weight: 600; color: #202823; margin: 0; line-height: 1.2; } .ds-gold-bar { width: 40px; height: 3px; background: #d4a017; border-radius: 9999px; margin-top: 8px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Dignified Chamber (Balai Keadilan Bermartabat & Terbuka)",
+    "overview": "The Pengadilan Agama Penajam visual system balances solemn judicial authority with modern public accessibility and digital transparency. Grounded in Mahkamah Agung's institutional green and gold heritage, the system exudes trust, procedural clarity, and civic dignity while maintaining swift usability for everyday citizens seeking justice and public legal services.",
+    "keyCharacteristics": [
+      "Judicial Green & Regal Gold: Institutional presence anchored by deep Islamic/Judicial emerald greens accented with warm brass/gold.",
+      "Editorial Elegance meets Civic Utility: Dignified serif headings grounded with gold underline bars, complemented by scannable, human-centered UI cards.",
+      "Accessibility by Mandate: High-contrast ratios (WCAG AA/AAA compliant), dedicated High Contrast (html.hc) tokens, and scalable type."
+    ],
+    "rules": [
+      {
+        "name": "The Gold Accent Restraint Rule",
+        "body": "Gold (--accent-gold) is strictly reserved for decorative heading underlines, badges, rating stars, and verified honors. It must never replace primary action buttons.",
+        "section": "colors"
+      },
+      {
+        "name": "The Editorial Title Rule",
+        "body": "All primary section titles (h1, h2) use serif display typography (--font-display). Subordinate UI elements strictly use sans-serif.",
+        "section": "typography"
+      },
+      {
+        "name": "The Crisp Boundary Rule",
+        "body": "Shadow is never used without a supporting hairline border (border border-border/80 or border-subtle).",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do maintain high text contrast against green/dark surfaces (minimum 4.5:1 for body copy).",
+      "Do preserve the gold accent bar under primary section headings.",
+      "Do ensure every interactive legal service tile includes clear focus indicators for keyboard navigation.",
+      "Do support both Indonesian and English content cleanly without layout distortion."
+    ],
+    "donts": [
+      "Don't use overly decorative or illegible script fonts in official court notices or schedules.",
+      "Don't create stark pure black (#000000) surfaces in place of tinted judicial forest/ink tones.",
+      "Don't remove accessibility features (text resizers, high-contrast mode, screen reader labels)."
+    ]
+  }
+}

@@ -69,7 +69,7 @@ export function LiveInfoCards({
                                     <Radio className="size-5" aria-hidden />
                                 </span>
                                 {item.badge && (
-                                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--color-accent-orange)]/15 px-3 py-1 text-[0.68rem] font-bold tracking-[0.14em] text-[var(--color-accent-orange-foreground)] uppercase">
+                                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--color-accent-orange)]/15 px-3 py-1 text-xs font-bold tracking-[0.14em] text-[var(--color-accent-orange-foreground)] uppercase">
                                         <span className="size-1.5 animate-pulse rounded-full bg-[var(--color-accent-orange)]" />
                                         {item.badge}
                                     </span>

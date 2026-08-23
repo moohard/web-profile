@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900">
+  <defs>
+    <linearGradient id="bgGrad3" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#092015"/>
+      <stop offset="50%" stop-color="#123d24"/>
+      <stop offset="100%" stop-color="#0a1d13"/>
+    </linearGradient>
+    <linearGradient id="goldGrad3" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fae29c"/>
+      <stop offset="50%" stop-color="#d4a017"/>
+      <stop offset="100%" stop-color="#916909"/>
+    </linearGradient>
+    <linearGradient id="ptspDeskGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#16432b"/>
+      <stop offset="50%" stop-color="#246342"/>
+      <stop offset="100%" stop-color="#133824"/>
+    </linearGradient>
+    <radialGradient id="glowOrange" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#f97316" stop-opacity="0.3"/>
+      <stop offset="100%" stop-color="#f97316" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowGold3" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#d4a017" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#d4a017" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="softBlur3" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="65"/>
+    </filter>
+  </defs>
+
+  <rect width="1600" height="900" fill="url(#bgGrad3)"/>
+  <circle cx="1200" cy="400" r="450" fill="url(#glowGold3)" filter="url(#softBlur3)"/>
+  <circle cx="1450" cy="300" r="350" fill="url(#glowOrange)" filter="url(#softBlur3)"/>
+
+  <g transform="translate(850, 120)">
+    <rect x="0" y="40" width="720" height="420" rx="16" fill="#0f2b1c" stroke="#22573a" stroke-width="2"/>
+
+    <rect x="80" y="70" width="560" height="60" rx="8" fill="#091c12" stroke="url(#goldGrad3)" stroke-width="2"/>
+    <text x="360" y="108" font-family="sans-serif" font-size="18" font-weight="800" fill="#fae29c" text-anchor="middle" letter-spacing="4">PELAYANAN TERPADU SATU PINTU (PTSP)</text>
+
+    <!-- Station 1: Posbakum -->
+    <g transform="translate(60, 160)">
+      <rect x="0" y="0" width="170" height="240" rx="10" fill="#143825" stroke="url(#goldGrad3)" stroke-width="1.5"/>
+      <circle cx="85" cy="50" r="28" fill="#0e281a" stroke="url(#goldGrad3)" stroke-width="2"/>
+      <path d="M85,35 L85,65 M70,45 L100,45" stroke="#fae29c" stroke-width="3" stroke-linecap="round"/>
+      <rect x="25" y="100" width="120" height="20" rx="4" fill="#091c12"/>
+      <text x="85" y="114" font-family="sans-serif" font-size="10" font-weight="700" fill="#d4a017" text-anchor="middle" letter-spacing="1">POSBAKUM</text>
+      <rect x="30" y="140" width="110" height="8" rx="4" fill="white" opacity="0.3"/>
+      <rect x="40" y="160" width="90" height="8" rx="4" fill="white" opacity="0.2"/>
+    </g>
+
+    <!-- Station 2: e-Court / Kasir -->
+    <g transform="translate(275, 160)">
+      <rect x="0" y="0" width="170" height="240" rx="10" fill="#143825" stroke="url(#goldGrad3)" stroke-width="1.5"/>
+      <circle cx="85" cy="50" r="28" fill="#0e281a" stroke="url(#goldGrad3)" stroke-width="2"/>
+      <rect x="70" y="38" width="30" height="24" rx="3" fill="none" stroke="#38bdf8" stroke-width="2.5"/>
+      <line x1="78" y1="66" x2="92" y2="66" stroke="#38bdf8" stroke-width="2"/>
+      <rect x="25" y="100" width="120" height="20" rx="4" fill="#091c12"/>
+      <text x="85" y="114" font-family="sans-serif" font-size="10" font-weight="700" fill="#38bdf8" text-anchor="middle" letter-spacing="1">E-COURT / KASIR</text>
+      <rect x="30" y="140" width="110" height="8" rx="4" fill="white" opacity="0.3"/>
+      <rect x="40" y="160" width="90" height="8" rx="4" fill="white" opacity="0.2"/>
+    </g>
+
+    <!-- Station 3: Produk Hukum -->
+    <g transform="translate(490, 160)">
+      <rect x="0" y="0" width="170" height="240" rx="10" fill="#143825" stroke="url(#goldGrad3)" stroke-width="1.5"/>
+      <circle cx="85" cy="50" r="28" fill="#0e281a" stroke="url(#goldGrad3)" stroke-width="2"/>
+      <path d="M75,48 L82,55 L96,40" stroke="#10b981" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+      <rect x="25" y="100" width="120" height="20" rx="4" fill="#091c12"/>
+      <text x="85" y="114" font-family="sans-serif" font-size="10" font-weight="700" fill="#10b981" text-anchor="middle" letter-spacing="1">PRODUK HUKUM</text>
+      <rect x="30" y="140" width="110" height="8" rx="4" fill="white" opacity="0.3"/>
+      <rect x="40" y="160" width="90" height="8" rx="4" fill="white" opacity="0.2"/>
+    </g>
+
+    <!-- Front Counter Curved Ledge -->
+    <path d="M-20,440 Q360,520 740,440 L740,680 Q360,760 -20,680 Z" fill="url(#ptspDeskGrad)" stroke="url(#goldGrad3)" stroke-width="3"/>
+    <path d="M-30,430 Q360,510 750,430 L750,460 Q360,540 -30,460 Z" fill="#2d7a52" stroke="url(#goldGrad3)" stroke-width="2"/>
+    <path d="M-20,530 Q360,610 740,530" stroke="url(#goldGrad3)" stroke-width="3" fill="none"/>
+  </g>
+</svg>

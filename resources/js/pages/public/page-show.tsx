@@ -1,5 +1,6 @@
 import { BreadcrumbTrail } from '@/components/public/breadcrumb-trail';
 import ContactForm from '@/components/public/contact-form';
+import { ContentReader } from '@/components/public/content-reader';
 import { PageActions } from '@/components/public/page-actions';
 import { PageHeader } from '@/components/public/page-header';
 import { TableOfContents } from '@/components/public/table-of-contents';
@@ -23,11 +24,7 @@ type PageShowProps = PublicLayoutSharedProps & {
     seo: SeoProps;
     jsonLd?: Record<string, unknown> | null;
     templateKey:
-        | 'default'
-        | 'full-width'
-        | 'landing'
-        | 'contact'
-        | 'testimonials';
+        'default' | 'full-width' | 'landing' | 'contact' | 'testimonials';
     testimonials: Array<{
         id: number;
         author_name: string;
@@ -81,7 +78,17 @@ export default function PageShow(props: PageShowProps) {
                 )}
 
                 {withToc && (
-                    <PageActions title={page.title} className="mb-8" />
+                    <>
+                        <PageActions title={page.title} className="mb-8" />
+                        <ContentReader
+                            title={page.title}
+                            html={page.content?.html ?? ''}
+                            locale={layoutProps.locale}
+                            naturalAvailable={layoutProps.naturalTtsEnabled}
+                            strings={layoutProps.ui?.tts}
+                            className="mb-8"
+                        />
+                    </>
                 )}
 
                 {templateKey === 'contact' ? (

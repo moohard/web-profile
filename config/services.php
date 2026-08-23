@@ -64,4 +64,13 @@ return [
         'chat_model' => env('EMERGENT_LLM_CHAT_MODEL'),
     ],
 
+    // 9Router Edge TTS — endpoint OpenAI-compatible /v1/audio/speech tanpa model.
+    'nine_router_tts' => [
+        'enabled' => filter_var(env('NINE_ROUTER_TTS_ENABLED', false), FILTER_VALIDATE_BOOL),
+        'key' => env('OPENAI_COMPATIBLE_API_KEY'),
+        'base_url' => env('OPENAI_COMPATIBLE_URL'),
+        'timeout' => (int) env('NINE_ROUTER_TTS_TIMEOUT', 60),
+        'cache_ttl' => (int) env('NINE_ROUTER_TTS_CACHE_TTL', 86400),
+    ],
+
 ];

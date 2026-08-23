@@ -55,12 +55,12 @@ function PrimaryCard({
             />
             <span
                 aria-hidden
-                className="motif-geometric-gold pointer-events-none absolute -right-10 -bottom-12 size-40 opacity-0 transition-opacity duration-500 group-hover:opacity-[0.12]"
+                className="motif-geometric-gold pointer-events-none absolute -right-10 -bottom-12 size-40 opacity-0 transition-opacity duration-500 group-hover:opacity-[0.12] dark:group-hover:opacity-[0.2]"
             />
 
             <div>
                 {featured && (
-                    <span className="mb-5 flex w-fit items-center gap-2 rounded-full border border-[var(--color-accent-gold)]/40 bg-[var(--color-accent-gold)]/12 px-3 py-1 text-[0.65rem] font-bold tracking-[0.16em] text-[color-mix(in_oklab,var(--accent-gold)_52%,var(--foreground))] uppercase">
+                    <span className="mb-5 flex w-fit items-center gap-2 rounded-full border border-[var(--color-accent-gold)]/40 bg-[var(--color-accent-gold)]/12 px-3 py-1 text-xs font-bold tracking-[0.15em] text-[color-mix(in_oklab,var(--accent-gold)_52%,var(--foreground))] uppercase">
                         Paling sering diakses
                     </span>
                 )}
@@ -110,7 +110,7 @@ function PrimaryCard({
                 )}
             </div>
 
-            <span className="mt-6 inline-flex items-center gap-2 text-[0.8rem] font-semibold tracking-wide text-[var(--brand-forest)] dark:text-[var(--color-accent-gold)]">
+            <span className="mt-6 inline-flex items-center gap-2 text-xs font-semibold tracking-wider text-[var(--brand-forest)] uppercase dark:text-[var(--color-accent-gold)]">
                 {item.cta}
                 <ArrowUpRight className="size-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
             </span>

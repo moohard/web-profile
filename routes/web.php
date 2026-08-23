@@ -14,6 +14,7 @@ use App\Http\Controllers\Public\SearchController;
 use App\Http\Controllers\Public\SitemapPageController;
 use App\Http\Controllers\Public\TaxonomyController;
 use App\Http\Controllers\Public\TestimonialController;
+use App\Http\Controllers\Public\TextToSpeechController;
 use App\Http\Middleware\CachePublicHomepage;
 use App\Support\PublicPathResolver;
 use Illuminate\Http\Request;
@@ -106,6 +107,9 @@ Route::post('/rating', [RatingController::class, 'store'])
 Route::post('/faq-chat', [FaqChatController::class, 'store'])
     ->middleware('throttle:faq-chat')
     ->name('faq-chat.store');
+Route::post('/text-to-speech', [TextToSpeechController::class, 'store'])
+    ->middleware('throttle:text-to-speech')
+    ->name('tts.store');
 Route::get('/pencarian', [SearchController::class, 'index'])->name('search');
 Route::get('/peta-situs', [SitemapPageController::class, 'index'])->name('sitemap-page');
 // ── Catch-all publik: maksimal 2 segment konten + 1 prefix locale ──

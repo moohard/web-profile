@@ -25,6 +25,7 @@ it('CSP dikirim dengan nonce dan directive inti', function () {
 
     expect($csp)->toContain("default-src 'self'")
         ->toContain("'nonce-")
+        ->toMatch("/media-src 'self'[^;]* blob: https:/")
         ->toContain("object-src 'none'")
         ->toContain("frame-ancestors 'self'")
         ->toContain('https://challenges.cloudflare.com');

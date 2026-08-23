@@ -32,6 +32,7 @@ class Testimonial extends Model implements HasMedia
     use HasDefaultMediaConversions, InteractsWithMedia {
         HasDefaultMediaConversions::registerMediaConversions insteadof InteractsWithMedia;
     }
+
     /** @use HasFactory<TestimonialFactory> */
     use HasFactory;
 

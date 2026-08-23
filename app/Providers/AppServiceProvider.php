@@ -19,6 +19,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use Throwable;
@@ -99,6 +100,10 @@ class AppServiceProvider extends ServiceProvider
      */
     protected function configureDefaults(): void
     {
+        if (app()->environment('local') && str_starts_with((string) config('app.url'), 'https://')) {
+            URL::forceScheme('https');
+        }
+
         Date::use(CarbonImmutable::class);
 
         // Semua request HTTP server-side menolak redirect agar host yang sudah
@@ -145,6 +150,10 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('faq-chat', function (Request $request) {
             return Limit::perMinute(10)->by($request->ip());
+        });
+
+        RateLimiter::for('text-to-speech', function (Request $request) {
+            return Limit::perMinute(5)->by($request->ip());
         });
     }
 }

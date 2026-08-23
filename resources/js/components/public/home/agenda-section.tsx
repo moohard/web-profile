@@ -80,7 +80,7 @@ export function AgendaSection({ items = [], className }: AgendaSectionProps) {
                                         <span className="font-display text-lg leading-none font-semibold text-foreground transition-colors group-hover:text-white">
                                             {date.day}
                                         </span>
-                                        <span className="mt-0.5 text-[0.6rem] font-bold tracking-[0.12em] text-muted-foreground uppercase transition-colors group-hover:text-[var(--color-accent-gold)]">
+                                        <span className="mt-0.5 text-xs font-bold tracking-[0.1em] text-muted-foreground uppercase transition-colors group-hover:text-[var(--color-accent-gold)]">
                                             {date.month}
                                         </span>
                                     </span>

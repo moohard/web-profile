@@ -25,6 +25,7 @@ class DatabaseSeeder extends Seeder
             ContactPageSeeder::class,
             TestimonialPageSeeder::class,
             HomepageContentSeeder::class,
+            BannerSeeder::class,
             PublicNavigationSeeder::class,
             WidgetSeeder::class,
         ]);

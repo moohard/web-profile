@@ -64,6 +64,24 @@ export type PublicUiStrings = {
         skip_link: string;
         rss_title: string;
     };
+    tts: {
+        label: string;
+        listen: string;
+        pause: string;
+        resume: string;
+        stop: string;
+        rate: string;
+        source: string;
+        source_auto: string;
+        source_natural: string;
+        source_browser: string;
+        loading: string;
+        playing_natural: string;
+        playing_browser: string;
+        paused: string;
+        unavailable: string;
+        error: string;
+    };
     home: {
         quick_access_eyebrow: string;
         quick_access_title: string;

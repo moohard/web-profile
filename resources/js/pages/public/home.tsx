@@ -19,7 +19,7 @@ import { StatsCounter } from '@/components/public/home/stats-counter';
 import { SurveyWidget } from '@/components/public/home/survey-widget';
 import type { SurveyData } from '@/components/public/home/survey-widget';
 import type { SeoProps } from '@/components/seo/meta-head';
-import type { PublicLayoutSharedProps } from '@/layouts/public-layout';
+import type { HeroBannerItem, PublicLayoutSharedProps } from '@/layouts/public-layout';
 import type { PublicUiStrings } from '@/types/public-ui-strings';
 import PublicLayout from '@/layouts/public-layout';
 
@@ -29,30 +29,33 @@ type HomePost = {
     url: string;
     excerpt?: string | null;
     published_at?: string | null;
-    featured?: boolean | null;
+    featured?: string | null;
 };
 
 type AwardItem = {
-    id: number | string;
+    id: number;
     title: string;
     description?: string | null;
     image_path?: string | null;
     year?: number | null;
     link?: string | null;
+    sort_order?: number;
 };
 
 type InnovationItem = {
-    id: number | string;
+    id: number;
     title: string;
     icon: string;
-    link?: string | null;
+    link: string;
+    sort_order?: number;
 };
 
 type IntegrityZoneItem = {
-    id: number | string;
+    id: number;
     title: string;
     image_path?: string | null;
     link?: string | null;
+    sort_order?: number;
 };
 
 type Stats = {
@@ -69,6 +72,7 @@ type SectionText = {
 };
 
 type HomeProps = PublicLayoutSharedProps & {
+    banners?: HeroBannerItem[];
     latestPosts: HomePost[];
     announcements: HomePost[];
     panggilanSidang: HomePost[];

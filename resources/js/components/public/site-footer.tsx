@@ -175,7 +175,7 @@ function RatingCard({
             data-testid="footer-rating"
             className="mt-6 rounded-2xl border border-white/12 bg-white/[0.05] p-5"
         >
-            <p className="text-[0.65rem] font-bold tracking-[0.18em] text-[var(--color-accent-gold)] uppercase">
+            <p className="text-xs font-bold tracking-[0.16em] text-[var(--color-accent-gold)] uppercase">
                 {ui?.rating_eyebrow ?? 'Penilaian pengunjung'}
             </p>
             <div className="mt-3 flex items-baseline gap-2">
@@ -252,7 +252,7 @@ export function SiteFooter({
                         <h2 className="font-display text-xl leading-tight font-semibold">
                             {siteName}
                         </h2>
-                        <p className="mt-1 text-[0.65rem] font-semibold tracking-[0.18em] text-[var(--color-accent-gold)] uppercase">
+                        <p className="mt-1 text-xs font-semibold tracking-[0.16em] text-[var(--color-accent-gold)] uppercase">
                             {ui?.institution_subtitle ?? 'Mahkamah Agung Republik Indonesia'}
                         </p>
                         {footer.text && (

@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900">
+  <defs>
+    <linearGradient id="bgGrad2" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0d1f15"/>
+      <stop offset="50%" stop-color="#163824"/>
+      <stop offset="100%" stop-color="#081810"/>
+    </linearGradient>
+    <linearGradient id="woodGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#542e18"/>
+      <stop offset="50%" stop-color="#3d1f0e"/>
+      <stop offset="100%" stop-color="#241107"/>
+    </linearGradient>
+    <linearGradient id="goldGrad2" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fae29c"/>
+      <stop offset="50%" stop-color="#d4a017"/>
+      <stop offset="100%" stop-color="#8a6308"/>
+    </linearGradient>
+    <linearGradient id="wbkRibbon" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#10b981"/>
+      <stop offset="50%" stop-color="#059669"/>
+      <stop offset="100%" stop-color="#047857"/>
+    </linearGradient>
+    <radialGradient id="glowGold2" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#d4a017" stop-opacity="0.4"/>
+      <stop offset="100%" stop-color="#d4a017" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="softBlur2" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="70"/>
+    </filter>
+  </defs>
+
+  <rect width="1600" height="900" fill="url(#bgGrad2)"/>
+  <circle cx="1250" cy="380" r="420" fill="url(#glowGold2)" filter="url(#softBlur2)"/>
+
+  <!-- Courtroom Bench & Gavel Composition -->
+  <g transform="translate(820, 100)">
+    <!-- Back Wall Paneling -->
+    <rect x="50" y="50" width="700" height="420" rx="12" fill="#142c1e" stroke="#254d36" stroke-width="2"/>
+    <rect x="90" y="80" width="620" height="360" rx="8" fill="#0e2216" stroke="url(#goldGrad2)" stroke-width="1.5" opacity="0.6"/>
+
+    <!-- Central Crest Aura / Garuda Backplate -->
+    <circle cx="400" cy="220" r="100" fill="#123320" stroke="url(#goldGrad2)" stroke-width="3"/>
+    <circle cx="400" cy="220" r="85" fill="none" stroke="#d4a017" stroke-width="1" stroke-dasharray="4,4"/>
+
+    <!-- Gold Scale of Justice Icon in Crest -->
+    <path d="M400,165 L400,270 M345,190 L455,190" stroke="url(#goldGrad2)" stroke-width="6" stroke-linecap="round"/>
+    <circle cx="400" cy="165" r="14" fill="url(#goldGrad2)"/>
+    <path d="M345,190 L320,240 A25,25 0 0,0 370,240 Z" fill="url(#goldGrad2)"/>
+    <path d="M455,190 L430,240 A25,25 0 0,0 480,240 Z" fill="url(#goldGrad2)"/>
+
+    <!-- Judge Main Bench (Mahogany) -->
+    <polygon points="0,540 800,540 760,780 40,780" fill="url(#woodGrad)" stroke="url(#goldGrad2)" stroke-width="3"/>
+    <rect x="40" y="520" width="720" height="30" rx="4" fill="#6d3d22" stroke="url(#goldGrad2)" stroke-width="2"/>
+
+    <!-- Bench Front Ornaments -->
+    <rect x="100" y="570" width="160" height="170" rx="6" fill="#2d170a" stroke="url(#goldGrad2)" stroke-width="1.5"/>
+    <rect x="320" y="570" width="160" height="170" rx="6" fill="#2d170a" stroke="url(#goldGrad2)" stroke-width="1.5"/>
+    <rect x="540" y="570" width="160" height="170" rx="6" fill="#2d170a" stroke="url(#goldGrad2)" stroke-width="1.5"/>
+
+    <!-- Judicial Gavel & Sound Block (Foreground Right) -->
+    <g transform="translate(480, 440)">
+      <!-- Sound Block Base -->
+      <ellipse cx="140" cy="95" rx="55" ry="18" fill="#1c0c04" stroke="url(#goldGrad2)" stroke-width="2"/>
+      <ellipse cx="140" cy="90" rx="50" ry="15" fill="#42200e" stroke="url(#goldGrad2)" stroke-width="1.5"/>
+
+      <!-- Gavel Head (Resting Angle) -->
+      <g transform="rotate(-20 120 70)">
+        <rect x="70" y="35" width="100" height="40" rx="6" fill="#542e18" stroke="url(#goldGrad2)" stroke-width="2.5"/>
+        <rect x="65" y="30" width="16" height="50" rx="3" fill="url(#goldGrad2)"/>
+        <rect x="159" y="30" width="16" height="50" rx="3" fill="url(#goldGrad2)"/>
+        <!-- Gavel Handle -->
+        <rect x="110" y="-80" width="18" height="120" rx="8" fill="#6d3d22" stroke="url(#goldGrad2)" stroke-width="2"/>
+        <circle cx="119" cy="-80" r="12" fill="url(#goldGrad2)"/>
+      </g>
+    </g>
+
+    <!-- WBK/WBBM Integrity Ribbon Medal (Floating Left) -->
+    <g transform="translate(80, 380)">
+      <polygon points="60,20 110,70 110,130 60,180 10,130 10,70" fill="#0d281a" stroke="url(#goldGrad2)" stroke-width="3"/>
+      <circle cx="60" cy="100" r="35" fill="url(#wbkRibbon)"/>
+      <circle cx="60" cy="100" r="28" fill="#0a2315"/>
+      <path d="M50,100 L57,108 L73,90" stroke="url(#goldGrad2)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    </g>
+  </g>
+</svg>

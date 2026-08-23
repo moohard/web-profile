@@ -32,7 +32,6 @@ class ContentType extends Model
     use HasFactory;
 
     use HasTranslations;
-
     use LogsAdminActivity;
 
     protected $fillable = [

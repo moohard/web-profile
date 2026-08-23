@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
 import { BreadcrumbTrail } from '@/components/public/breadcrumb-trail';
+import { ContentReader } from '@/components/public/content-reader';
 import { PageActions } from '@/components/public/page-actions';
 import { PageHeader } from '@/components/public/page-header';
 import PublicLayout from '@/layouts/public-layout';
@@ -103,6 +104,13 @@ export default function PostShow(props: PostShowProps) {
                 </PageHeader>
 
                 <PageActions title={post.title} className="mt-6" />
+                <ContentReader
+                    title={post.title}
+                    html={post.body ?? ''}
+                    locale={layoutProps.locale}
+                    naturalAvailable={layoutProps.naturalTtsEnabled}
+                    strings={layoutProps.ui?.tts}
+                />
 
                 {post.featured && (
                     <figure className="mt-8 overflow-hidden rounded-[1.25rem] border border-[var(--hairline)] bg-muted">

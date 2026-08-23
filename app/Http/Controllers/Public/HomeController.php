@@ -6,6 +6,8 @@ namespace App\Http\Controllers\Public;
 
 use App\Http\Controllers\Controller;
 use App\Models\Award;
+use App\Models\Banner;
+use App\Models\BannerTranslation;
 use App\Models\ContentType;
 use App\Models\HomepageLink;
 use App\Models\HomepageLinkTranslation;
@@ -60,51 +62,21 @@ class HomeController extends Controller
             'enabled' => (bool) $site->hero_enabled,
             'mediaType' => $site->hero_media_type,
             'image' => $site->hero_media_path,
-            'heading' => setting_translated(SettingTranslationKeys::HERO_HEADING),
-            'subheading' => setting_translated(SettingTranslationKeys::HERO_SUBHEADING),
-            'ctaText' => setting_translated(SettingTranslationKeys::HERO_CTA_TEXT),
+            'heading' => setting_translated(SettingTranslationKeys::HERO_HEADING) ?? $site->hero_heading,
+            'subheading' => setting_translated(SettingTranslationKeys::HERO_SUBHEADING) ?? $site->hero_subheading,
+            'ctaText' => setting_translated(SettingTranslationKeys::HERO_CTA_TEXT) ?? $site->hero_cta_text,
             'ctaLink' => $site->hero_cta_link,
             'address' => $site->address,
+            'banners' => $content['banners'],
+            'weekdayHours' => $content['weekdayHours'],
         ];
         $region['sidebar'] = ['enabled' => false];
-
-        $serviceHours = ServiceHoursParser::normalize(
-            setting_translated_json(SettingTranslationKeys::SERVICE_HOURS),
-        );
-
-        if ($serviceHours === []) {
-            $serviceHours = ServiceHoursParser::normalize([
-                ['label' => 'Senin – Kamis', 'hours' => '08.00 – 16.30', 'note' => 'Istirahat 12.00–13.00', 'closed' => false],
-                ['label' => 'Jumat', 'hours' => '08.00 – 16.30', 'note' => 'Istirahat 11.30–13.00', 'closed' => false],
-                ['label' => 'Sabtu – Minggu', 'hours' => 'Tutup', 'closed' => true],
-            ]);
-        }
-
-        $region['hero']['weekdayHours'] = collect($serviceHours)
-            ->first(fn (array $row): bool => $row['closed'] === false)['hours'] ?? null;
-
-        $marqueeItems = collect(setting_translated_json(SettingTranslationKeys::MARQUEE_ITEMS) ?? [])
-            ->map(fn (mixed $row): string => trim((string) $row))
-            ->filter(fn (string $row): bool => $row !== '')
-            ->values()
-            ->all();
-
-        $sectionTexts = collect(setting_translated_json(SettingTranslationKeys::HOMEPAGE_SECTION_TEXTS) ?? [])
-            ->filter(fn (mixed $row): bool => is_array($row) && isset($row['key']))
-            ->keyBy(fn (array $row): string => (string) $row['key'])
-            ->map(fn (array $row): array => [
-                'eyebrow' => $row['eyebrow'] ?? null,
-                'title' => $row['title'] ?? null,
-                'subtitle' => $row['subtitle'] ?? null,
-            ])
-            ->all();
-
-        $homeSeoTitle = setting_translated(SettingTranslationKeys::HOME_SEO_TITLE) ?? 'Beranda';
 
         return Inertia::render('public/home', array_merge(
             PublicLayoutProps::base($localeLinks),
             [
                 'region' => $region,
+                'banners' => $content['banners'],
                 'latestPosts' => $content['latestPosts'],
                 'stats' => [
                     'perkaraMasuk' => $site->stats_perkara_masuk,
@@ -121,10 +93,10 @@ class HomeController extends Controller
                 'documents' => $content['documents'],
                 'liveInfo' => $content['liveInfo'],
                 'quickAccess' => $content['quickAccess'],
-                'marqueeItems' => $marqueeItems,
-                'sectionTexts' => $sectionTexts,
-                'serviceHours' => $serviceHours,
-                'serviceHoursNote' => setting_translated(SettingTranslationKeys::SERVICE_HOURS_NOTE),
+                'marqueeItems' => $content['marqueeItems'],
+                'sectionTexts' => $content['sectionTexts'],
+                'serviceHours' => $content['serviceHours'],
+                'serviceHoursNote' => $content['serviceHoursNote'],
                 'survey' => [
                     'skm' => $site->survey_skm,
                     'spak' => $site->survey_spak,
@@ -134,14 +106,14 @@ class HomeController extends Controller
                     'url' => $site->survey_url,
                 ],
                 'ctaBanner' => [
-                    'title' => setting_translated(SettingTranslationKeys::DIREKTORI_PUTUSAN_TITLE),
-                    'description' => setting_translated(SettingTranslationKeys::DIREKTORI_PUTUSAN_DESCRIPTION),
-                    'ctaLabel' => setting_translated(SettingTranslationKeys::DIREKTORI_PUTUSAN_CTA),
+                    'title' => $content['ctaBanner']['title'],
+                    'description' => $content['ctaBanner']['description'],
+                    'ctaLabel' => $content['ctaBanner']['ctaLabel'],
                     'href' => $site->direktori_putusan_url ?? config('homepage.direktori_putusan_url'),
                 ],
                 'direktoriPutusanUrl' => $site->direktori_putusan_url ?? config('homepage.direktori_putusan_url'),
                 'seo' => SeoProps::for(
-                    title: $homeSeoTitle,
+                    title: $content['homeSeoTitle'],
                     description: null,
                     canonical: url()->current(),
                     hreflang: SeoProps::withXDefault(PublicLocaleLinks::hreflang($localeLinks)),
@@ -188,7 +160,45 @@ class HomeController extends Controller
 
         $defaultCta = app()->getLocale() === 'en' ? 'Open service' : 'Buka layanan';
 
+        $serviceHours = ServiceHoursParser::normalize(
+            setting_translated_json(SettingTranslationKeys::SERVICE_HOURS),
+        );
+
+        if ($serviceHours === []) {
+            $serviceHours = ServiceHoursParser::normalize([
+                ['label' => 'Senin – Kamis', 'hours' => '08.00 – 16.30', 'note' => 'Istirahat 12.00–13.00', 'closed' => false],
+                ['label' => 'Jumat', 'hours' => '08.00 – 16.30', 'note' => 'Istirahat 11.30–13.00', 'closed' => false],
+                ['label' => 'Sabtu – Minggu', 'hours' => 'Tutup', 'closed' => true],
+            ]);
+        }
+
         return [
+            'banners' => Banner::query()
+                ->with(['translations' => fn ($q) => $q->where('language_id', $langId)])
+                ->where('is_active', true)
+                ->orderBy('sort_order')
+                ->orderBy('id')
+                ->get()
+                ->map(function (Banner $banner): array {
+                    $t = $banner->translations->first();
+
+                    return [
+                        'id' => $banner->id,
+                        'title' => $t instanceof BannerTranslation && filled($t->title) ? $t->title : $banner->title,
+                        'subtitle' => $t instanceof BannerTranslation && filled($t->subtitle) ? $t->subtitle : $banner->subtitle,
+                        'eyebrow' => $t instanceof BannerTranslation && filled($t->eyebrow) ? $t->eyebrow : $banner->eyebrow,
+                        'image_path' => $banner->image_path,
+                        'video_path' => $banner->video_path,
+                        'media_type' => $banner->media_type,
+                        'cta_text' => $t instanceof BannerTranslation && filled($t->cta_text) ? $t->cta_text : $banner->cta_text,
+                        'cta_link' => $banner->cta_link,
+                        'secondary_cta_text' => $t instanceof BannerTranslation && filled($t->secondary_cta_text) ? $t->secondary_cta_text : $banner->secondary_cta_text,
+                        'secondary_cta_link' => $banner->secondary_cta_link,
+                        'sort_order' => $banner->sort_order,
+                    ];
+                })
+                ->values()
+                ->all(),
             'latestPosts' => $latestPosts,
             'announcements' => $this->sectionPosts($contentTypes->get('pengumuman'), $langId),
             'panggilanSidang' => $this->sectionPosts($contentTypes->get('panggilan-sidang'), $langId),
@@ -262,6 +272,29 @@ class HomeController extends Controller
                         'tier' => $link->tier ?? 'secondary',
                     ];
                 })->values()->all(),
+            'serviceHours' => $serviceHours,
+            'serviceHoursNote' => setting_translated(SettingTranslationKeys::SERVICE_HOURS_NOTE),
+            'weekdayHours' => collect($serviceHours)->first(fn (array $row): bool => $row['closed'] === false)['hours'] ?? null,
+            'marqueeItems' => collect(setting_translated_json(SettingTranslationKeys::MARQUEE_ITEMS) ?? [])
+                ->map(fn (mixed $row): string => trim((string) $row))
+                ->filter(fn (string $row): bool => $row !== '')
+                ->values()
+                ->all(),
+            'sectionTexts' => collect(setting_translated_json(SettingTranslationKeys::HOMEPAGE_SECTION_TEXTS) ?? [])
+                ->filter(fn (mixed $row): bool => is_array($row) && isset($row['key']))
+                ->keyBy(fn (array $row): string => (string) $row['key'])
+                ->map(fn (array $row): array => [
+                    'eyebrow' => $row['eyebrow'] ?? null,
+                    'title' => $row['title'] ?? null,
+                    'subtitle' => $row['subtitle'] ?? null,
+                ])
+                ->all(),
+            'ctaBanner' => [
+                'title' => setting_translated(SettingTranslationKeys::DIREKTORI_PUTUSAN_TITLE),
+                'description' => setting_translated(SettingTranslationKeys::DIREKTORI_PUTUSAN_DESCRIPTION),
+                'ctaLabel' => setting_translated(SettingTranslationKeys::DIREKTORI_PUTUSAN_CTA),
+            ],
+            'homeSeoTitle' => setting_translated(SettingTranslationKeys::HOME_SEO_TITLE) ?? 'Beranda',
         ];
     }
 

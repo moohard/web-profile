@@ -56,7 +56,7 @@ export function ServiceMarquee({
                 {displayServices.map((service, index) => (
                     <div
                         key={`${service}-${index}`}
-                        className="flex items-center gap-3 text-[0.8rem] font-medium tracking-wide text-white/80 sm:text-sm"
+                        className="flex items-center gap-3 text-xs font-medium tracking-wider text-white/85 uppercase sm:text-sm"
                     >
                         <span
                             aria-hidden

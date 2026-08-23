@@ -99,6 +99,30 @@ it('adapts dense homepage regions for mobile and tablet widths', function () {
         ->toContain('sm:w-auto');
 });
 
+it('provides an accessible hybrid content reader on posts and default pages', function () {
+    $component = file_get_contents(resource_path('js/components/public/content-reader.tsx'));
+    $hook = file_get_contents(resource_path('js/hooks/use-content-reader.ts'));
+    $post = file_get_contents(resource_path('js/pages/public/post-show.tsx'));
+    $page = file_get_contents(resource_path('js/pages/public/page-show.tsx'));
+
+    expect($component)
+        ->toContain('data-testid="content-reader"')
+        ->toContain('aria-live="polite"')
+        ->toContain('content-reader-source')
+        ->toContain('content-reader-rate')
+        ->and($hook)
+        ->toContain("'speechSynthesis' in window")
+        ->toContain("router.on('start', stop)")
+        ->toContain('URL.revokeObjectURL')
+        ->toContain('AbortController')
+        ->and($post)
+        ->toContain('<ContentReader')
+        ->toContain("html={post.body ?? ''}")
+        ->and($page)
+        ->toContain('<ContentReader')
+        ->toContain("html={page.content?.html ?? ''}");
+});
+
 it('honors mobile safe areas for the viewport and floating utilities', function () {
     $document = file_get_contents(resource_path('views/app.blade.php'));
     $accessibility = file_get_contents(resource_path('js/components/public/accessibility-toolbar.tsx'));
@@ -125,8 +149,7 @@ it('contains large statistics and the FAQ panel on short mobile viewports', func
     expect($stats)
         ->toContain('gap-x-5')
         ->toContain('sm:gap-x-8')
-        ->toContain('text-[1.25rem]')
-        ->toContain('sm:text-[2.25rem]')
+        ->toContain('text-[clamp(1.75rem,4vw,2.75rem)]')
         ->and($faq)->toContain('h-[min(28rem,calc(100dvh-10rem-env(safe-area-inset-bottom)))]');
 });
 

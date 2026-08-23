@@ -133,6 +133,9 @@ class PublicLayoutProps
             'ui' => PublicUiStrings::forLocale(app()->getLocale()),
             'turnstileSiteKey' => config('services.turnstile.site_key'),
             'faqChatEnabled' => AiConfig::resolve(AiTask::FaqAnswer) !== null,
+            'naturalTtsEnabled' => (bool) config('services.nine_router_tts.enabled')
+                && (string) config('services.nine_router_tts.base_url') !== ''
+                && (string) config('services.nine_router_tts.key') !== '',
             'galleryUrl' => LocaleUrl::for(app()->getLocale(), '/galeri'),
         ];
     }

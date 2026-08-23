@@ -35,7 +35,7 @@ export function SectionHeading({
             {eyebrow && (
                 <p
                     className={cn(
-                        'flex items-center gap-3 text-[0.7rem] font-bold tracking-[0.22em] uppercase',
+                        'flex items-center gap-3 text-xs font-bold tracking-[0.2em] uppercase',
                         isLight
                             ? 'text-[var(--color-accent-gold)]'
                             : 'text-[color-mix(in_oklab,var(--accent-gold)_55%,var(--foreground))]',
@@ -52,7 +52,7 @@ export function SectionHeading({
             <h2
                 id={id}
                 className={cn(
-                    'mt-4 font-display text-[1.75rem] leading-[1.1] font-semibold tracking-[-0.01em] text-balance md:text-[2.5rem]',
+                    'mt-4 font-display text-[clamp(1.5rem,3.5vw,2.25rem)] leading-[1.15] font-semibold tracking-[-0.01em] text-balance',
                     isLight ? 'text-white' : 'text-foreground',
                 )}
             >

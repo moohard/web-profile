@@ -109,14 +109,14 @@ export function StatsCounter({ ui, stats, className }: StatsCounterProps) {
                                 aria-hidden
                                 className="absolute top-1 left-0 h-10 w-px bg-[var(--color-accent-gold)] transition-all duration-500 group-hover:h-16"
                             />
-                            <div className="flex items-center gap-2 text-[0.68rem] font-semibold tracking-[0.2em] text-white/55 uppercase">
+                            <div className="flex items-center gap-2 text-xs font-semibold tracking-[0.15em] text-white/60 uppercase">
                                 <IconComponent
                                     className="size-3.5 text-[var(--color-accent-gold)]"
                                     aria-hidden
                                 />
                                 {item.hint}
                             </div>
-                            <div className="mt-3 font-display text-[1.25rem] leading-none font-semibold text-[var(--color-accent-gold)] tabular-nums sm:text-[2.25rem] md:text-[2.75rem]">
+                            <div className="mt-3 font-display text-[clamp(1.75rem,4vw,2.75rem)] leading-none font-semibold text-[var(--color-accent-gold)] tabular-nums">
                                 {prefersReducedMotion ? (
                                     <span>
                                         {formatNumberStatic(item.value)}
@@ -124,7 +124,7 @@ export function StatsCounter({ ui, stats, className }: StatsCounterProps) {
                                 ) : (
                                     <NumberTicker
                                         value={item.value}
-                                        className="font-display text-[1.25rem] leading-none font-semibold text-[var(--color-accent-gold)] tabular-nums sm:text-[2.25rem] md:text-[2.75rem]"
+                                        className="font-display text-[clamp(1.75rem,4vw,2.75rem)] leading-none font-semibold text-[var(--color-accent-gold)] tabular-nums"
                                     />
                                 )}
                             </div>

@@ -61,7 +61,7 @@ class SecurityHeaders
             "font-src {$self} data:",
             "connect-src {$self} {$turnstile}",
             "frame-src 'self' {$turnstile} https://www.google.com https://maps.google.com https://www.youtube.com https://www.youtube-nocookie.com",
-            "media-src {$self} https:",
+            "media-src {$self} blob: https:",
             "worker-src 'self' blob:",
             "object-src 'none'",
             "base-uri 'self'",

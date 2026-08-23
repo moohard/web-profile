@@ -27,7 +27,6 @@ class Category extends Model
     use HasFactory;
 
     use HasTranslations;
-
     use LogsAdminActivity;
 
     protected $fillable = ['slug', 'parent_id', 'sort_order'];

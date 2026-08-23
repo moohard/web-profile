@@ -89,7 +89,7 @@ export function TopBar({
                     <span
                         data-testid="top-bar-status"
                         className={cn(
-                            'inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[0.65rem] font-bold tracking-[0.1em] uppercase',
+                            'inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-bold tracking-[0.1em] uppercase',
                             open === true
                                 ? 'bg-[var(--color-accent-gold)]/18 text-[var(--color-accent-gold)]'
                                 : 'bg-white/8 text-white/55',

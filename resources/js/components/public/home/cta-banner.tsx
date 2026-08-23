@@ -48,7 +48,7 @@ export function CtaBanner({
             />
             <div className="mx-auto flex w-full max-w-7xl flex-col items-start gap-8 px-5 sm:px-8 lg:flex-row lg:items-center lg:justify-between lg:px-10">
                 <div className="max-w-2xl">
-                    <span className="inline-flex items-center gap-2.5 text-[0.7rem] font-bold tracking-[0.2em] text-[var(--color-accent-gold)] uppercase">
+                    <span className="inline-flex items-center gap-2.5 text-xs font-bold tracking-[0.18em] text-[var(--color-accent-gold)] uppercase">
                         <Scale className="size-4" aria-hidden />
                         {ui?.eyebrow ?? 'Keterbukaan Putusan'}
                     </span>

@@ -4,6 +4,7 @@ use App\Models\ContactMessage;
 use App\Models\Rating;
 use App\Models\RatingCriterion;
 use App\Models\RatingScore;
+use App\Models\User;
 use App\Settings\SiteSettings;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\DB;
@@ -79,7 +80,7 @@ it('jadwal retention:prune terdaftar di scheduler', function () {
 });
 
 it('admin bisa menyimpan pengaturan retensi lewat halaman Pengaturan', function () {
-    $admin = \App\Models\User::where('email', config('admin.email'))->firstOrFail();
+    $admin = User::where('email', config('admin.email'))->firstOrFail();
 
     $payload = $this->actingAs($admin)->get('/admin/settings')->viewData('page')['props'];
 
