@@ -106,7 +106,7 @@ export function TableOfContents({
                 className,
             )}
         >
-            <p className="flex items-center gap-2 text-[0.68rem] font-bold tracking-[0.18em] text-[color-mix(in_oklab,var(--accent-gold)_72%,var(--foreground))] uppercase">
+            <p className="flex items-center gap-2 text-xs font-bold tracking-[0.18em] text-[color-mix(in_oklab,var(--accent-gold)_72%,var(--foreground))] uppercase">
                 <List className="size-3.5" aria-hidden />
                 Daftar Isi
             </p>
