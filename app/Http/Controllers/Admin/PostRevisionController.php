@@ -35,7 +35,7 @@ class PostRevisionController extends Controller
                 'id' => $revision->id,
                 'title' => $revision->title,
                 'body' => $revision->body,
-                'author_name' => $revision->user?->name ?? '-',
+                'author_name' => $revision->user->name ?? '-',
                 'created_at' => $revision->created_at?->toIso8601String(),
             ]);
 
