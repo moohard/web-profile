@@ -1,6 +1,7 @@
 import { Head, useForm, useHttp } from '@inertiajs/react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
+import { AdvancedPanel } from '@/components/admin/advanced-panel';
 import { AiSuggestButton } from '@/components/admin/ai-suggest-button';
 import LanguageTabs from '@/components/admin/language-tabs';
 import type { LanguageOption } from '@/components/admin/language-tabs';
@@ -418,31 +419,6 @@ export default function PostForm({
 
                                             <div className="space-y-1">
                                                 <Label
-                                                    htmlFor={`post-slug-${lang.id}`}
-                                                >
-                                                    Slug ({lang.code})
-                                                </Label>
-                                                <Input
-                                                    id={`post-slug-${lang.id}`}
-                                                    value={t.slug}
-                                                    onChange={(e) =>
-                                                        updateTranslation(
-                                                            lang.id,
-                                                            {
-                                                                slug: e.target
-                                                                    .value,
-                                                            },
-                                                        )
-                                                    }
-                                                    placeholder="otomatis-dari-judul"
-                                                />
-                                                <InputError
-                                                    message={fieldError('slug')}
-                                                />
-                                            </div>
-
-                                            <div className="space-y-1">
-                                                <Label
                                                     htmlFor={`post-body-${lang.id}`}
                                                 >
                                                     Konten ({lang.code})
@@ -528,62 +504,105 @@ export default function PostForm({
                                                 </div>
                                             </div>
 
-                                            <div className="space-y-1">
-                                                <Label
-                                                    htmlFor={`post-meta-title-${lang.id}`}
-                                                >
-                                                    Meta title ({lang.code})
-                                                </Label>
-                                                <Input
-                                                    id={`post-meta-title-${lang.id}`}
-                                                    value={t.meta_title}
-                                                    onChange={(e) =>
-                                                        updateTranslation(
-                                                            lang.id,
-                                                            {
-                                                                meta_title:
-                                                                    e.target
-                                                                        .value,
-                                                            },
-                                                        )
-                                                    }
-                                                />
-                                                <InputError
-                                                    message={fieldError(
-                                                        'meta_title',
-                                                    )}
-                                                />
-                                            </div>
-
-                                            <div className="space-y-1">
-                                                <Label
-                                                    htmlFor={`post-meta-description-${lang.id}`}
-                                                >
-                                                    Meta description (
-                                                    {lang.code})
-                                                </Label>
-                                                <textarea
-                                                    id={`post-meta-description-${lang.id}`}
-                                                    value={t.meta_description}
-                                                    onChange={(e) =>
-                                                        updateTranslation(
-                                                            lang.id,
-                                                            {
-                                                                meta_description:
-                                                                    e.target
-                                                                        .value,
-                                                            },
-                                                        )
-                                                    }
-                                                    rows={2}
-                                                    className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-                                                />
-                                                <InputError
-                                                    message={fieldError(
+                                            <AdvancedPanel
+                                                languageCode={lang.code}
+                                                hasError={
+                                                    fieldError('slug') !==
+                                                        undefined ||
+                                                    fieldError('meta_title') !==
+                                                        undefined ||
+                                                    fieldError(
                                                         'meta_description',
-                                                    )}
-                                                />
-                                            </div>
+                                                    ) !== undefined
+                                                }
+                                            >
+                                                <div className="space-y-1">
+                                                    <Label
+                                                        htmlFor={`post-slug-${lang.id}`}
+                                                    >
+                                                        Slug ({lang.code})
+                                                    </Label>
+                                                    <Input
+                                                        id={`post-slug-${lang.id}`}
+                                                        value={t.slug}
+                                                        onChange={(e) =>
+                                                            updateTranslation(
+                                                                lang.id,
+                                                                {
+                                                                    slug: e
+                                                                        .target
+                                                                        .value,
+                                                                },
+                                                            )
+                                                        }
+                                                        placeholder="otomatis-dari-judul"
+                                                    />
+                                                    <InputError
+                                                        message={fieldError(
+                                                            'slug',
+                                                        )}
+                                                    />
+                                                </div>
+
+                                                <div className="space-y-1">
+                                                    <Label
+                                                        htmlFor={`post-meta-title-${lang.id}`}
+                                                    >
+                                                        Meta title ({lang.code})
+                                                    </Label>
+                                                    <Input
+                                                        id={`post-meta-title-${lang.id}`}
+                                                        value={t.meta_title}
+                                                        onChange={(e) =>
+                                                            updateTranslation(
+                                                                lang.id,
+                                                                {
+                                                                    meta_title:
+                                                                        e.target
+                                                                            .value,
+                                                                },
+                                                            )
+                                                        }
+                                                    />
+                                                    <InputError
+                                                        message={fieldError(
+                                                            'meta_title',
+                                                        )}
+                                                    />
+                                                </div>
+
+                                                <div className="space-y-1">
+                                                    <Label
+                                                        htmlFor={`post-meta-description-${lang.id}`}
+                                                    >
+                                                        Meta description (
+                                                        {lang.code})
+                                                    </Label>
+                                                    <textarea
+                                                        id={`post-meta-description-${lang.id}`}
+                                                        value={
+                                                            t.meta_description
+                                                        }
+                                                        onChange={(e) =>
+                                                            updateTranslation(
+                                                                lang.id,
+                                                                {
+                                                                    meta_description:
+                                                                        e.target
+                                                                            .value,
+                                                                },
+                                                            )
+                                                        }
+                                                        rows={2}
+                                                        className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                                                    />
+                                                    <InputError
+                                                        message={fieldError(
+                                                            'meta_description',
+                                                        )}
+                                                    />
+                                                </div>
+                                            </AdvancedPanel>
                                         </div>
                                     );
                                 }}
