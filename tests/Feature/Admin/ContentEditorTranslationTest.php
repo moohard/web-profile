@@ -321,6 +321,7 @@ it('PUT /admin/posts/{post} meng-upsert translations, sync tags, dan update kate
         ->toMediaCollection('library');
 
     $this->actingAs(editorAdmin())->put("/admin/posts/{$post->id}", [
+        'lock_version' => 0,
         'type_id' => $this->type->id,
         'category_id' => $category->id,
         'tags' => [$tag->id],
@@ -355,6 +356,7 @@ it('Author boleh mengedit post miliknya sendiri', function () {
     $this->actingAs($author)->get("/admin/posts/{$post->id}/edit")->assertOk();
 
     $this->actingAs($author)->put("/admin/posts/{$post->id}", [
+        'lock_version' => 0,
         'type_id' => $this->type->id,
         'translations' => [[
             'language_id' => $this->idLang,
@@ -377,6 +379,7 @@ it('Author tidak boleh mengedit post milik orang lain', function () {
     $this->actingAs($author)->get("/admin/posts/{$post->id}/edit")->assertForbidden();
 
     $this->actingAs($author)->put("/admin/posts/{$post->id}", [
+        'lock_version' => 0,
         'type_id' => $this->type->id,
         'translations' => [[
             'language_id' => $this->idLang,

@@ -78,6 +78,7 @@ it('update artikel menyimpan revisi berisi judul dan isi lama', function () {
     ])->create(['type_id' => $this->type->id]);
 
     $this->actingAs($editor)->put("/admin/posts/{$post->id}", [
+        'lock_version' => 0,
         'type_id' => $this->type->id,
         'translations' => [[
             'language_id' => $this->idLang,
@@ -111,6 +112,7 @@ it('update halaman menyimpan revisi berisi konten html lama', function () {
     ]);
 
     $this->actingAs($editor)->put("/admin/pages/{$page->id}", [
+        'lock_version' => 0,
         'mode' => 'Template',
         'template_key' => 'default',
         'hero_enabled' => false,
@@ -143,6 +145,7 @@ it('update tanpa perubahan judul dan isi tidak membuat revisi', function () {
     ])->create(['type_id' => $this->type->id]);
 
     $this->actingAs(revisionEditor())->put("/admin/posts/{$post->id}", [
+        'lock_version' => 0,
         'type_id' => $this->type->id,
         'translations' => [[
             'language_id' => $this->idLang,
@@ -164,6 +167,7 @@ it('force delete artikel menghapus revisinya, soft delete mempertahankannya', fu
     ])->create(['type_id' => $this->type->id]);
 
     $this->actingAs($editor)->put("/admin/posts/{$post->id}", [
+        'lock_version' => 0,
         'type_id' => $this->type->id,
         'translations' => [[
             'language_id' => $this->idLang,
@@ -196,6 +200,7 @@ it('force delete halaman menghapus revisinya', function () {
     ]);
 
     $this->actingAs($editor)->put("/admin/pages/{$page->id}", [
+        'lock_version' => 0,
         'mode' => 'Template',
         'template_key' => 'default',
         'hero_enabled' => false,
@@ -234,6 +239,7 @@ it('retensi revisi maksimal 50 per terjemahan', function () {
     }
 
     $this->actingAs($editor)->put("/admin/posts/{$post->id}", [
+        'lock_version' => 0,
         'type_id' => $this->type->id,
         'translations' => [[
             'language_id' => $this->idLang,

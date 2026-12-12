@@ -42,6 +42,9 @@ class PageRequest extends FormRequest
     public function rules(): array
     {
         return [
+            // Token optimistic locking — wajib cocok saat update, diabaikan
+            // saat tambah.
+            'lock_version' => ['sometimes', 'integer', 'min:0'],
             'mode' => ['required', Rule::in([PageMode::Code->value, PageMode::Template->value])],
             'template_key' => ['required', 'string', Rule::in(PageTemplateRegistry::keys())],
             'hero_enabled' => ['required', 'boolean'],

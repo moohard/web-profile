@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin;
 use App\Actions\Posts\PermanentlyDeletePost;
 use App\Actions\Posts\SyncPostFeaturedMedia;
 use App\Enums\UserRole;
+use App\Exceptions\StaleRecordException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\PostRequest;
 use App\Models\Category;
@@ -19,6 +20,7 @@ use App\Models\User;
 use App\Services\Html\Sanitizer;
 use App\Support\Categories\CategoryTree;
 use App\Support\ContentSlug;
+use App\Support\OptimisticLock;
 use App\Support\Posts\PostFeaturedImage;
 use App\Support\PublicLayoutProps;
 use Illuminate\Http\RedirectResponse;
@@ -184,18 +186,26 @@ class PostController extends Controller
     ): RedirectResponse {
         $data = $request->validated();
 
-        DB::transaction(function () use ($data, $post, $syncFeaturedMedia): void {
-            $post->update([
-                'type_id' => $data['type_id'],
-                'category_id' => $data['category_id'] ?? null,
-            ]);
+        try {
+            DB::transaction(function () use ($data, $post, $syncFeaturedMedia): void {
+                $fresh = Post::query()->whereKey($post)->lockForUpdate()->firstOrFail();
+                OptimisticLock::assertFresh($fresh, $data['lock_version'] ?? null);
 
-            $post->tags()->sync($this->resolveTagIds($data['tags'] ?? [], $data['new_tags'] ?? []));
-            $syncFeaturedMedia($post, isset($data['featured_media_id'])
-                ? (int) $data['featured_media_id']
-                : null);
-            $this->syncTranslations($post, $data['translations']);
-        });
+                $post->update([
+                    'type_id' => $data['type_id'],
+                    'category_id' => $data['category_id'] ?? null,
+                ]);
+
+                $post->tags()->sync($this->resolveTagIds($data['tags'] ?? [], $data['new_tags'] ?? []));
+                $syncFeaturedMedia($post, isset($data['featured_media_id'])
+                    ? (int) $data['featured_media_id']
+                    : null);
+                $this->syncTranslations($post, $data['translations']);
+                $fresh->increment('lock_version');
+            });
+        } catch (StaleRecordException $e) {
+            return back()->withErrors(['lock_version' => $e->getMessage()])->withInput();
+        }
         PublicLayoutProps::flushCache();
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Post berhasil diperbarui.']);
@@ -366,7 +376,7 @@ class PostController extends Controller
     }
 
     /**
-     * @return array{id: int, updated_at: ?string, type_id: int, category_id: ?int, featured_media: null|array{id: int, url: string, src: string, srcset: string, thumb_url: string, alt: string}, tag_ids: list<int>, translations: array<string, array{language_id: int, title: string, slug: string, body: ?string, status: string, published_at: ?string, meta_title: ?string, meta_description: ?string}>}
+     * @return array{id: int, updated_at: ?string, lock_version: int, type_id: int, category_id: ?int, featured_media: null|array{id: int, url: string, src: string, srcset: string, thumb_url: string, alt: string}, tag_ids: list<int>, translations: array<string, array{language_id: int, title: string, slug: string, body: ?string, status: string, published_at: ?string, meta_title: ?string, meta_description: ?string}>}
      */
     private function toFormArray(Post $post): array
     {
@@ -376,6 +386,7 @@ class PostController extends Controller
         return [
             'id' => $post->id,
             'updated_at' => $post->updated_at?->toIso8601String(),
+            'lock_version' => $post->lock_version,
             'type_id' => $post->type_id,
             'category_id' => $post->category_id,
             'featured_media' => PostFeaturedImage::from($post->getFirstMedia('featured')),

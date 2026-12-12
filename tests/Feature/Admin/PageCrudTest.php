@@ -194,6 +194,7 @@ it('PUT /admin/pages/{page} meng-upsert translations dan ganti hero image', func
     $existingTranslation = PageTranslation::factory()->for($page)->create(['language_id' => $this->idLang, 'title' => 'Lama']);
 
     $this->actingAs(pageAdmin())->put("/admin/pages/{$page->id}", [
+        'lock_version' => 0,
         'mode' => PageMode::Template->value,
         'template_key' => 'landing',
         'hero_enabled' => true,

@@ -69,6 +69,7 @@ type PostTranslationData = {
 type PostData = {
     id: number;
     updated_at: string | null;
+    lock_version: number;
     type_id: number;
     category_id: number | null;
     featured_media: FeaturedMedia | null;
@@ -89,6 +90,8 @@ type TranslationFormState = {
 };
 
 type PostFormData = {
+    /** Token optimistic locking — dikirim apa adanya, tak dari snapshot. */
+    lock_version: number;
     type_id: number | null;
     category_id: number | null;
     tags: number[];
@@ -192,6 +195,7 @@ export default function PostForm({
         useState<FeaturedMedia | null>(post?.featured_media ?? null);
 
     const form = useForm<PostFormData>({
+        lock_version: post?.lock_version ?? 0,
         type_id: post?.type_id ?? contentTypes[0]?.id ?? null,
         category_id: post?.category_id ?? null,
         tags: post?.tag_ids ?? [],
@@ -263,6 +267,8 @@ export default function PostForm({
         }
 
         form.setData({
+            // Token milik sesi ini — jangan timpa dari snapshot basi.
+            lock_version: form.data.lock_version,
             type_id:
                 typeof snapForm.type_id === 'number' ||
                 snapForm.type_id === null
@@ -394,6 +400,15 @@ export default function PostForm({
                 <h1 className="text-2xl font-semibold">
                     {isEditing ? 'Ubah post' : 'Tambah post'}
                 </h1>
+                {form.errors.lock_version && (
+                    <p
+                        role="alert"
+                        data-testid="lock-conflict"
+                        className="rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm dark:border-red-800 dark:bg-red-950"
+                    >
+                        {form.errors.lock_version}
+                    </p>
+                )}
                 {autosave.backup && (
                     <AutosaveBanner
                         savedAt={autosave.backup.savedAt}

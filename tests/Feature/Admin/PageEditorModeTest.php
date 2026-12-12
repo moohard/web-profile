@@ -111,6 +111,7 @@ it('Editor mengubah halaman existing ke mode Code ditolak', function () {
     $page = Page::factory()->create(['mode' => PageMode::Template]);
 
     $this->actingAs(modeEditor())->put("/admin/pages/{$page->id}", [
+        'lock_version' => 0,
         'mode' => PageMode::Code->value,
         'template_key' => 'default',
         'hero_enabled' => false,

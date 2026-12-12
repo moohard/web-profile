@@ -52,6 +52,7 @@ type PageTranslationData = {
 type PageData = {
     id: number;
     updated_at: string | null;
+    lock_version: number;
     mode: 'Code' | 'Template';
     template_key: string;
     hero_enabled: boolean;
@@ -76,6 +77,8 @@ type TranslationFormState = {
 };
 
 type PageFormData = {
+    /** Token optimistic locking — dikirim apa adanya, tak dari snapshot. */
+    lock_version: number;
     mode: 'Code' | 'Template';
     template_key: string;
     hero_enabled: boolean;
@@ -161,6 +164,7 @@ export default function PageForm({
     );
 
     const form = useForm<PageFormData>({
+        lock_version: page?.lock_version ?? 0,
         mode: page?.mode ?? 'Template',
         template_key:
             page?.template_key ?? templateOptions[0]?.key ?? 'default',
@@ -286,6 +290,8 @@ export default function PageForm({
         }
 
         form.setData({
+            // Token milik sesi ini — jangan timpa dari snapshot basi.
+            lock_version: form.data.lock_version,
             mode:
                 snapForm.mode === 'Code' || snapForm.mode === 'Template'
                     ? snapForm.mode
@@ -317,6 +323,15 @@ export default function PageForm({
                 <h1 className="text-2xl font-semibold">
                     {isEditing ? 'Ubah halaman' : 'Tambah halaman'}
                 </h1>
+                {form.errors.lock_version && (
+                    <p
+                        role="alert"
+                        data-testid="lock-conflict"
+                        className="rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm dark:border-red-800 dark:bg-red-950"
+                    >
+                        {form.errors.lock_version}
+                    </p>
+                )}
                 {autosave.backup && (
                     <AutosaveBanner
                         savedAt={autosave.backup.savedAt}
