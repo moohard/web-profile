@@ -15,7 +15,7 @@ beforeEach(function (): void {
 it('dapat menjalankan simulasi import:joomla dengan opsi --dry-run', function (): void {
     $initialPosts = Post::count();
 
-    $this->artisan('import:joomla', ['--dry-run' => true])
+    $this->artisan('import:joomla', ['--dry-run' => true, '--file' => 'tests/Fixtures/joomla-minimal.sql'])
         ->assertSuccessful()
         ->expectsOutputToContain('MIGRASI KONTEN DATABASE JOOMLA')
         ->expectsOutputToContain('DRY RUN');
@@ -26,7 +26,7 @@ it('dapat menjalankan simulasi import:joomla dengan opsi --dry-run', function ()
 it('dapat mengimpor artikel dan kategori joomla secara nyata dengan opsi --limit', function (): void {
     $initialPosts = Post::count();
 
-    $this->artisan('import:joomla', ['--limit' => 10])
+    $this->artisan('import:joomla', ['--limit' => 10, '--file' => 'tests/Fixtures/joomla-minimal.sql'])
         ->assertSuccessful()
         ->expectsOutputToContain('Status: Migrasi Konten Berhasil diselesaikan!');
 

@@ -148,6 +148,7 @@ class PostController extends Controller
             ->whereHas('post', fn ($q) => $q->where('type_id', $contentType->id))
             ->with(['post.media'])
             ->latest('published_at')
+            ->latest('id')
             ->limit(4)
             ->get()
             ->map(fn (PostTranslation $pt): array => [

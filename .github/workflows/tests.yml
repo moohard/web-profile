@@ -39,6 +39,9 @@ jobs:
       - name: Setup Application
         run: composer setup
 
+      - name: Siapkan disk default yang disyaratkan tes
+        run: sed -i 's/^FILESYSTEM_DISK=.*/FILESYSTEM_DISK=public/' .env
+
       - name: Run CI Checks
         run: composer ci:check
 
@@ -90,6 +93,9 @@ jobs:
 
       - name: Setup Application
         run: composer setup
+
+      - name: Siapkan disk default yang disyaratkan tes
+        run: sed -i 's/^FILESYSTEM_DISK=.*/FILESYSTEM_DISK=public/' .env
 
       - name: Run CI Checks
         run: composer ci:check
