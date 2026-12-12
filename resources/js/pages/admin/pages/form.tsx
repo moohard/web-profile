@@ -1,10 +1,12 @@
 import { Head, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
+import { AdvancedPanel } from '@/components/admin/advanced-panel';
 import { AiSuggestButton } from '@/components/admin/ai-suggest-button';
 import LanguageTabs from '@/components/admin/language-tabs';
 import type { LanguageOption } from '@/components/admin/language-tabs';
 import { PagePreviewDialog } from '@/components/admin/page-preview-dialog';
+import { PublishBox } from '@/components/admin/publish-box';
 import { RichTextEditor } from '@/components/admin/rich-text-editor';
 import InputError from '@/components/input-error';
 import { MediaPicker } from '@/components/media/media-picker';
@@ -206,6 +208,16 @@ export default function PageForm({
     }
 
     const activeTranslation = form.data.translations[activeLanguageId];
+
+    // Bahasa aktif untuk Kotak Terbitkan — mengikuti tab bahasa.
+    const activeLanguage = languages.find(
+        (lang) => lang.id === activeLanguageId,
+    );
+    const activeIndex = languages.findIndex(
+        (lang) => lang.id === activeLanguageId,
+    );
+    const activeFieldError = (field: string): string | undefined =>
+        errorsAt[`translations.${activeIndex}.${field}`];
 
     return (
         <>
@@ -711,19 +723,53 @@ export default function PageForm({
                                 </p>
                             </div>
 
-                            {activeTranslation && (
-                                <div className="space-y-3 rounded-md border p-3">
-                                    <p className="text-sm font-medium text-muted-foreground">
-                                        Slug, status &amp; SEO (
-                                        {
-                                            languages.find(
-                                                (l) =>
-                                                    l.id === activeLanguageId,
-                                            )?.code
+                            {activeTranslation &&
+                                activeLanguage !== undefined && (
+                                    <PublishBox
+                                        idPrefix="page"
+                                        languageId={activeLanguage.id}
+                                        languageCode={activeLanguage.code}
+                                        languageName={activeLanguage.name}
+                                        status={activeTranslation.status}
+                                        onStatusChange={(status) =>
+                                            updateTranslation(
+                                                activeLanguageId,
+                                                {
+                                                    status,
+                                                },
+                                            )
                                         }
-                                        )
-                                    </p>
+                                        statusError={activeFieldError('status')}
+                                        processing={form.processing}
+                                        cancelHref={pagesRoutes.index.url()}
+                                        preview={
+                                            <PagePreviewDialog
+                                                endpoint={pagesRoutes.preview.url()}
+                                                payload={() => ({
+                                                    mode: form.data.mode,
+                                                    template_key:
+                                                        form.data.template_key,
+                                                    title: activeTranslation.title,
+                                                    content:
+                                                        activeTranslation.content,
+                                                })}
+                                            />
+                                        }
+                                    />
+                                )}
 
+                            {activeTranslation && (
+                                <AdvancedPanel
+                                    languageCode={activeLanguage?.code ?? ''}
+                                    hasError={
+                                        activeFieldError('slug') !==
+                                            undefined ||
+                                        activeFieldError('meta_title') !==
+                                            undefined ||
+                                        activeFieldError('meta_description') !==
+                                            undefined
+                                    }
+                                >
                                     <div className="space-y-1">
                                         <Label
                                             htmlFor={`page-slug-${activeLanguageId}`}
@@ -743,44 +789,6 @@ export default function PageForm({
                                             }
                                             placeholder="otomatis-dari-judul"
                                         />
-                                    </div>
-
-                                    <div className="space-y-1">
-                                        <Label
-                                            htmlFor={`page-status-${activeLanguageId}`}
-                                        >
-                                            Status
-                                        </Label>
-                                        <Select
-                                            value={activeTranslation.status}
-                                            onValueChange={(value) =>
-                                                updateTranslation(
-                                                    activeLanguageId,
-                                                    {
-                                                        status:
-                                                            value ===
-                                                            'Published'
-                                                                ? 'Published'
-                                                                : 'Draft',
-                                                    },
-                                                )
-                                            }
-                                        >
-                                            <SelectTrigger
-                                                id={`page-status-${activeLanguageId}`}
-                                                className="w-full"
-                                            >
-                                                <SelectValue />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                                <SelectItem value="Draft">
-                                                    Draft
-                                                </SelectItem>
-                                                <SelectItem value="Published">
-                                                    Published
-                                                </SelectItem>
-                                            </SelectContent>
-                                        </Select>
                                     </div>
 
                                     <div className="space-y-1">
@@ -828,29 +836,9 @@ export default function PageForm({
                                             className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                                         />
                                     </div>
-                                </div>
+                                </AdvancedPanel>
                             )}
                         </div>
-                    </div>
-
-                    <div className="flex gap-2">
-                        <Button type="submit" disabled={form.processing}>
-                            {form.processing ? 'Menyimpan…' : 'Simpan'}
-                        </Button>
-                        {activeTranslation && (
-                            <PagePreviewDialog
-                                endpoint={pagesRoutes.preview.url()}
-                                payload={() => ({
-                                    mode: form.data.mode,
-                                    template_key: form.data.template_key,
-                                    title: activeTranslation.title,
-                                    content: activeTranslation.content,
-                                })}
-                            />
-                        )}
-                        <Button variant="outline" asChild>
-                            <a href={pagesRoutes.index.url()}>Batal</a>
-                        </Button>
                     </div>
                 </form>
             </div>

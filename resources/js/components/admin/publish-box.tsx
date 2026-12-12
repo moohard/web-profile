@@ -23,9 +23,10 @@ type PublishBoxProps = {
     languageCode: string;
     languageName: string;
     status: PublishStatus;
-    publishedAt: string;
+    /** Jadwal opsional — hanya form yang punya field ini (mis. artikel). */
+    publishedAt?: string;
     onStatusChange: (status: PublishStatus) => void;
-    onPublishedAtChange: (value: string) => void;
+    onPublishedAtChange?: (value: string) => void;
     statusError?: string;
     publishedAtError?: string;
     processing: boolean;
@@ -98,18 +99,22 @@ export function PublishBox({
                     </Select>
                     <InputError message={statusError} />
                 </div>
-                <div className="space-y-1">
-                    <Label htmlFor={`${idPrefix}-publish-at-${languageId}`}>
-                        Jadwal tayang (opsional)
-                    </Label>
-                    <Input
-                        id={`${idPrefix}-publish-at-${languageId}`}
-                        type="datetime-local"
-                        value={publishedAt}
-                        onChange={(e) => onPublishedAtChange(e.target.value)}
-                    />
-                    <InputError message={publishedAtError} />
-                </div>
+                {onPublishedAtChange !== undefined && (
+                    <div className="space-y-1">
+                        <Label htmlFor={`${idPrefix}-publish-at-${languageId}`}>
+                            Jadwal tayang (opsional)
+                        </Label>
+                        <Input
+                            id={`${idPrefix}-publish-at-${languageId}`}
+                            type="datetime-local"
+                            value={publishedAt ?? ''}
+                            onChange={(e) =>
+                                onPublishedAtChange(e.target.value)
+                            }
+                        />
+                        <InputError message={publishedAtError} />
+                    </div>
+                )}
                 <p className="text-xs text-muted-foreground">
                     {status === 'Published'
                         ? 'Akan diterbitkan saat disimpan.'
