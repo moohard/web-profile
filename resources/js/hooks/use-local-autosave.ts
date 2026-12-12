@@ -397,6 +397,10 @@ export function useLocalAutosave<T>(
         serverEpoch !== null &&
         serverEpoch > restoredBase;
     const hasConflict = backupConflict || restoredConflict;
+    // Snapshot lama tanpa baseVersion di record tersimpan: konflik tak
+    // dapat dipastikan — tandai agar pengguna membandingkan manual.
+    const baseUnknown =
+        backup !== null && backup.baseVersion === null && serverEpoch !== null;
 
     return {
         /** Cadangan yang menunggu keputusan (null bila tak ada/kadaluarsa). */
@@ -405,6 +409,8 @@ export function useLocalAutosave<T>(
         lastSavedAt,
         /** True bila server berubah setelah versi dasar draft dibuat. */
         hasConflict,
+        /** True bila dasar versi draft tak dikenal (snapshot lama). */
+        baseUnknown,
         restore,
         discard,
         /** Hapus cadangan — panggil saat simpan server sukses. */

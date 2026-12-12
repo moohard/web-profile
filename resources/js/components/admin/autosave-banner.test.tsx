@@ -47,4 +47,17 @@ describe('AutosaveBanner', () => {
 
         expect(screen.queryByText(/server berubah/i)).toBeNull();
     });
+
+    it('menandai dasar tak dikenal untuk snapshot lama', () => {
+        render(
+            <AutosaveBanner
+                savedAt={Date.parse('2026-12-12T10:00:00Z')}
+                unknownBase={true}
+                onRestore={vi.fn()}
+                onDiscard={vi.fn()}
+            />,
+        );
+
+        expect(screen.getByText(/dasar.*tidak diketahui/i)).toBeDefined();
+    });
 });

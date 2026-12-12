@@ -130,8 +130,9 @@ export function RevisionHistoryDialog({
                         </DialogTitle>
                         <DialogDescription>
                             Snapshot tersimpan otomatis setiap judul atau isi
-                            berubah. Memulihkan hanya mengisi form — tekan
-                            Terbitkan atau Simpan untuk menyimpan.
+                            berubah. Pemulihan hanya mengisi judul dan isi HTML
+                            ke form — tekan Terbitkan atau Simpan untuk
+                            menyimpan.
                         </DialogDescription>
                     </DialogHeader>
 

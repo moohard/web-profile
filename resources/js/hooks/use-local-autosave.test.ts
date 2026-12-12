@@ -668,6 +668,46 @@ describe('useLocalAutosave', () => {
         expect(result.current.hasConflict).toBe(false);
     });
 
+    it('menandai dasar tak dikenal untuk snapshot lama di record tersimpan', () => {
+        seedBackup(KEY, {
+            version: 1,
+            savedAt: Date.now(),
+            data: { judul: 'draft' },
+        });
+
+        const { result } = renderHook(() =>
+            useLocalAutosave(
+                { judul: 'server' },
+                {
+                    key: KEY,
+                    serverUpdatedAt: '2026-12-12T09:00:00Z',
+                    enabled: false,
+                },
+            ),
+        );
+
+        expect(result.current.backup).not.toBeNull();
+        expect(result.current.baseUnknown).toBe(true);
+        expect(result.current.hasConflict).toBe(false);
+    });
+
+    it('dasar tidak ditandai untuk record baru tanpa versi server', () => {
+        seedBackup(KEY, {
+            version: 1,
+            savedAt: Date.now(),
+            data: { judul: 'draft' },
+        });
+
+        const { result } = renderHook(() =>
+            useLocalAutosave(
+                { judul: 'baru' },
+                { key: KEY, serverUpdatedAt: null, enabled: false },
+            ),
+        );
+
+        expect(result.current.baseUnknown).toBe(false);
+    });
+
     it('discard tetap menutup tawaran walau storage diblokir', () => {
         seedBackup(KEY, {
             version: 1,

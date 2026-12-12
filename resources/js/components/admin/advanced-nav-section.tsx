@@ -51,8 +51,12 @@ export function AdvancedNavSection({
     label: string;
     items: NavItem[];
 }) {
-    const { currentUrl, isCurrentUrl } = useCurrentUrl();
-    const containsActive = items.some((item) => isCurrentUrl(item.href));
+    const { currentUrl, isCurrentUrl, isCurrentOrParentUrl } = useCurrentUrl();
+    // Parent ikut dihitung agar seksi tetap terbuka di halaman turunan
+    // (/admin/ai/create) yang persisnya tak ada di menu.
+    const containsActive = items.some((item) =>
+        isCurrentOrParentUrl(item.href),
+    );
     // Pilihan tersimpan menang; bila belum ada, terbuka bila halaman aktif
     // ada di dalamnya.
     const [open, setOpen] = useState<boolean>(

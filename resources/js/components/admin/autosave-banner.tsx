@@ -22,6 +22,7 @@ function formatSavedAt(epochMs: number): string {
 export function AutosaveBanner({
     savedAt,
     conflict = false,
+    unknownBase = false,
     onRestore,
     onDiscard,
 }: {
@@ -29,6 +30,8 @@ export function AutosaveBanner({
     savedAt: number;
     /** True bila server berubah setelah versi dasar draft — tampilkan peringatan. */
     conflict?: boolean;
+    /** True bila dasar versi tak dikenal (snapshot lama) — minta banding manual. */
+    unknownBase?: boolean;
     onRestore: () => void;
     onDiscard: () => void;
 }) {
@@ -49,6 +52,16 @@ export function AutosaveBanner({
                             dibuat — memulihkan dapat menimpa perubahan orang
                             lain.
                         </strong>
+                    </>
+                )}
+                {!conflict && unknownBase && (
+                    <>
+                        {' '}
+                        <span>
+                            Catatan: versi dasar draft ini tidak diketahui
+                            (dibuat sebelum pelacakan versi) — bandingkan dengan
+                            data server sebelum memulihkan.
+                        </span>
                     </>
                 )}
             </p>

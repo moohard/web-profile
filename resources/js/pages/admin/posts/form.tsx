@@ -398,6 +398,7 @@ export default function PostForm({
                     <AutosaveBanner
                         savedAt={autosave.backup.savedAt}
                         conflict={autosave.hasConflict}
+                        unknownBase={autosave.baseUnknown}
                         onRestore={restoreAutosave}
                         onDiscard={autosave.discard}
                     />

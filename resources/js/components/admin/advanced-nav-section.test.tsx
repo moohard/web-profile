@@ -24,7 +24,9 @@ vi.mock('@/hooks/use-current-url', () => ({
     useCurrentUrl: () => ({
         currentUrl: urlState.currentUrl,
         isCurrentUrl: (href: string) => href === urlState.activeHref,
-        isCurrentOrParentUrl: (href: string) => href === urlState.activeHref,
+        isCurrentOrParentUrl: (href: string) =>
+            urlState.activeHref === href ||
+            urlState.activeHref.startsWith(`${href}/`),
         whenCurrentUrl: () => null,
     }),
 }));
@@ -64,6 +66,15 @@ describe('AdvancedNavSection', () => {
         fireEvent.click(screen.getByLabelText('Lanjutan AI'));
 
         expect(screen.queryByText('Konfigurasi AI')).toBeNull();
+    });
+
+    it('tetap terbuka di halaman turunan yang tak ada di menu', () => {
+        urlState.currentUrl = '/admin/ai/create';
+        urlState.activeHref = '/admin/ai/create';
+
+        renderSection();
+
+        expect(screen.getByText('Konfigurasi AI')).toBeDefined();
     });
 
     it('terbuka otomatis saat navigasi masuk ke dalamnya', () => {
