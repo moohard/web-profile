@@ -7,7 +7,6 @@ import {
     FolderOpen,
     Newspaper,
     Scale,
-    ShieldCheck,
 } from 'lucide-react';
 import { BreadcrumbTrail } from '@/components/public/breadcrumb-trail';
 import { ContentReader } from '@/components/public/content-reader';
@@ -117,12 +116,9 @@ export default function PostShow(props: PostShowProps) {
                     homeUrl={layoutProps.homeUrl}
                 />
 
-                <div className="mt-4 grid gap-10 lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_24rem] lg:gap-12">
+                <div className="mt-4 grid gap-10 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-12 xl:grid-cols-[minmax(0,1fr)_24rem]">
                     {/* Kolom Konten Utama */}
-                    <article
-                        className="min-w-0"
-                        data-testid="post-show"
-                    >
+                    <article className="min-w-0" data-testid="post-show">
                         <PageHeader
                             eyebrow={
                                 <>
@@ -152,8 +148,12 @@ export default function PostShow(props: PostShowProps) {
                                         dateTime={post.published_at ?? ''}
                                         className="flex items-center gap-1.5 text-xs text-muted-foreground sm:text-sm"
                                     >
-                                        <Calendar className="size-3.5" aria-hidden />
-                                        Dipublikasikan {formatDate(post.published_at)}
+                                        <Calendar
+                                            className="size-3.5"
+                                            aria-hidden
+                                        />
+                                        Dipublikasikan{' '}
+                                        {formatDate(post.published_at)}
                                     </time>
                                 )}
                                 <PageActions title={post.title} />
@@ -205,8 +205,8 @@ export default function PostShow(props: PostShowProps) {
                                     </div>
                                     <div className="flex items-end justify-between gap-4">
                                         <p className="font-display text-base font-medium text-white/90 italic md:text-lg">
-                                            Pengadilan Agama Penajam · Integritas &amp;
-                                            Pelayanan Prima
+                                            Pengadilan Agama Penajam ·
+                                            Integritas &amp; Pelayanan Prima
                                         </p>
                                     </div>
                                 </div>
@@ -226,7 +226,9 @@ export default function PostShow(props: PostShowProps) {
                         <div
                             id="post-content"
                             className="prose mt-8 max-w-none prose-neutral dark:prose-invert prose-headings:scroll-mt-28 prose-headings:font-display prose-headings:font-semibold prose-headings:tracking-tight prose-a:text-[var(--brand-forest)] prose-a:underline-offset-4 prose-blockquote:rounded-r-xl prose-blockquote:border-l prose-blockquote:border-l-[var(--color-accent-gold)] prose-blockquote:bg-[var(--paper)]/50 prose-blockquote:px-5 prose-blockquote:py-2.5 prose-blockquote:italic prose-img:rounded-2xl prose-img:border prose-img:border-[var(--hairline)]"
-                            dangerouslySetInnerHTML={{ __html: post.body ?? '' }}
+                            dangerouslySetInnerHTML={{
+                                __html: post.body ?? '',
+                            }}
                         />
 
                         {post.tags.length > 0 && (
@@ -307,10 +309,14 @@ export default function PostShow(props: PostShowProps) {
                                                     </h3>
                                                     {item.published_at && (
                                                         <time
-                                                            dateTime={item.published_at}
+                                                            dateTime={
+                                                                item.published_at
+                                                            }
                                                             className="mt-1.5 block text-xs text-muted-foreground"
                                                         >
-                                                            {formatShortDate(item.published_at)}
+                                                            {formatShortDate(
+                                                                item.published_at,
+                                                            )}
                                                         </time>
                                                     )}
                                                 </div>
@@ -331,7 +337,8 @@ export default function PostShow(props: PostShowProps) {
                                 Layanan Pengadilan
                             </h2>
                             <p className="mt-1 text-xs text-muted-foreground">
-                                Akses cepat ke portal layanan perkara &amp; hukum.
+                                Akses cepat ke portal layanan perkara &amp;
+                                hukum.
                             </p>
                             <div className="mt-4 space-y-2">
                                 <a
@@ -341,7 +348,10 @@ export default function PostShow(props: PostShowProps) {
                                     className="flex items-center justify-between rounded-xl border border-[var(--hairline)] bg-card px-3.5 py-2.5 text-xs font-medium text-foreground transition-all duration-200 hover:border-[var(--brand-forest)]/40 hover:bg-card/80 hover:text-[var(--brand-forest)]"
                                 >
                                     <span>Informasi Perkara (SIPP)</span>
-                                    <ExternalLink className="size-3.5 text-muted-foreground" aria-hidden />
+                                    <ExternalLink
+                                        className="size-3.5 text-muted-foreground"
+                                        aria-hidden
+                                    />
                                 </a>
                                 <a
                                     href="https://ecourt.mahkamahagung.go.id"
@@ -350,7 +360,10 @@ export default function PostShow(props: PostShowProps) {
                                     className="flex items-center justify-between rounded-xl border border-[var(--hairline)] bg-card px-3.5 py-2.5 text-xs font-medium text-foreground transition-all duration-200 hover:border-[var(--brand-forest)]/40 hover:bg-card/80 hover:text-[var(--brand-forest)]"
                                 >
                                     <span>Pendaftaran Online (E-Court)</span>
-                                    <ExternalLink className="size-3.5 text-muted-foreground" aria-hidden />
+                                    <ExternalLink
+                                        className="size-3.5 text-muted-foreground"
+                                        aria-hidden
+                                    />
                                 </a>
                                 <a
                                     href="https://gugatanmandiri.badilag.net/"
@@ -359,7 +372,10 @@ export default function PostShow(props: PostShowProps) {
                                     className="flex items-center justify-between rounded-xl border border-[var(--hairline)] bg-card px-3.5 py-2.5 text-xs font-medium text-foreground transition-all duration-200 hover:border-[var(--brand-forest)]/40 hover:bg-card/80 hover:text-[var(--brand-forest)]"
                                 >
                                     <span>Gugatan Mandiri Badilag</span>
-                                    <ExternalLink className="size-3.5 text-muted-foreground" aria-hidden />
+                                    <ExternalLink
+                                        className="size-3.5 text-muted-foreground"
+                                        aria-hidden
+                                    />
                                 </a>
                                 <a
                                     href="https://siwas.mahkamahagung.go.id"
@@ -368,7 +384,10 @@ export default function PostShow(props: PostShowProps) {
                                     className="flex items-center justify-between rounded-xl border border-[var(--hairline)] bg-card px-3.5 py-2.5 text-xs font-medium text-foreground transition-all duration-200 hover:border-[var(--brand-forest)]/40 hover:bg-card/80 hover:text-[var(--brand-forest)]"
                                 >
                                     <span>Pengaduan Publik (SIWAS)</span>
-                                    <ExternalLink className="size-3.5 text-muted-foreground" aria-hidden />
+                                    <ExternalLink
+                                        className="size-3.5 text-muted-foreground"
+                                        aria-hidden
+                                    />
                                 </a>
                             </div>
                         </section>
@@ -380,7 +399,10 @@ export default function PostShow(props: PostShowProps) {
                                 className="rounded-[1.25rem] border border-[var(--hairline)] bg-card p-6 shadow-xs"
                             >
                                 <h2 className="flex items-center gap-2 text-xs font-bold tracking-[0.18em] text-[color-mix(in_oklab,var(--accent-gold)_72%,var(--foreground))] uppercase">
-                                    <FolderOpen className="size-4" aria-hidden />
+                                    <FolderOpen
+                                        className="size-4"
+                                        aria-hidden
+                                    />
                                     Kategori
                                 </h2>
                                 <ul className="mt-4 space-y-1.5">
@@ -391,7 +413,10 @@ export default function PostShow(props: PostShowProps) {
                                                 className="flex items-center justify-between rounded-lg px-2.5 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                                             >
                                                 <span>{cat.name}</span>
-                                                <ChevronRight className="size-3.5" aria-hidden />
+                                                <ChevronRight
+                                                    className="size-3.5"
+                                                    aria-hidden
+                                                />
                                             </Link>
                                         </li>
                                     ))}

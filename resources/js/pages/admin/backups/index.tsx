@@ -78,7 +78,7 @@ export default function BackupsIndex({
             key: 'date',
             header: 'Dibuat',
             render: (row) => (
-                <span className="whitespace-nowrap text-sm">
+                <span className="text-sm whitespace-nowrap">
                     {formatTime(row.date)}
                 </span>
             ),

@@ -207,7 +207,7 @@ export default function ActivityLogIndex({
             key: 'time',
             header: 'Waktu',
             render: (row) => (
-                <span className="whitespace-nowrap text-sm">
+                <span className="text-sm whitespace-nowrap">
                     {formatTime(row.created_at)}
                 </span>
             ),

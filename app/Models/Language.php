@@ -93,11 +93,11 @@ class Language extends Model
     {
         $locale = app()->getLocale();
 
-        if (static::$currentLanguage?->code === $locale) {
-            return static::$currentLanguage;
+        if (self::$currentLanguage?->code === $locale) {
+            return self::$currentLanguage;
         }
 
-        return static::$currentLanguage = static::where('code', $locale)->first()
+        return self::$currentLanguage = static::where('code', $locale)->first()
             ?? static::defaultModel();
     }
 
@@ -136,7 +136,7 @@ class Language extends Model
      */
     public static function flushCache(?string $previousCode = null): void
     {
-        static::$currentLanguage = null;
+        self::$currentLanguage = null;
         Cache::forget('language.default_code');
         Cache::forget('language.default');
 

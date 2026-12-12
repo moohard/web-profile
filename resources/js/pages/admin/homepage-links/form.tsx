@@ -215,7 +215,12 @@ export default function HomepageLinkForm({
                                     />
                                     <InputError
                                         message={
-                                            (form.errors as Record<string, string>)[
+                                            (
+                                                form.errors as Record<
+                                                    string,
+                                                    string
+                                                >
+                                            )[
                                                 `translations.${languages.findIndex((entry) => entry.id === language.id)}.title`
                                             ]
                                         }
@@ -251,9 +256,7 @@ export default function HomepageLinkForm({
                                 </div>
                                 {isQuickAccess && (
                                     <div className="space-y-1">
-                                        <Label
-                                            htmlFor={`cta-${language.id}`}
-                                        >
+                                        <Label htmlFor={`cta-${language.id}`}>
                                             Teks tombol ({language.code})
                                         </Label>
                                         <Input

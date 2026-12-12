@@ -57,11 +57,13 @@ class AppServiceProvider extends ServiceProvider
     protected function configureAuthActivityLog(): void
     {
         Event::listen(Login::class, function (Login $event): void {
-            activity('auth')->causedBy($event->user)->event('login')->log('login');
+            if ($event->user instanceof User) {
+                activity('auth')->causedBy($event->user)->event('login')->log('login');
+            }
         });
 
         Event::listen(Logout::class, function (Logout $event): void {
-            if ($event->user !== null) {
+            if ($event->user instanceof User) {
                 activity('auth')->causedBy($event->user)->event('logout')->log('logout');
             }
         });

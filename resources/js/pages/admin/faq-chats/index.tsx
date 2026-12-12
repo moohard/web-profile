@@ -65,7 +65,7 @@ export default function FaqChatsIndex({
             key: 'time',
             header: 'Waktu',
             render: (row) => (
-                <span className="whitespace-nowrap text-sm">
+                <span className="text-sm whitespace-nowrap">
                     {formatTime(row.created_at)}
                 </span>
             ),
@@ -100,9 +100,7 @@ export default function FaqChatsIndex({
         {
             key: 'question',
             header: 'Pertanyaan',
-            render: (row) => (
-                <span className="text-sm">{row.question}</span>
-            ),
+            render: (row) => <span className="text-sm">{row.question}</span>,
         },
         {
             key: 'answer',
@@ -141,8 +139,7 @@ export default function FaqChatsIndex({
                         <h1 className="text-2xl font-semibold">Chatbot FAQ</h1>
                         <p className="mt-1 text-sm text-muted-foreground">
                             Riwayat tanya-jawab pengunjung dengan asisten AI —
-                            gunakan untuk memahami informasi yang paling
-                            dicari.
+                            gunakan untuk memahami informasi yang paling dicari.
                         </p>
                     </div>
                     <ExportCsvToolbar

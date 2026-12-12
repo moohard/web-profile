@@ -100,6 +100,6 @@ class SearchController extends Controller
                 'published_at' => null,
             ]);
 
-        return $pages->concat($posts)->values()->all();
+        return array_values($pages->concat($posts)->all());
     }
 }

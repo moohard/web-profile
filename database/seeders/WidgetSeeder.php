@@ -118,7 +118,7 @@ class WidgetSeeder extends Seeder
         $widget = WidgetTranslation::query()
             ->where('language_id', $idLanguage->id)
             ->where('title', $markerTitle)
-            ->first()?->widget
+            ->first()->widget
             ?? Widget::query()->create(['type' => 'HtmlWidget', 'is_active' => true]);
 
         foreach ($translations as $code => $data) {

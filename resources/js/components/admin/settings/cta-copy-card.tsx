@@ -231,9 +231,7 @@ export function CtaCopyCard({
                                     <Field
                                         label="Tombol E-Court"
                                         id={`footer_cta_ecourt_${language.id}`}
-                                        error={
-                                            footerEcourtErrors[language.id]
-                                        }
+                                        error={footerEcourtErrors[language.id]}
                                     >
                                         <Input
                                             id={`footer_cta_ecourt_${language.id}`}

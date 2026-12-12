@@ -4,8 +4,8 @@ import type { LanguageOption } from '@/components/admin/language-tabs';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { SECTION_TEXT_LABELS } from './constants';
-import { patchSectionTextRow } from './helpers';
 import { Field } from './field';
+import { patchSectionTextRow } from './helpers';
 import type { SettingsFormApi } from './types';
 
 /**
@@ -27,7 +27,10 @@ export function SectionTextsCard({
     );
     const rows = form.data.homepage_section_texts[activeLanguageId] ?? [];
 
-    function updateRow(index: number, patch: Parameters<typeof patchSectionTextRow>[2]) {
+    function updateRow(
+        index: number,
+        patch: Parameters<typeof patchSectionTextRow>[2],
+    ) {
         form.setData('homepage_section_texts', {
             ...form.data.homepage_section_texts,
             [activeLanguageId]: patchSectionTextRow(rows, index, patch),
@@ -42,7 +45,8 @@ export function SectionTextsCard({
             <CardContent className="space-y-6">
                 <p className="text-sm text-muted-foreground">
                     Ubah label kecil (eyebrow), judul, dan subjudul tiap bagian
-                    beranda per bahasa. Kosongkan kolom untuk memakai teks bawaan.
+                    beranda per bahasa. Kosongkan kolom untuk memakai teks
+                    bawaan.
                 </p>
                 <LanguageTabs
                     languages={languages}
@@ -57,14 +61,20 @@ export function SectionTextsCard({
                                     className="space-y-3 rounded-lg border p-4"
                                 >
                                     <p className="text-sm font-semibold">
-                                        {SECTION_TEXT_LABELS[row.key] ?? row.key}
+                                        {SECTION_TEXT_LABELS[row.key] ??
+                                            row.key}
                                     </p>
                                     <div className="grid gap-3 md:grid-cols-3">
                                         <Field
                                             label="Label kecil (eyebrow)"
                                             id={`section_text_${row.key}_eyebrow_${activeLanguageId}`}
                                             error={
-                                                (form.errors as Record<string, string>)[
+                                                (
+                                                    form.errors as Record<
+                                                        string,
+                                                        string
+                                                    >
+                                                )[
                                                     `homepage_section_texts.${activeLanguageIndex}.rows.${index}.eyebrow`
                                                 ]
                                             }
@@ -75,7 +85,8 @@ export function SectionTextsCard({
                                                 value={row.eyebrow ?? ''}
                                                 onChange={(event) =>
                                                     updateRow(index, {
-                                                        eyebrow: event.target.value,
+                                                        eyebrow:
+                                                            event.target.value,
                                                     })
                                                 }
                                             />
@@ -84,7 +95,12 @@ export function SectionTextsCard({
                                             label="Judul"
                                             id={`section_text_${row.key}_title_${activeLanguageId}`}
                                             error={
-                                                (form.errors as Record<string, string>)[
+                                                (
+                                                    form.errors as Record<
+                                                        string,
+                                                        string
+                                                    >
+                                                )[
                                                     `homepage_section_texts.${activeLanguageIndex}.rows.${index}.title`
                                                 ]
                                             }
@@ -95,7 +111,8 @@ export function SectionTextsCard({
                                                 value={row.title ?? ''}
                                                 onChange={(event) =>
                                                     updateRow(index, {
-                                                        title: event.target.value,
+                                                        title: event.target
+                                                            .value,
                                                     })
                                                 }
                                             />
@@ -104,7 +121,12 @@ export function SectionTextsCard({
                                             label="Subjudul"
                                             id={`section_text_${row.key}_subtitle_${activeLanguageId}`}
                                             error={
-                                                (form.errors as Record<string, string>)[
+                                                (
+                                                    form.errors as Record<
+                                                        string,
+                                                        string
+                                                    >
+                                                )[
                                                     `homepage_section_texts.${activeLanguageIndex}.rows.${index}.subtitle`
                                                 ]
                                             }
@@ -115,7 +137,8 @@ export function SectionTextsCard({
                                                 value={row.subtitle ?? ''}
                                                 onChange={(event) =>
                                                     updateRow(index, {
-                                                        subtitle: event.target.value,
+                                                        subtitle:
+                                                            event.target.value,
                                                     })
                                                 }
                                             />

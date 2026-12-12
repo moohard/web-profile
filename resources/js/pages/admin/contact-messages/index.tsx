@@ -121,9 +121,7 @@ export default function ContactMessagesIndex({
             <div className="space-y-6 p-6">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                     <div>
-                        <h1 className="text-2xl font-semibold">
-                            Pesan Kontak
-                        </h1>
+                        <h1 className="text-2xl font-semibold">Pesan Kontak</h1>
                         <p className="text-sm text-muted-foreground">
                             Kelola pesan yang masuk dari situs publik.
                         </p>

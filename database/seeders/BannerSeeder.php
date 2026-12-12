@@ -82,35 +82,31 @@ class BannerSeeder extends Seeder
         ];
 
         foreach ($banners as $data) {
-            $enData = $data['en'] ?? null;
+            $enData = $data['en'];
             unset($data['en']);
 
             /** @var Banner $banner */
             $banner = Banner::create($data);
 
-            if ($idLang !== null) {
-                BannerTranslation::create([
-                    'banner_id' => $banner->id,
-                    'language_id' => $idLang,
-                    'title' => $banner->title,
-                    'subtitle' => $banner->subtitle,
-                    'eyebrow' => $banner->eyebrow,
-                    'cta_text' => $banner->cta_text,
-                    'secondary_cta_text' => $banner->secondary_cta_text,
-                ]);
-            }
+            BannerTranslation::create([
+                'banner_id' => $banner->id,
+                'language_id' => $idLang,
+                'title' => $banner->title,
+                'subtitle' => $banner->subtitle,
+                'eyebrow' => $banner->eyebrow,
+                'cta_text' => $banner->cta_text,
+                'secondary_cta_text' => $banner->secondary_cta_text,
+            ]);
 
-            if ($enLang !== null && $enData !== null) {
-                BannerTranslation::create([
-                    'banner_id' => $banner->id,
-                    'language_id' => $enLang,
-                    'title' => $enData['title'],
-                    'subtitle' => $enData['subtitle'] ?? $banner->subtitle,
-                    'eyebrow' => $enData['eyebrow'] ?? $banner->eyebrow,
-                    'cta_text' => $enData['cta_text'] ?? $banner->cta_text,
-                    'secondary_cta_text' => $enData['secondary_cta_text'] ?? $banner->secondary_cta_text,
-                ]);
-            }
+            BannerTranslation::create([
+                'banner_id' => $banner->id,
+                'language_id' => $enLang,
+                'title' => $enData['title'],
+                'subtitle' => $enData['subtitle'],
+                'eyebrow' => $enData['eyebrow'],
+                'cta_text' => $enData['cta_text'],
+                'secondary_cta_text' => $enData['secondary_cta_text'],
+            ]);
         }
     }
 }

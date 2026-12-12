@@ -115,7 +115,9 @@ export function transformHomepageTranslationsPayload(
         announcement_ticker: scalar(data.announcement_ticker),
         service_hours_note: scalar(data.service_hours_note),
         direktori_putusan_title: scalar(data.direktori_putusan_title),
-        direktori_putusan_description: scalar(data.direktori_putusan_description),
+        direktori_putusan_description: scalar(
+            data.direktori_putusan_description,
+        ),
         direktori_putusan_cta: scalar(data.direktori_putusan_cta),
         footer_cta_eyebrow: scalar(data.footer_cta_eyebrow),
         footer_cta_title: scalar(data.footer_cta_title),
@@ -150,7 +152,9 @@ export function normalizeHomepageTranslations(
             ]),
         );
 
-    const fillMarquee = (source: Record<number, string[]>): Record<number, string[]> =>
+    const fillMarquee = (
+        source: Record<number, string[]>,
+    ): Record<number, string[]> =>
         Object.fromEntries(
             languages.map((language) => [
                 language.id,
@@ -173,7 +177,9 @@ export function normalizeHomepageTranslations(
             languages,
             translations.homepage_section_texts,
         ),
-        direktori_putusan_title: fillScalar(translations.direktori_putusan_title),
+        direktori_putusan_title: fillScalar(
+            translations.direktori_putusan_title,
+        ),
         direktori_putusan_description: fillScalar(
             translations.direktori_putusan_description,
         ),

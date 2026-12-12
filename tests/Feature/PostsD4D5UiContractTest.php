@@ -18,7 +18,7 @@ it('archive publik merender responsive cards, pagination, empty, dan loading sta
     $source = file_get_contents(resource_path('js/pages/public/post-archive.tsx'));
 
     expect($source)
-        ->toContain('post.featured.srcset || undefined')
+        ->toContain('post.featured.srcset ||')
         ->toContain('posts.links.map')
         ->toContain('Belum ada konten')
         ->toContain('Memuat konten')

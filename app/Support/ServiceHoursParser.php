@@ -10,7 +10,7 @@ namespace App\Support;
 final class ServiceHoursParser
 {
     /**
-     * @param  list<array<string, mixed>>|null  $rows
+     * @param  array<mixed>|null  $rows
      * @return list<array{label: string, hours: string, note: ?string, closed: bool}>
      */
     public static function normalize(?array $rows): array
@@ -19,7 +19,7 @@ final class ServiceHoursParser
             return [];
         }
 
-        return collect($rows)
+        return array_values(collect($rows)
             ->filter(fn (mixed $row): bool => is_array($row))
             ->map(function (array $row): array {
                 $hours = (string) ($row['hours'] ?? '');
@@ -35,8 +35,7 @@ final class ServiceHoursParser
                 ];
             })
             ->filter(fn (array $row): bool => $row['label'] !== '')
-            ->values()
-            ->all();
+            ->all());
     }
 
     /**
@@ -45,13 +44,12 @@ final class ServiceHoursParser
      */
     public static function forFooter(array $rows): array
     {
-        return collect($rows)
+        return array_values(collect($rows)
             ->map(fn (array $row): array => [
                 'label' => $row['label'],
                 'hours' => $row['hours'],
             ])
             ->filter(fn (array $row): bool => $row['hours'] !== '')
-            ->values()
-            ->all();
+            ->all());
     }
 }

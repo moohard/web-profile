@@ -54,9 +54,7 @@ export function PageHeader({
                 {title}
             </h1>
             {subtitle && (
-                <p className="mt-3 text-sm text-muted-foreground">
-                    {subtitle}
-                </p>
+                <p className="mt-3 text-sm text-muted-foreground">{subtitle}</p>
             )}
             {children}
         </header>

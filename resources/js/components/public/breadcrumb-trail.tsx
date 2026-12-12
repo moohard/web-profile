@@ -67,7 +67,7 @@ export function BreadcrumbTrail({
     // (untuk halaman statis) — sebelumnya urutan ini terbalik.
     const trail = parent
         ? [parent, { label: title }]
-        : trailFromMenu(menu, currentPath) ?? [{ label: title }];
+        : (trailFromMenu(menu, currentPath) ?? [{ label: title }]);
 
     const jsonLd = {
         '@context': 'https://schema.org',
@@ -95,64 +95,67 @@ export function BreadcrumbTrail({
             <Head>
                 <script
                     type="application/ld+json"
-                     
+
                     dangerouslySetInnerHTML={{
                         __html: JSON.stringify(jsonLd),
                     }}
                 />
             </Head>
-        <nav
-            aria-label="Remah roti"
-            data-testid="breadcrumb"
-            className={cn('mb-6 flex items-center gap-1.5 text-xs', className)}
-        >
-            <Link
-                href={homeUrl}
-                data-testid="breadcrumb-home"
-                className="inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-muted-foreground transition-colors hover:text-[var(--brand-forest)]"
+            <nav
+                aria-label="Remah roti"
+                data-testid="breadcrumb"
+                className={cn(
+                    'mb-6 flex items-center gap-1.5 text-xs',
+                    className,
+                )}
             >
-                <Home className="size-3.5" aria-hidden />
-                Beranda
-            </Link>
-            {trail.map((crumb, index) => {
-                const last = index === trail.length - 1;
+                <Link
+                    href={homeUrl}
+                    data-testid="breadcrumb-home"
+                    className="inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-muted-foreground transition-colors hover:text-[var(--brand-forest)]"
+                >
+                    <Home className="size-3.5" aria-hidden />
+                    Beranda
+                </Link>
+                {trail.map((crumb, index) => {
+                    const last = index === trail.length - 1;
 
-                return (
-                    <span
-                        key={`${crumb.label}-${index}`}
-                        className="flex items-center gap-1.5"
-                    >
-                        <ChevronRight
-                            className="size-3.5 shrink-0 text-muted-foreground/50"
-                            aria-hidden
-                        />
-                        {last || !crumb.url ? (
-                            <span
-                                aria-current={last ? 'page' : undefined}
-                                data-testid={
-                                    last ? 'breadcrumb-current' : undefined
-                                }
-                                className={cn(
-                                    'px-1 font-semibold',
-                                    last
-                                        ? 'text-[var(--brand-forest)]'
-                                        : 'text-muted-foreground',
-                                )}
-                            >
-                                {crumb.label}
-                            </span>
-                        ) : (
-                            <a
-                                href={crumb.url}
-                                className="rounded-full px-1 text-muted-foreground transition-colors hover:text-[var(--brand-forest)]"
-                            >
-                                {crumb.label}
-                            </a>
-                        )}
-                    </span>
-                );
-            })}
-        </nav>
+                    return (
+                        <span
+                            key={`${crumb.label}-${index}`}
+                            className="flex items-center gap-1.5"
+                        >
+                            <ChevronRight
+                                className="size-3.5 shrink-0 text-muted-foreground/50"
+                                aria-hidden
+                            />
+                            {last || !crumb.url ? (
+                                <span
+                                    aria-current={last ? 'page' : undefined}
+                                    data-testid={
+                                        last ? 'breadcrumb-current' : undefined
+                                    }
+                                    className={cn(
+                                        'px-1 font-semibold',
+                                        last
+                                            ? 'text-[var(--brand-forest)]'
+                                            : 'text-muted-foreground',
+                                    )}
+                                >
+                                    {crumb.label}
+                                </span>
+                            ) : (
+                                <a
+                                    href={crumb.url}
+                                    className="rounded-full px-1 text-muted-foreground transition-colors hover:text-[var(--brand-forest)]"
+                                >
+                                    {crumb.label}
+                                </a>
+                            )}
+                        </span>
+                    );
+                })}
+            </nav>
         </>
     );
 }

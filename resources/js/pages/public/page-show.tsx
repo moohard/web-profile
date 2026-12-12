@@ -123,7 +123,7 @@ export default function PageShow(props: PageShowProps) {
                         </section>
                     </div>
                 ) : withToc ? (
-                    <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_24rem] lg:gap-12">
+                    <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-12 xl:grid-cols-[minmax(0,1fr)_24rem]">
                         <div
                             id="page-content"
                             className={PROSE}
@@ -142,7 +142,8 @@ export default function PageShow(props: PageShowProps) {
                                     Layanan Pengadilan
                                 </h2>
                                 <p className="mt-1 text-xs text-muted-foreground">
-                                    Akses cepat ke portal layanan perkara &amp; hukum.
+                                    Akses cepat ke portal layanan perkara &amp;
+                                    hukum.
                                 </p>
                                 <div className="mt-4 space-y-2">
                                     <a
@@ -152,7 +153,10 @@ export default function PageShow(props: PageShowProps) {
                                         className="flex items-center justify-between rounded-xl border border-[var(--hairline)] bg-card px-3.5 py-2.5 text-xs font-medium text-foreground transition-all duration-200 hover:border-[var(--brand-forest)]/40 hover:bg-card/80 hover:text-[var(--brand-forest)]"
                                     >
                                         <span>Informasi Perkara (SIPP)</span>
-                                        <ExternalLink className="size-3.5 text-muted-foreground" aria-hidden />
+                                        <ExternalLink
+                                            className="size-3.5 text-muted-foreground"
+                                            aria-hidden
+                                        />
                                     </a>
                                     <a
                                         href="https://ecourt.mahkamahagung.go.id"
@@ -160,8 +164,13 @@ export default function PageShow(props: PageShowProps) {
                                         rel="noopener noreferrer"
                                         className="flex items-center justify-between rounded-xl border border-[var(--hairline)] bg-card px-3.5 py-2.5 text-xs font-medium text-foreground transition-all duration-200 hover:border-[var(--brand-forest)]/40 hover:bg-card/80 hover:text-[var(--brand-forest)]"
                                     >
-                                        <span>Pendaftaran Online (E-Court)</span>
-                                        <ExternalLink className="size-3.5 text-muted-foreground" aria-hidden />
+                                        <span>
+                                            Pendaftaran Online (E-Court)
+                                        </span>
+                                        <ExternalLink
+                                            className="size-3.5 text-muted-foreground"
+                                            aria-hidden
+                                        />
                                     </a>
                                     <a
                                         href="https://gugatanmandiri.badilag.net/"
@@ -170,7 +179,10 @@ export default function PageShow(props: PageShowProps) {
                                         className="flex items-center justify-between rounded-xl border border-[var(--hairline)] bg-card px-3.5 py-2.5 text-xs font-medium text-foreground transition-all duration-200 hover:border-[var(--brand-forest)]/40 hover:bg-card/80 hover:text-[var(--brand-forest)]"
                                     >
                                         <span>Gugatan Mandiri Badilag</span>
-                                        <ExternalLink className="size-3.5 text-muted-foreground" aria-hidden />
+                                        <ExternalLink
+                                            className="size-3.5 text-muted-foreground"
+                                            aria-hidden
+                                        />
                                     </a>
                                     <a
                                         href="https://siwas.mahkamahagung.go.id"
@@ -179,7 +191,10 @@ export default function PageShow(props: PageShowProps) {
                                         className="flex items-center justify-between rounded-xl border border-[var(--hairline)] bg-card px-3.5 py-2.5 text-xs font-medium text-foreground transition-all duration-200 hover:border-[var(--brand-forest)]/40 hover:bg-card/80 hover:text-[var(--brand-forest)]"
                                     >
                                         <span>Pengaduan Publik (SIWAS)</span>
-                                        <ExternalLink className="size-3.5 text-muted-foreground" aria-hidden />
+                                        <ExternalLink
+                                            className="size-3.5 text-muted-foreground"
+                                            aria-hidden
+                                        />
                                     </a>
                                 </div>
                             </section>

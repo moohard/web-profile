@@ -1,6 +1,5 @@
 import { Head, useForm } from '@inertiajs/react';
 import { useState } from 'react';
-import LanguageTabs from '@/components/admin/language-tabs';
 import type { LanguageOption } from '@/components/admin/language-tabs';
 import InputError from '@/components/input-error';
 import { MediaPicker } from '@/components/media/media-picker';
@@ -60,6 +59,7 @@ function buildInitialTranslations(
             const match = banner?.translations.find(
                 (t) => t.language_id === language.id,
             );
+
             return [
                 language.id,
                 {
@@ -120,7 +120,8 @@ export default function BannerFormPage({
                 subtitle: data.translations[language.id]?.subtitle || null,
                 eyebrow: data.translations[language.id]?.eyebrow || null,
                 cta_text: data.translations[language.id]?.cta_text || null,
-                secondary_cta_text: data.translations[language.id]?.secondary_cta_text || null,
+                secondary_cta_text:
+                    data.translations[language.id]?.secondary_cta_text || null,
             })),
         }));
 
@@ -148,26 +149,32 @@ export default function BannerFormPage({
                         {editing ? 'Ubah Banner Hero' : 'Tambah Banner Hero'}
                     </h1>
                     <p className="mt-1 text-sm text-muted-foreground">
-                        Konfigurasi poster grafis, judul, dan tombol aksi untuk slide beranda.
+                        Konfigurasi poster grafis, judul, dan tombol aksi untuk
+                        slide beranda.
                     </p>
                 </div>
 
                 <form onSubmit={submit} className="max-w-3xl space-y-6">
                     {/* Media Visual Poster */}
-                    <div className="rounded-xl border border-border bg-card p-6 shadow-xs space-y-4">
+                    <div className="space-y-4 rounded-xl border border-border bg-card p-6 shadow-xs">
                         <h2 className="text-base font-semibold text-foreground">
                             1. Visual Media Poster (Landscape)
                         </h2>
                         <p className="text-xs text-muted-foreground">
-                            Disarankan menggunakan gambar poster beresolusi 1600×680px atau rasio 16:7 untuk hasil paling tajam.
+                            Disarankan menggunakan gambar poster beresolusi
+                            1600×680px atau rasio 16:7 untuk hasil paling tajam.
                         </p>
 
                         <div className="space-y-2">
-                            <Label htmlFor="image_path">Gambar Poster Banner</Label>
+                            <Label htmlFor="image_path">
+                                Gambar Poster Banner
+                            </Label>
                             <MediaPicker
                                 id="image_path"
                                 value={form.data.image_path}
-                                onChange={(value) => form.setData('image_path', value)}
+                                onChange={(value) =>
+                                    form.setData('image_path', value)
+                                }
                                 placeholder="Pilih atau unggah poster dari pustaka media..."
                             />
                             <InputError message={form.errors.image_path} />
@@ -175,7 +182,7 @@ export default function BannerFormPage({
                     </div>
 
                     {/* Konten Multi-Bahasa */}
-                    <div className="rounded-xl border border-border bg-card p-6 shadow-xs space-y-4">
+                    <div className="space-y-4 rounded-xl border border-border bg-card p-6 shadow-xs">
                         <div className="flex items-center justify-between">
                             <h2 className="text-base font-semibold text-foreground">
                                 2. Teks & Keterangan Banner
@@ -189,7 +196,11 @@ export default function BannerFormPage({
                                         key={lang.id}
                                         type="button"
                                         size="sm"
-                                        variant={activeLangId === lang.id ? 'default' : 'outline'}
+                                        variant={
+                                            activeLangId === lang.id
+                                                ? 'default'
+                                                : 'outline'
+                                        }
                                         onClick={() => setActiveLangId(lang.id)}
                                     >
                                         {lang.name} ({lang.code.toUpperCase()})
@@ -201,57 +212,97 @@ export default function BannerFormPage({
                         <div className="space-y-4 pt-1">
                             <div className="space-y-2">
                                 <Label htmlFor="title">
-                                    Judul Banner <span className="text-destructive">*</span>
+                                    Judul Banner{' '}
+                                    <span className="text-destructive">*</span>
                                 </Label>
                                 <Input
                                     id="title"
                                     value={currentTrans.title}
-                                    onChange={(e) => handleTranslationChange('title', e.target.value)}
+                                    onChange={(e) =>
+                                        handleTranslationChange(
+                                            'title',
+                                            e.target.value,
+                                        )
+                                    }
                                     placeholder="Contoh: Maklumat Pelayanan / Pendaftaran e-Court Modern"
                                     required
                                 />
-                                <InputError message={form.errors['translations.0.title' as keyof typeof form.errors]} />
+                                <InputError
+                                    message={
+                                        form.errors[
+                                            'translations.0.title' as keyof typeof form.errors
+                                        ]
+                                    }
+                                />
                             </div>
 
                             <div className="space-y-2">
-                                <Label htmlFor="eyebrow">Label Kategori / Eyebrow (Opsional)</Label>
+                                <Label htmlFor="eyebrow">
+                                    Label Kategori / Eyebrow (Opsional)
+                                </Label>
                                 <Input
                                     id="eyebrow"
                                     value={currentTrans.eyebrow}
-                                    onChange={(e) => handleTranslationChange('eyebrow', e.target.value)}
+                                    onChange={(e) =>
+                                        handleTranslationChange(
+                                            'eyebrow',
+                                            e.target.value,
+                                        )
+                                    }
                                     placeholder="Contoh: MAKLUMAT PELAYANAN / LAYANAN PRIORITAS / WBK 2026"
                                 />
                             </div>
 
                             <div className="space-y-2">
-                                <Label htmlFor="subtitle">Subjudul / Ringkasan (Opsional)</Label>
+                                <Label htmlFor="subtitle">
+                                    Subjudul / Ringkasan (Opsional)
+                                </Label>
                                 <textarea
                                     id="subtitle"
                                     rows={3}
                                     className="flex min-h-[80px] w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
                                     value={currentTrans.subtitle}
-                                    onChange={(e) => handleTranslationChange('subtitle', e.target.value)}
+                                    onChange={(e) =>
+                                        handleTranslationChange(
+                                            'subtitle',
+                                            e.target.value,
+                                        )
+                                    }
                                     placeholder="Ringkasan penjelasan pengumuman atau layanan..."
                                 />
                             </div>
 
                             <div className="grid gap-4 sm:grid-cols-2">
                                 <div className="space-y-2">
-                                    <Label htmlFor="cta_text">Label Tombol Aksi Utama</Label>
+                                    <Label htmlFor="cta_text">
+                                        Label Tombol Aksi Utama
+                                    </Label>
                                     <Input
                                         id="cta_text"
                                         value={currentTrans.cta_text}
-                                        onChange={(e) => handleTranslationChange('cta_text', e.target.value)}
+                                        onChange={(e) =>
+                                            handleTranslationChange(
+                                                'cta_text',
+                                                e.target.value,
+                                            )
+                                        }
                                         placeholder="Lihat Lebih Lanjut / Ajukan Sekarang"
                                     />
                                 </div>
 
                                 <div className="space-y-2">
-                                    <Label htmlFor="secondary_cta_text">Label Tombol Sekunder (Opsional)</Label>
+                                    <Label htmlFor="secondary_cta_text">
+                                        Label Tombol Sekunder (Opsional)
+                                    </Label>
                                     <Input
                                         id="secondary_cta_text"
                                         value={currentTrans.secondary_cta_text}
-                                        onChange={(e) => handleTranslationChange('secondary_cta_text', e.target.value)}
+                                        onChange={(e) =>
+                                            handleTranslationChange(
+                                                'secondary_cta_text',
+                                                e.target.value,
+                                            )
+                                        }
                                         placeholder="Cek Informasi Perkara"
                                     />
                                 </div>
@@ -260,44 +311,64 @@ export default function BannerFormPage({
                     </div>
 
                     {/* Tautan CTA & Pengaturan */}
-                    <div className="rounded-xl border border-border bg-card p-6 shadow-xs space-y-4">
+                    <div className="space-y-4 rounded-xl border border-border bg-card p-6 shadow-xs">
                         <h2 className="text-base font-semibold text-foreground">
                             3. Tautan Aksi & Pengaturan Slide
                         </h2>
 
                         <div className="grid gap-4 sm:grid-cols-2">
                             <div className="space-y-2">
-                                <Label htmlFor="cta_link">Tautan Tombol Utama (URL)</Label>
+                                <Label htmlFor="cta_link">
+                                    Tautan Tombol Utama (URL)
+                                </Label>
                                 <Input
                                     id="cta_link"
                                     value={form.data.cta_link}
-                                    onChange={(e) => form.setData('cta_link', e.target.value)}
+                                    onChange={(e) =>
+                                        form.setData('cta_link', e.target.value)
+                                    }
                                     placeholder="https://... atau /page/pengumuman-posbakum"
                                 />
                                 <InputError message={form.errors.cta_link} />
                             </div>
 
                             <div className="space-y-2">
-                                <Label htmlFor="secondary_cta_link">Tautan Tombol Sekunder (Opsional)</Label>
+                                <Label htmlFor="secondary_cta_link">
+                                    Tautan Tombol Sekunder (Opsional)
+                                </Label>
                                 <Input
                                     id="secondary_cta_link"
                                     value={form.data.secondary_cta_link}
-                                    onChange={(e) => form.setData('secondary_cta_link', e.target.value)}
+                                    onChange={(e) =>
+                                        form.setData(
+                                            'secondary_cta_link',
+                                            e.target.value,
+                                        )
+                                    }
                                     placeholder="https://... atau #kontak"
                                 />
-                                <InputError message={form.errors.secondary_cta_link} />
+                                <InputError
+                                    message={form.errors.secondary_cta_link}
+                                />
                             </div>
                         </div>
 
-                        <div className="grid gap-4 sm:grid-cols-2 pt-2 border-t border-border/80">
+                        <div className="grid gap-4 border-t border-border/80 pt-2 sm:grid-cols-2">
                             <div className="space-y-2">
-                                <Label htmlFor="sort_order">Urutan Tampil (Nomor)</Label>
+                                <Label htmlFor="sort_order">
+                                    Urutan Tampil (Nomor)
+                                </Label>
                                 <Input
                                     id="sort_order"
                                     type="number"
                                     min={0}
                                     value={form.data.sort_order}
-                                    onChange={(e) => form.setData('sort_order', Number(e.target.value))}
+                                    onChange={(e) =>
+                                        form.setData(
+                                            'sort_order',
+                                            Number(e.target.value),
+                                        )
+                                    }
                                 />
                                 <InputError message={form.errors.sort_order} />
                             </div>
@@ -306,9 +377,17 @@ export default function BannerFormPage({
                                 <Checkbox
                                     id="is_active"
                                     checked={form.data.is_active}
-                                    onCheckedChange={(checked) => form.setData('is_active', Boolean(checked))}
+                                    onCheckedChange={(checked) =>
+                                        form.setData(
+                                            'is_active',
+                                            Boolean(checked),
+                                        )
+                                    }
                                 />
-                                <Label htmlFor="is_active" className="cursor-pointer font-medium">
+                                <Label
+                                    htmlFor="is_active"
+                                    className="cursor-pointer font-medium"
+                                >
                                     Aktifkan banner ini di beranda
                                 </Label>
                             </div>
