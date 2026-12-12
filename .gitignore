@@ -39,4 +39,7 @@ credentials.json
 /.omo
 /graphify-out
 /app/graphify-out
+/database/e2e.sqlite
+/test-results/
+/playwright-report/
 
