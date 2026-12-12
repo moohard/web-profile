@@ -8,6 +8,7 @@ import LanguageTabs from '@/components/admin/language-tabs';
 import type { LanguageOption } from '@/components/admin/language-tabs';
 import { PagePreviewDialog } from '@/components/admin/page-preview-dialog';
 import { PublishBox } from '@/components/admin/publish-box';
+import { RevisionHistoryDialog } from '@/components/admin/revision-history-dialog';
 import { RichTextEditor } from '@/components/admin/rich-text-editor';
 import InputError from '@/components/input-error';
 import { MediaPicker } from '@/components/media/media-picker';
@@ -779,17 +780,50 @@ export default function PageForm({
                                         processing={form.processing}
                                         cancelHref={pagesRoutes.index.url()}
                                         preview={
-                                            <PagePreviewDialog
-                                                endpoint={pagesRoutes.preview.url()}
-                                                payload={() => ({
-                                                    mode: form.data.mode,
-                                                    template_key:
-                                                        form.data.template_key,
-                                                    title: activeTranslation.title,
-                                                    content:
-                                                        activeTranslation.content,
-                                                })}
-                                            />
+                                            <>
+                                                <PagePreviewDialog
+                                                    endpoint={pagesRoutes.preview.url()}
+                                                    payload={() => ({
+                                                        mode: form.data.mode,
+                                                        template_key:
+                                                            form.data
+                                                                .template_key,
+                                                        title: activeTranslation.title,
+                                                        content:
+                                                            activeTranslation.content,
+                                                    })}
+                                                />
+                                                {page !== null &&
+                                                    activeLanguage !==
+                                                        undefined && (
+                                                        <RevisionHistoryDialog
+                                                            endpoint={pagesRoutes.revisions.url(
+                                                                page.id,
+                                                                {
+                                                                    query: {
+                                                                        language_id:
+                                                                            activeLanguage.id,
+                                                                    },
+                                                                },
+                                                            )}
+                                                            languageName={
+                                                                activeLanguage.name
+                                                            }
+                                                            onRestore={(
+                                                                revision,
+                                                            ) =>
+                                                                updateTranslation(
+                                                                    activeLanguage.id,
+                                                                    {
+                                                                        title: revision.title,
+                                                                        content:
+                                                                            revision.body,
+                                                                    },
+                                                                )
+                                                            }
+                                                        />
+                                                    )}
+                                            </>
                                         }
                                     />
                                 )}

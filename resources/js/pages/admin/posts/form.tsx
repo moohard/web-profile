@@ -8,6 +8,7 @@ import LanguageTabs from '@/components/admin/language-tabs';
 import type { LanguageOption } from '@/components/admin/language-tabs';
 import { PostPreviewDialog } from '@/components/admin/post-preview-dialog';
 import { PublishBox } from '@/components/admin/publish-box';
+import { RevisionHistoryDialog } from '@/components/admin/revision-history-dialog';
 import { RichTextEditor } from '@/components/admin/rich-text-editor';
 import InputError from '@/components/input-error';
 import { MediaPicker } from '@/components/media/media-picker';
@@ -673,13 +674,42 @@ export default function PostForm({
                                     processing={form.processing}
                                     cancelHref={postsRoutes.index.url()}
                                     preview={
-                                        <PostPreviewDialog
-                                            endpoint={postsRoutes.preview.url()}
-                                            payload={() => ({
-                                                title: activeTranslation.title,
-                                                body: activeTranslation.body,
-                                            })}
-                                        />
+                                        <>
+                                            <PostPreviewDialog
+                                                endpoint={postsRoutes.preview.url()}
+                                                payload={() => ({
+                                                    title: activeTranslation.title,
+                                                    body: activeTranslation.body,
+                                                })}
+                                            />
+                                            {post !== null &&
+                                                activeLanguage !==
+                                                    undefined && (
+                                                    <RevisionHistoryDialog
+                                                        endpoint={postsRoutes.revisions.url(
+                                                            post.id,
+                                                            {
+                                                                query: {
+                                                                    language_id:
+                                                                        activeLanguage.id,
+                                                                },
+                                                            },
+                                                        )}
+                                                        languageName={
+                                                            activeLanguage.name
+                                                        }
+                                                        onRestore={(revision) =>
+                                                            updateTranslation(
+                                                                activeLanguage.id,
+                                                                {
+                                                                    title: revision.title,
+                                                                    body: revision.body,
+                                                                },
+                                                            )
+                                                        }
+                                                    />
+                                                )}
+                                        </>
                                     }
                                 />
                             )}
