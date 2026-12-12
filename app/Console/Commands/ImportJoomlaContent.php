@@ -97,7 +97,7 @@ class ImportJoomlaContent extends Command
         $defaultLangId = Language::defaultModel()->id;
         $adminUser = User::query()->where('email', config('admin.email'))->first()
             ?? User::query()->first();
-        $adminId = $adminUser?->id ?? 1;
+        $adminId = $adminUser->id ?? 1;
 
         if ($fresh && ! $dryRun) {
             $this->warn('Menghapus data artikel dan kategori impor lama...');
@@ -362,7 +362,9 @@ class ImportJoomlaContent extends Command
     /**
      * Parse articles from SQL dump
      *
-     * @return list<array{id: string, title: string, alias: string, introtext: string, fulltext: string, state: string, catid: string, created: string, modified: string, publish_up: string}>
+     * Nilai bertipe nullable karena kolom dump dapat berisi NULL; lokasi pakai wajib memakai fallback.
+     *
+     * @return list<array{id: string, title: string|null, alias: string|null, introtext: string|null, fulltext: string|null, state: string|null, catid: string|null, created: string|null, modified: string|null, publish_up: string|null}>
      */
     private function extractArticles(string $filePath): array
     {
@@ -485,7 +487,7 @@ class ImportJoomlaContent extends Command
 
                         continue;
                     }
-                    if ($c === ';' && ! $inString && $start === -1) {
+                    if ($c === ';' && $start === -1) {
                         $inInsert = false;
                         $buffer = substr($buffer, $i + 1);
                         break;

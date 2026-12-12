@@ -124,6 +124,7 @@ class HomeController extends Controller
         ));
     }
 
+    /** @return array<string, mixed> */
     private function contentPayload(int $langId): array
     {
         $latestPosts = PostTranslation::query()
@@ -138,7 +139,7 @@ class HomeController extends Controller
                 $category = $translation->post->category;
                 $categoryName = $category === null
                     ? null
-                    : ($category->translations->firstWhere('language_id', $langId)?->name ?? $category->slug);
+                    : ($category->translations->firstWhere('language_id', $langId)->name ?? $category->slug);
 
                 return [
                     'id' => $translation->id,
@@ -221,8 +222,8 @@ class HomeController extends Controller
                 ->orderBy('sort_order')->orderBy('id')->get()
                 ->map(fn (Award $award): array => [
                     'id' => $award->id,
-                    'title' => $award->translations->first()?->title ?? $award->title,
-                    'description' => $award->translations->first()?->description ?? $award->description,
+                    'title' => $award->translations->first()->title ?? $award->title,
+                    'description' => $award->translations->first()->description ?? $award->description,
                     'image_path' => $award->image_path,
                     'year' => $award->year,
                     'link' => $award->link,
@@ -233,7 +234,7 @@ class HomeController extends Controller
                 ->orderBy('sort_order')->orderBy('id')->get()
                 ->map(fn (Innovation $item): array => [
                     'id' => $item->id,
-                    'title' => $item->translations->first()?->title ?? $item->title,
+                    'title' => $item->translations->first()->title ?? $item->title,
                     'icon' => $item->icon,
                     'link' => $item->link,
                     'sort_order' => $item->sort_order,
@@ -243,7 +244,7 @@ class HomeController extends Controller
                 ->orderBy('sort_order')->orderBy('id')->get()
                 ->map(fn (IntegrityZone $zone): array => [
                     'id' => $zone->id,
-                    'title' => $zone->translations->first()?->title ?? $zone->title,
+                    'title' => $zone->translations->first()->title ?? $zone->title,
                     'image_path' => $zone->image_path,
                     'link' => $zone->link,
                     'sort_order' => $zone->sort_order,
@@ -311,6 +312,7 @@ class HomeController extends Controller
         ];
     }
 
+    /** @return array<int, array<string, mixed>> */
     private function sectionPosts(?ContentType $contentType, int $languageId): array
     {
         if ($contentType === null) {

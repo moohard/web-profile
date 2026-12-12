@@ -34,7 +34,10 @@ export function PageActions({ title, className }: PageActionsProps) {
     return (
         <div
             data-testid="page-actions"
-            className={cn('flex flex-wrap items-center gap-2 print:hidden', className)}
+            className={cn(
+                'flex flex-wrap items-center gap-2 print:hidden',
+                className,
+            )}
         >
             <button
                 type="button"

@@ -8,8 +8,8 @@ type LatestPost = {
 
 function formatDate(value: string | null): string | null {
     if (!value) {
-return null;
-}
+        return null;
+    }
 
     return new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium' }).format(
         new Date(value),

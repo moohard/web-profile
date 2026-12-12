@@ -91,7 +91,10 @@ export default function SitemapPage(props: SitemapProps) {
 
     return (
         <PublicLayout {...layoutProps} {...seo}>
-            <div className="space-y-10 py-10 md:py-14" data-testid="sitemap-page">
+            <div
+                className="space-y-10 py-10 md:py-14"
+                data-testid="sitemap-page"
+            >
                 <BreadcrumbTrail
                     menu={menu}
                     title="Peta Situs"
@@ -113,10 +116,12 @@ export default function SitemapPage(props: SitemapProps) {
                             <LinkList
                                 items={
                                     (item.children ?? []).length > 0
-                                        ? (item.children ?? []).map((child) => ({
-                                              label: child.label,
-                                              url: child.url ?? '#',
-                                          }))
+                                        ? (item.children ?? []).map(
+                                              (child) => ({
+                                                  label: child.label,
+                                                  url: child.url ?? '#',
+                                              }),
+                                          )
                                         : [
                                               {
                                                   label: item.label,

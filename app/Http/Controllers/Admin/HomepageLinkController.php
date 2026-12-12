@@ -49,6 +49,8 @@ class HomepageLinkController extends Controller
 
         $path = $file->store('homepage-documents', 'public');
 
+        abort_unless(is_string($path), 500, 'Gagal menyimpan berkas.');
+
         return response()->json(['url' => Storage::disk('public')->url($path)]);
     }
 
@@ -131,14 +133,14 @@ class HomepageLinkController extends Controller
     /** @return list<array{id: int, code: string, name: string}> */
     private function languages(): array
     {
-        return Language::active()
+        return array_values(Language::active()
             ->get(['id', 'code', 'name'])
             ->map(fn (Language $language): array => [
                 'id' => $language->id,
                 'code' => $language->code,
                 'name' => $language->name,
             ])
-            ->all();
+            ->all());
     }
 
     /** @return array<string, mixed> */

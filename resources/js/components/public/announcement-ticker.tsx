@@ -34,7 +34,10 @@ export function AnnouncementTicker({
             <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-2 sm:px-6 lg:px-8">
                 <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-[var(--brand-forest-ink)] px-3 py-1 text-xs font-bold tracking-[0.14em] text-white uppercase shadow-xs">
                     Informasi
-                    <ChevronRight className="size-3.5 text-[var(--color-accent-gold)]" aria-hidden />
+                    <ChevronRight
+                        className="size-3.5 text-[var(--color-accent-gold)]"
+                        aria-hidden
+                    />
                 </span>
                 <div className="relative min-w-0 flex-1 overflow-hidden">
                     <div

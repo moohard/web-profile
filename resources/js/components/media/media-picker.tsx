@@ -97,7 +97,11 @@ export function MediaPicker({
                 ) : media.length === 0 ? (
                     <p className="text-sm text-muted-foreground">
                         Belum ada media di pustaka. Unggah gambar terlebih
-                        dahulu melalui menu <span className="font-semibold text-primary">Media</span>.
+                        dahulu melalui menu{' '}
+                        <span className="font-semibold text-primary">
+                            Media
+                        </span>
+                        .
                     </p>
                 ) : (
                     <div className="grid max-h-[60vh] grid-cols-2 gap-2 overflow-y-auto sm:grid-cols-4">

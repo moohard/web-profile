@@ -46,7 +46,7 @@ class MigrateSiteSettingsToTranslations extends Command
         ];
 
         foreach ($jsonMappings as $key => $json) {
-            if ($json !== null && $json !== '' && $json !== '[]') {
+            if ($json !== '' && $json !== '[]') {
                 SettingTranslation::updateOrCreate(
                     ['key' => $key, 'language_id' => $languageId],
                     ['value' => $json],

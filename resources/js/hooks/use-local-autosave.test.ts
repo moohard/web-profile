@@ -1,0 +1,741 @@
+import { act, renderHook } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+    AUTOSAVE_SCHEMA_VERSION,
+    AUTOSAVE_TTL_MS,
+    buildAutosaveKey,
+    buildLogoutKey,
+    clearAutosaveForUser,
+    useLocalAutosave,
+} from './use-local-autosave';
+
+const KEY = buildAutosaveKey(7, 'post', 12);
+
+function seedBackup(key: string, payload: unknown): void {
+    window.localStorage.setItem(key, JSON.stringify(payload));
+}
+
+beforeEach(() => {
+    window.localStorage.clear();
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-12T10:00:00Z'));
+});
+
+afterEach(() => {
+    vi.useRealTimers();
+    window.localStorage.clear();
+});
+
+describe('buildAutosaveKey', () => {
+    it('memuat id pengguna dan versi skema agar draft terisolasi per akun', () => {
+        expect(buildAutosaveKey(7, 'post', 12)).toContain('user:7');
+        expect(buildAutosaveKey(7, 'post', 12)).toContain(
+            `v${AUTOSAVE_SCHEMA_VERSION}`,
+        );
+        expect(buildAutosaveKey(7, 'post', 12)).not.toBe(
+            buildAutosaveKey(9, 'post', 12),
+        );
+    });
+});
+
+describe('clearAutosaveForUser', () => {
+    it('menghapus semua draft milik pengguna saat logout', () => {
+        seedBackup(buildAutosaveKey(7, 'post', 12), { version: 1 });
+        seedBackup(buildAutosaveKey(7, 'page', 'new'), { version: 1 });
+        seedBackup(buildAutosaveKey(9, 'post', 12), { version: 1 });
+
+        clearAutosaveForUser(7);
+
+        expect(
+            window.localStorage.getItem(buildAutosaveKey(7, 'post', 12)),
+        ).toBeNull();
+        expect(
+            window.localStorage.getItem(buildAutosaveKey(7, 'page', 'new')),
+        ).toBeNull();
+        expect(
+            window.localStorage.getItem(buildAutosaveKey(9, 'post', 12)),
+        ).not.toBeNull();
+    });
+});
+
+describe('useLocalAutosave', () => {
+    it('menawarkan cadangan yang lebih baru dari data server', () => {
+        seedBackup(KEY, {
+            version: 1,
+            savedAt: Date.now(),
+            data: { judul: 'draft' },
+        });
+
+        const { result } = renderHook(() =>
+            useLocalAutosave(
+                { judul: 'server' },
+                {
+                    key: KEY,
+                    serverUpdatedAt: '2026-12-12T09:00:00Z',
+                    enabled: false,
+                },
+            ),
+        );
+
+        expect(result.current.backup?.data).toEqual({ judul: 'draft' });
+    });
+
+    it('membandingkan epoch numerik walau server memakai offset +07:00', () => {
+        // Cadangan 10:00 UTC; server 16:59 +07:00 (= 09:59 UTC) — cadangan
+        // lebih baru 1 menit. Perbandingan string ISO akan salah menilai.
+        seedBackup(KEY, {
+            version: 1,
+            savedAt: Date.parse('2026-12-12T10:00:00Z'),
+            data: { judul: 'draft' },
+        });
+
+        const { result } = renderHook(() =>
+            useLocalAutosave(
+                { judul: 'server' },
+                {
+                    key: KEY,
+                    serverUpdatedAt: '2026-12-12T16:59:00+07:00',
+                    enabled: false,
+                },
+            ),
+        );
+
+        expect(result.current.backup?.data).toEqual({ judul: 'draft' });
+    });
+
+    it('mengabaikan cadangan yang lebih lama dari data server', () => {
+        seedBackup(KEY, {
+            version: 1,
+            savedAt: Date.parse('2026-12-12T08:00:00Z'),
+            data: { judul: 'basi' },
+        });
+
+        const { result } = renderHook(() =>
+            useLocalAutosave(
+                { judul: 'server' },
+                {
+                    key: KEY,
+                    serverUpdatedAt: '2026-12-12T09:00:00Z',
+                    enabled: false,
+                },
+            ),
+        );
+
+        expect(result.current.backup).toBeNull();
+    });
+
+    it('mengabaikan cadangan yang melewati TTL', () => {
+        seedBackup(KEY, {
+            version: 1,
+            savedAt: Date.now() - AUTOSAVE_TTL_MS - 1000,
+            data: { judul: 'kedaluwarsa' },
+        });
+
+        const { result } = renderHook(() =>
+            useLocalAutosave(
+                { judul: 'server' },
+                { key: KEY, serverUpdatedAt: null, enabled: false },
+            ),
+        );
+
+        expect(result.current.backup).toBeNull();
+    });
+
+    it('mengabaikan snapshot skema lama dan data korup', () => {
+        // Skema lama: savedAt string ISO tanpa version.
+        seedBackup(KEY, {
+            savedAt: '2026-12-12T09:59:00Z',
+            data: { judul: 'lama' },
+        });
+
+        const { result, rerender } = renderHook(
+            ({ storageKey }: { storageKey: string }) =>
+                useLocalAutosave(
+                    { judul: 'server' },
+                    { key: storageKey, serverUpdatedAt: null, enabled: false },
+                ),
+            { initialProps: { storageKey: KEY } },
+        );
+
+        expect(result.current.backup).toBeNull();
+
+        const corruptKey = buildAutosaveKey(7, 'post', 13);
+        window.localStorage.setItem(corruptKey, '{bukan-json');
+        rerender({ storageKey: corruptKey });
+
+        expect(result.current.backup).toBeNull();
+    });
+
+    it('menulis snapshot epoch numerik berversi saat form kotor', () => {
+        const { result } = renderHook(() =>
+            useLocalAutosave(
+                { judul: 'baru' },
+                { key: KEY, serverUpdatedAt: null, enabled: true },
+            ),
+        );
+
+        act(() => {
+            vi.advanceTimersByTime(30000);
+        });
+
+        const stored = JSON.parse(
+            window.localStorage.getItem(KEY) ?? 'null',
+        ) as { version: number; savedAt: number; data: unknown };
+
+        expect(stored.version).toBe(AUTOSAVE_SCHEMA_VERSION);
+        expect(typeof stored.savedAt).toBe('number');
+        expect(stored.data).toEqual({ judul: 'baru' });
+        expect(typeof result.current.lastSavedAt).toBe('number');
+    });
+
+    it('membaca ulang cadangan saat key berganti record', () => {
+        const keyA = buildAutosaveKey(7, 'post', 12);
+        const keyB = buildAutosaveKey(7, 'post', 13);
+        seedBackup(keyB, {
+            version: 1,
+            savedAt: Date.now(),
+            data: { judul: 'record-b' },
+        });
+
+        const { result, rerender } = renderHook(
+            ({ storageKey }: { storageKey: string }) =>
+                useLocalAutosave(
+                    { judul: 'server' },
+                    { key: storageKey, serverUpdatedAt: null, enabled: false },
+                ),
+            { initialProps: { storageKey: keyA } },
+        );
+
+        expect(result.current.backup).toBeNull();
+
+        rerender({ storageKey: keyB });
+
+        expect(result.current.backup?.data).toEqual({ judul: 'record-b' });
+    });
+
+    it.each([
+        ['null', 'null'],
+        ['array', '[]'],
+        ['string', '"teks"'],
+        ['angka', '42'],
+        ['objek tanpa version', '{"savedAt": 123, "data": {}}'],
+    ])('mengabaikan JSON valid tapi bukan snapshot: %s', (_, raw) => {
+        window.localStorage.setItem(KEY, raw);
+
+        const { result } = renderHook(() =>
+            useLocalAutosave(
+                { judul: 'server' },
+                { key: KEY, serverUpdatedAt: null, enabled: false },
+            ),
+        );
+
+        expect(result.current.backup).toBeNull();
+    });
+
+    it('mencoba lagi setelah gagal tulis dengan data yang sama', () => {
+        // Gagal sekali, lalu kembali ke implementasi asli.
+        vi.spyOn(
+            window.localStorage.__proto__,
+            'setItem',
+        ).mockImplementationOnce(() => {
+            throw new Error('kuota penuh');
+        });
+
+        renderHook(() =>
+            useLocalAutosave(
+                { judul: 'baru' },
+                { key: KEY, serverUpdatedAt: null, enabled: true },
+            ),
+        );
+
+        act(() => {
+            vi.advanceTimersByTime(30000);
+        });
+        expect(window.localStorage.getItem(KEY)).toBeNull();
+
+        act(() => {
+            vi.advanceTimersByTime(30000);
+        });
+
+        const stored = JSON.parse(
+            window.localStorage.getItem(KEY) ?? 'null',
+        ) as { data: unknown };
+
+        expect(stored.data).toEqual({ judul: 'baru' });
+    });
+
+    it('tidak menimpa backup pending saat interval berjalan', () => {
+        const lama = {
+            version: 1,
+            savedAt: Date.now(),
+            data: { judul: 'draft lama' },
+        };
+        seedBackup(KEY, lama);
+
+        renderHook(() =>
+            useLocalAutosave(
+                { judul: 'ketikan baru' },
+                { key: KEY, serverUpdatedAt: null, enabled: true },
+            ),
+        );
+
+        act(() => {
+            vi.advanceTimersByTime(60000);
+        });
+
+        expect(JSON.parse(window.localStorage.getItem(KEY) ?? 'null')).toEqual(
+            lama,
+        );
+    });
+
+    it('tidak menimpa backup pending saat tab disembunyikan', () => {
+        const lama = {
+            version: 1,
+            savedAt: Date.now(),
+            data: { judul: 'draft lama' },
+        };
+        seedBackup(KEY, lama);
+
+        renderHook(() =>
+            useLocalAutosave(
+                { judul: 'ketikan baru' },
+                { key: KEY, serverUpdatedAt: null, enabled: true },
+            ),
+        );
+
+        act(() => {
+            Object.defineProperty(document, 'visibilityState', {
+                configurable: true,
+                get: () => 'hidden',
+            });
+            document.dispatchEvent(new Event('visibilitychange'));
+        });
+
+        expect(JSON.parse(window.localStorage.getItem(KEY) ?? 'null')).toEqual(
+            lama,
+        );
+    });
+
+    it('menghapus snapshot kedaluwarsa dari storage', () => {
+        seedBackup(KEY, {
+            version: 1,
+            savedAt: Date.now() - AUTOSAVE_TTL_MS - 1000,
+            data: { judul: 'kedaluwarsa' },
+        });
+
+        const { result } = renderHook(() =>
+            useLocalAutosave(
+                { judul: 'server' },
+                { key: KEY, serverUpdatedAt: null, enabled: false },
+            ),
+        );
+
+        expect(result.current.backup).toBeNull();
+        expect(window.localStorage.getItem(KEY)).toBeNull();
+    });
+
+    it('logout menulis sinyal khusus per akun', () => {
+        clearAutosaveForUser(7);
+
+        expect(window.localStorage.getItem(buildLogoutKey(7))).not.toBeNull();
+    });
+
+    it('berhenti menulis saat sinyal logout akun sendiri diterima tanpa snapshot', () => {
+        const { rerender } = renderHook(
+            ({ data }: { data: { judul: string } }) =>
+                useLocalAutosave(data, {
+                    key: KEY,
+                    serverUpdatedAt: null,
+                    enabled: true,
+                }),
+            { initialProps: { data: { judul: 'awal' } } },
+        );
+
+        // Sinyal logout tab lain sebelum key ini pernah tertulis.
+        act(() => {
+            window.dispatchEvent(
+                new StorageEvent('storage', {
+                    key: buildLogoutKey(7),
+                    oldValue: null,
+                    newValue: String(Date.now()),
+                }),
+            );
+        });
+
+        rerender({ data: { judul: 'ketikan sesudah logout' } });
+
+        act(() => {
+            vi.advanceTimersByTime(60000);
+        });
+
+        expect(window.localStorage.getItem(KEY)).toBeNull();
+    });
+
+    it('tetap menulis saat draft dihapus tab lain (simpan/buang biasa)', () => {
+        const { rerender } = renderHook(
+            ({ data }: { data: { judul: string } }) =>
+                useLocalAutosave(data, {
+                    key: KEY,
+                    serverUpdatedAt: null,
+                    enabled: true,
+                }),
+            { initialProps: { data: { judul: 'awal' } } },
+        );
+
+        act(() => {
+            vi.advanceTimersByTime(30000);
+        });
+        expect(window.localStorage.getItem(KEY)).not.toBeNull();
+
+        // Tab lain simpan/buang: hapus key draft TANPA sinyal logout.
+        act(() => {
+            window.localStorage.removeItem(KEY);
+            window.dispatchEvent(
+                new StorageEvent('storage', {
+                    key: KEY,
+                    oldValue: '{}',
+                    newValue: null,
+                }),
+            );
+        });
+
+        rerender({ data: { judul: 'lanjut mengetik' } });
+
+        act(() => {
+            vi.advanceTimersByTime(30000);
+        });
+
+        const stored = JSON.parse(
+            window.localStorage.getItem(KEY) ?? 'null',
+        ) as { data: unknown };
+        expect(stored.data).toEqual({ judul: 'lanjut mengetik' });
+    });
+
+    it('mengabaikan sinyal logout milik akun lain', () => {
+        const { rerender } = renderHook(
+            ({ data }: { data: { judul: string } }) =>
+                useLocalAutosave(data, {
+                    key: KEY,
+                    serverUpdatedAt: null,
+                    enabled: true,
+                }),
+            { initialProps: { data: { judul: 'awal' } } },
+        );
+
+        act(() => {
+            window.dispatchEvent(
+                new StorageEvent('storage', {
+                    key: buildLogoutKey(9),
+                    oldValue: null,
+                    newValue: String(Date.now()),
+                }),
+            );
+        });
+
+        rerender({ data: { judul: 'lanjut mengetik' } });
+
+        act(() => {
+            vi.advanceTimersByTime(30000);
+        });
+
+        expect(window.localStorage.getItem(KEY)).not.toBeNull();
+    });
+
+    it('menulis baseVersion dari updated_at server', () => {
+        renderHook(() =>
+            useLocalAutosave(
+                { judul: 'baru' },
+                {
+                    key: KEY,
+                    serverUpdatedAt: '2026-12-12T09:00:00Z',
+                    enabled: true,
+                },
+            ),
+        );
+
+        act(() => {
+            vi.advanceTimersByTime(30000);
+        });
+
+        const stored = JSON.parse(
+            window.localStorage.getItem(KEY) ?? 'null',
+        ) as { baseVersion: number };
+
+        expect(stored.baseVersion).toBe(Date.parse('2026-12-12T09:00:00Z'));
+    });
+
+    it('menandai konflik bila server lebih baru dari baseVersion', () => {
+        // A membuka versi 09:00; B menyimpan 09:30; snapshot A 09:45.
+        seedBackup(KEY, {
+            version: 1,
+            savedAt: Date.parse('2026-12-12T09:45:00Z'),
+            baseVersion: Date.parse('2026-12-12T09:00:00Z'),
+            data: { judul: 'draft A' },
+        });
+
+        const { result } = renderHook(() =>
+            useLocalAutosave(
+                { judul: 'server B' },
+                {
+                    key: KEY,
+                    serverUpdatedAt: '2026-12-12T09:30:00Z',
+                    enabled: false,
+                },
+            ),
+        );
+
+        expect(result.current.backup?.data).toEqual({ judul: 'draft A' });
+        expect(result.current.hasConflict).toBe(true);
+    });
+
+    it('tanpa konflik bila snapshot sedasar versi server kini', () => {
+        seedBackup(KEY, {
+            version: 1,
+            savedAt: Date.parse('2026-12-12T09:45:00Z'),
+            baseVersion: Date.parse('2026-12-12T09:30:00Z'),
+            data: { judul: 'draft' },
+        });
+
+        const { result } = renderHook(() =>
+            useLocalAutosave(
+                { judul: 'server' },
+                {
+                    key: KEY,
+                    serverUpdatedAt: '2026-12-12T09:30:00Z',
+                    enabled: false,
+                },
+            ),
+        );
+
+        expect(result.current.hasConflict).toBe(false);
+    });
+
+    it('tetap menawarkan draft ber-baseVersion walau tersimpan sebelum update server', () => {
+        // A buka 09:00, autosave 09:15; B simpan 09:30; A kembali 09:45.
+        // Draft A belum pernah ke server — wajib ditawarkan + konflik.
+        seedBackup(KEY, {
+            version: 1,
+            savedAt: Date.parse('2026-12-12T09:15:00Z'),
+            baseVersion: Date.parse('2026-12-12T09:00:00Z'),
+            data: { judul: 'draft A' },
+        });
+
+        const { result } = renderHook(() =>
+            useLocalAutosave(
+                { judul: 'server B' },
+                {
+                    key: KEY,
+                    serverUpdatedAt: '2026-12-12T09:30:00Z',
+                    enabled: false,
+                },
+            ),
+        );
+
+        expect(result.current.backup?.data).toEqual({ judul: 'draft A' });
+        expect(result.current.hasConflict).toBe(true);
+    });
+
+    it('tetap memakai fallback savedAt untuk snapshot tanpa baseVersion', () => {
+        seedBackup(KEY, {
+            version: 1,
+            savedAt: Date.parse('2026-12-12T08:00:00Z'),
+            data: { judul: 'basi' },
+        });
+
+        const { result } = renderHook(() =>
+            useLocalAutosave(
+                { judul: 'server' },
+                {
+                    key: KEY,
+                    serverUpdatedAt: '2026-12-12T09:00:00Z',
+                    enabled: false,
+                },
+            ),
+        );
+
+        expect(result.current.backup).toBeNull();
+    });
+
+    it('tanpa konflik untuk snapshot lama tanpa baseVersion', () => {
+        seedBackup(KEY, {
+            version: 1,
+            savedAt: Date.now(),
+            data: { judul: 'draft' },
+        });
+
+        const { result } = renderHook(() =>
+            useLocalAutosave(
+                { judul: 'server' },
+                {
+                    key: KEY,
+                    serverUpdatedAt: '2026-12-12T09:00:00Z',
+                    enabled: false,
+                },
+            ),
+        );
+
+        expect(result.current.backup).not.toBeNull();
+        expect(result.current.hasConflict).toBe(false);
+    });
+
+    it('konflik bertahan setelah restore, autosave ulang, dan reload', () => {
+        seedBackup(KEY, {
+            version: 1,
+            savedAt: Date.parse('2026-12-12T09:15:00Z'),
+            baseVersion: Date.parse('2026-12-12T09:00:00Z'),
+            data: { judul: 'draft A' },
+        });
+
+        const first = renderHook(() =>
+            useLocalAutosave(
+                { judul: 'server B' },
+                {
+                    key: KEY,
+                    serverUpdatedAt: '2026-12-12T09:30:00Z',
+                    enabled: true,
+                },
+            ),
+        );
+
+        expect(first.result.current.hasConflict).toBe(true);
+
+        let restored: { judul: string } | null = null;
+
+        act(() => {
+            restored = first.result.current.restore();
+        });
+        expect(restored).toEqual({ judul: 'draft A' });
+
+        // Konflik tetap tampil sampai simpan/buang eksplisit.
+        expect(first.result.current.hasConflict).toBe(true);
+
+        // Autosave ulang memakai baseVersion asal, bukan versi server kini.
+        act(() => {
+            vi.advanceTimersByTime(30000);
+        });
+
+        const rewritten = JSON.parse(
+            window.localStorage.getItem(KEY) ?? 'null',
+        ) as { baseVersion: number };
+        expect(rewritten.baseVersion).toBe(Date.parse('2026-12-12T09:00:00Z'));
+
+        // Reload: konflik tetap terdeteksi.
+        first.unmount();
+        const second = renderHook(() =>
+            useLocalAutosave(
+                { judul: 'server B' },
+                {
+                    key: KEY,
+                    serverUpdatedAt: '2026-12-12T09:30:00Z',
+                    enabled: false,
+                },
+            ),
+        );
+
+        expect(second.result.current.backup).not.toBeNull();
+        expect(second.result.current.hasConflict).toBe(true);
+    });
+
+    it('konflik hilang setelah draft dibuang', () => {
+        seedBackup(KEY, {
+            version: 1,
+            savedAt: Date.parse('2026-12-12T09:15:00Z'),
+            baseVersion: Date.parse('2026-12-12T09:00:00Z'),
+            data: { judul: 'draft A' },
+        });
+
+        const { result } = renderHook(() =>
+            useLocalAutosave(
+                { judul: 'server B' },
+                {
+                    key: KEY,
+                    serverUpdatedAt: '2026-12-12T09:30:00Z',
+                    enabled: false,
+                },
+            ),
+        );
+
+        expect(result.current.hasConflict).toBe(true);
+
+        act(() => {
+            result.current.restore();
+        });
+        expect(result.current.hasConflict).toBe(true);
+
+        act(() => {
+            result.current.discard();
+        });
+        expect(result.current.hasConflict).toBe(false);
+    });
+
+    it('menandai dasar tak dikenal untuk snapshot lama di record tersimpan', () => {
+        seedBackup(KEY, {
+            version: 1,
+            savedAt: Date.now(),
+            data: { judul: 'draft' },
+        });
+
+        const { result } = renderHook(() =>
+            useLocalAutosave(
+                { judul: 'server' },
+                {
+                    key: KEY,
+                    serverUpdatedAt: '2026-12-12T09:00:00Z',
+                    enabled: false,
+                },
+            ),
+        );
+
+        expect(result.current.backup).not.toBeNull();
+        expect(result.current.baseUnknown).toBe(true);
+        expect(result.current.hasConflict).toBe(false);
+    });
+
+    it('dasar tidak ditandai untuk record baru tanpa versi server', () => {
+        seedBackup(KEY, {
+            version: 1,
+            savedAt: Date.now(),
+            data: { judul: 'draft' },
+        });
+
+        const { result } = renderHook(() =>
+            useLocalAutosave(
+                { judul: 'baru' },
+                { key: KEY, serverUpdatedAt: null, enabled: false },
+            ),
+        );
+
+        expect(result.current.baseUnknown).toBe(false);
+    });
+
+    it('discard tetap menutup tawaran walau storage diblokir', () => {
+        seedBackup(KEY, {
+            version: 1,
+            savedAt: Date.now(),
+            data: { judul: 'draft' },
+        });
+
+        const { result } = renderHook(() =>
+            useLocalAutosave(
+                { judul: 'server' },
+                { key: KEY, serverUpdatedAt: null, enabled: false },
+            ),
+        );
+
+        expect(result.current.backup).not.toBeNull();
+
+        vi.spyOn(
+            window.localStorage.__proto__,
+            'removeItem',
+        ).mockImplementation(() => {
+            throw new Error('diblokir');
+        });
+
+        expect(() => {
+            act(() => {
+                result.current.discard();
+            });
+        }).not.toThrow();
+        expect(result.current.backup).toBeNull();
+    });
+});

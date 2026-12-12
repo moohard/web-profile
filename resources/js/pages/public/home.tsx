@@ -9,6 +9,7 @@ import { IntegrityZones } from '@/components/public/home/integrity-zones';
 import { LiveInfoCards } from '@/components/public/home/live-info-cards';
 import type { LiveInfoItem } from '@/components/public/home/live-info-cards';
 import { NewsSection } from '@/components/public/home/news-section';
+import type { PostItem } from '@/components/public/home/news-section';
 import { QuickAccess } from '@/components/public/home/quick-access';
 import type { QuickAccessItem } from '@/components/public/home/quick-access-items';
 import { Section } from '@/components/public/home/section';
@@ -19,18 +20,15 @@ import { StatsCounter } from '@/components/public/home/stats-counter';
 import { SurveyWidget } from '@/components/public/home/survey-widget';
 import type { SurveyData } from '@/components/public/home/survey-widget';
 import type { SeoProps } from '@/components/seo/meta-head';
-import type { HeroBannerItem, PublicLayoutSharedProps } from '@/layouts/public-layout';
-import type { PublicUiStrings } from '@/types/public-ui-strings';
+import type {
+    HeroBannerItem,
+    PublicLayoutSharedProps,
+} from '@/layouts/public-layout';
 import PublicLayout from '@/layouts/public-layout';
+import type { PublicUiStrings } from '@/types/public-ui-strings';
 
-type HomePost = {
-    id: number | string;
-    title: string;
-    url: string;
-    excerpt?: string | null;
-    published_at?: string | null;
-    featured?: string | null;
-};
+/** Alias tipe item berita — bentuknya sama dengan yang dirender NewsSection. */
+type HomePost = PostItem;
 
 type AwardItem = {
     id: number;
@@ -138,9 +136,17 @@ export default function PublicHome(props: HomeProps) {
             {/* 1. Layanan prioritas — bertumpuk di atas hero */}
             <QuickAccess
                 items={quickAccess}
-                eyebrow={text('quick_access', 'eyebrow', 'quick_access_eyebrow')}
+                eyebrow={text(
+                    'quick_access',
+                    'eyebrow',
+                    'quick_access_eyebrow',
+                )}
                 title={text('quick_access', 'title', 'quick_access_title')}
-                subtitle={text('quick_access', 'subtitle', 'quick_access_subtitle')}
+                subtitle={text(
+                    'quick_access',
+                    'subtitle',
+                    'quick_access_subtitle',
+                )}
             />
 
             {/* 2. Inovasi layanan — tepat di bawah layanan yang paling dicari */}
@@ -148,8 +154,16 @@ export default function PublicHome(props: HomeProps) {
                 <SectionHeading
                     id="innovations-heading"
                     title={text('innovations', 'title', 'innovations_title')}
-                    subtitle={text('innovations', 'subtitle', 'innovations_subtitle')}
-                    eyebrow={text('innovations', 'eyebrow', 'innovations_eyebrow')}
+                    subtitle={text(
+                        'innovations',
+                        'subtitle',
+                        'innovations_subtitle',
+                    )}
+                    eyebrow={text(
+                        'innovations',
+                        'eyebrow',
+                        'innovations_eyebrow',
+                    )}
                 />
                 <Innovations innovations={innovations} />
             </Section>
@@ -197,9 +211,17 @@ export default function PublicHome(props: HomeProps) {
                 serviceHours={serviceHours}
                 serviceHoursNote={serviceHoursNote}
                 agenda={agenda}
-                eyebrow={text('hours_agenda', 'eyebrow', 'hours_agenda_eyebrow')}
+                eyebrow={text(
+                    'hours_agenda',
+                    'eyebrow',
+                    'hours_agenda_eyebrow',
+                )}
                 title={text('hours_agenda', 'title', 'hours_agenda_title')}
-                subtitle={text('hours_agenda', 'subtitle', 'hours_agenda_subtitle')}
+                subtitle={text(
+                    'hours_agenda',
+                    'subtitle',
+                    'hours_agenda_subtitle',
+                )}
             />
 
             {/* 8. Direktori putusan */}
@@ -229,7 +251,11 @@ export default function PublicHome(props: HomeProps) {
                 <SectionHeading
                     id="integrity-heading"
                     title={text('integrity', 'title', 'integrity_title')}
-                    subtitle={text('integrity', 'subtitle', 'integrity_subtitle')}
+                    subtitle={text(
+                        'integrity',
+                        'subtitle',
+                        'integrity_subtitle',
+                    )}
                     eyebrow={text('integrity', 'eyebrow', 'integrity_eyebrow')}
                 />
                 <IntegrityZones integrityZones={integrityZones} />

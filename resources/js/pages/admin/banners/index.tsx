@@ -56,9 +56,11 @@ export default function BannersIndex({ banners }: { banners: Banner[] }) {
                             {banner.eyebrow}
                         </span>
                     )}
-                    <p className="font-semibold text-foreground">{banner.title}</p>
+                    <p className="font-semibold text-foreground">
+                        {banner.title}
+                    </p>
                     {banner.subtitle && (
-                        <p className="line-clamp-1 text-xs text-muted-foreground max-w-md">
+                        <p className="line-clamp-1 max-w-md text-xs text-muted-foreground">
                             {banner.subtitle}
                         </p>
                     )}
@@ -77,7 +79,9 @@ export default function BannersIndex({ banners }: { banners: Banner[] }) {
                             rel="noopener noreferrer"
                             className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
                         >
-                            <span>{banner.cta_text || 'Lihat Lebih Lanjut'}</span>
+                            <span>
+                                {banner.cta_text || 'Lihat Lebih Lanjut'}
+                            </span>
                             <ExternalLink className="size-3" />
                         </a>
                     ) : (
@@ -120,7 +124,9 @@ export default function BannersIndex({ banners }: { banners: Banner[] }) {
                         variant="destructive"
                         onClick={() => {
                             if (confirm(`Hapus banner "${banner.title}"?`)) {
-                                router.delete(bannersRoutes.destroy.url(banner.id));
+                                router.delete(
+                                    bannersRoutes.destroy.url(banner.id),
+                                );
                             }
                         }}
                     >
@@ -141,11 +147,15 @@ export default function BannersIndex({ banners }: { banners: Banner[] }) {
                             Banner Hero (Slider)
                         </h1>
                         <p className="mt-1 text-sm text-muted-foreground">
-                            Kelola slide poster grafis maklumat, layanan prioritas, dan pengumuman di beranda utama.
+                            Kelola slide poster grafis maklumat, layanan
+                            prioritas, dan pengumuman di beranda utama.
                         </p>
                     </div>
                     <Button asChild>
-                        <a href={bannersRoutes.create.url()} className="inline-flex items-center gap-1.5">
+                        <a
+                            href={bannersRoutes.create.url()}
+                            className="inline-flex items-center gap-1.5"
+                        >
                             <Plus className="size-4" />
                             Tambah Banner
                         </a>

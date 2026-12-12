@@ -1,8 +1,8 @@
 import { Calendar, Eye, FileText, Gavel } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { NumberTicker } from '@/components/ui/number-ticker';
-import type { PublicUiStrings } from '@/types/public-ui-strings';
 import { cn } from '@/lib/utils';
+import type { PublicUiStrings } from '@/types/public-ui-strings';
 
 export interface StatsCounterProps {
     ui?: PublicUiStrings['stats'];

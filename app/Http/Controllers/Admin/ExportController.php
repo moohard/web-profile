@@ -106,6 +106,11 @@ class ExportController extends Controller
         return $validated['month'] ?? null;
     }
 
+    /**
+     * @template TModel of \Illuminate\Database\Eloquent\Model
+     *
+     * @param  Builder<TModel>  $query
+     */
     private function applyMonth(Builder $query, ?string $month): void
     {
         if ($month === null) {
@@ -127,6 +132,9 @@ class ExportController extends Controller
     {
         return response()->streamDownload(function () use ($headers, $rows): void {
             $out = fopen('php://output', 'w');
+
+            abort_unless(is_resource($out), 500, 'Gagal membuka stream output.');
+
             fwrite($out, "\xEF\xBB\xBF");
             fputcsv($out, $headers, ';');
 

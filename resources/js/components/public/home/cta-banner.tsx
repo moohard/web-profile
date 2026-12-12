@@ -1,6 +1,6 @@
 import { ArrowRight, Scale } from 'lucide-react';
-import type { PublicUiStrings } from '@/types/public-ui-strings';
 import { cn } from '@/lib/utils';
+import type { PublicUiStrings } from '@/types/public-ui-strings';
 
 export type CtaBannerProps = {
     ui?: PublicUiStrings['cta'];

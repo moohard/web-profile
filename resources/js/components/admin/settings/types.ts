@@ -91,7 +91,6 @@ export type SiteSettingsForm = SiteSettings &
  */
 export type SettingsFormApi = InertiaFormProps<SiteSettingsForm>;
 
-
 export type LocaleScalarMap = Record<number, string>;
 export type LocaleMarqueeMap = Record<number, string[]>;
 export type LocaleServiceHoursMap = Record<number, ServiceHourRow[]>;

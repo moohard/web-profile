@@ -19,7 +19,7 @@ class AwardRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         if (! $this->has('translations') && $this->has('title')) {
-            $defaultLangId = Language::idFor('id') ?? 1;
+            $defaultLangId = Language::idFor('id');
             $this->merge([
                 'translations' => [
                     [

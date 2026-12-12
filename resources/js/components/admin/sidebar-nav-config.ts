@@ -61,6 +61,8 @@ export type NavItem = {
     group: NavGroup;
     permission?: string;
     dynamicFrom?: 'contentTypes';
+    /** Item teknis: tampil di grup Lanjutan yang tertutup-default. */
+    advanced?: boolean;
 };
 
 /** Urutan grup di sidebar admin. */
@@ -111,6 +113,7 @@ export const NAV_ITEMS: NavItem[] = [
         icon: Files,
         group: 'content',
         permission: 'content-types.viewAny',
+        advanced: true,
     },
 
     // Halaman
@@ -216,6 +219,7 @@ export const NAV_ITEMS: NavItem[] = [
         icon: LayoutTemplate,
         group: 'system',
         permission: 'admin.access-system',
+        advanced: true,
     },
     {
         label: 'Pengguna',
@@ -237,6 +241,7 @@ export const NAV_ITEMS: NavItem[] = [
         icon: Cpu,
         group: 'system',
         permission: 'admin.access-system',
+        advanced: true,
     },
     {
         label: 'Bahasa',
@@ -244,6 +249,7 @@ export const NAV_ITEMS: NavItem[] = [
         icon: Languages,
         group: 'system',
         permission: 'admin.access-system',
+        advanced: true,
     },
     {
         label: 'Gaya bahasa',
@@ -251,6 +257,7 @@ export const NAV_ITEMS: NavItem[] = [
         icon: PenTool,
         group: 'system',
         permission: 'admin.access-system',
+        advanced: true,
     },
     {
         label: 'Kriteria penilaian',
@@ -258,6 +265,7 @@ export const NAV_ITEMS: NavItem[] = [
         icon: Star,
         group: 'system',
         permission: 'admin.access-system',
+        advanced: true,
     },
     {
         label: 'Log Aktivitas',
@@ -265,6 +273,7 @@ export const NAV_ITEMS: NavItem[] = [
         icon: History,
         group: 'system',
         permission: 'admin.access-system',
+        advanced: true,
     },
     {
         label: 'Cadangan',
@@ -272,6 +281,7 @@ export const NAV_ITEMS: NavItem[] = [
         icon: DatabaseBackup,
         group: 'system',
         permission: 'admin.access-system',
+        advanced: true,
     },
 ];
 

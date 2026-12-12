@@ -54,16 +54,16 @@ export default function GalleryShow(props: Props) {
 
         function onKey(event: KeyboardEvent) {
             if (event.key === 'Escape') {
-close();
-}
+                close();
+            }
 
             if (event.key === 'ArrowRight') {
-next();
-}
+                next();
+            }
 
             if (event.key === 'ArrowLeft') {
-prev();
-}
+                prev();
+            }
         }
 
         window.addEventListener('keydown', onKey);

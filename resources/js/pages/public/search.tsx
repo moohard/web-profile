@@ -130,7 +130,7 @@ export default function SearchPage(props: SearchPageProps) {
                                                 {result.title}
                                             </span>
                                             {result.excerpt && (
-                                                <span className="mt-1.5 block line-clamp-2 text-sm text-muted-foreground">
+                                                <span className="mt-1.5 line-clamp-2 block text-sm text-muted-foreground">
                                                     {result.excerpt}
                                                 </span>
                                             )}

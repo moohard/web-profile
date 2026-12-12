@@ -1,9 +1,14 @@
-import { Head, useForm, useHttp } from '@inertiajs/react';
+import { Head, useForm, useHttp, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
+import { AdvancedPanel } from '@/components/admin/advanced-panel';
 import { AiSuggestButton } from '@/components/admin/ai-suggest-button';
+import { AutosaveBanner } from '@/components/admin/autosave-banner';
 import LanguageTabs from '@/components/admin/language-tabs';
 import type { LanguageOption } from '@/components/admin/language-tabs';
+import { PostPreviewDialog } from '@/components/admin/post-preview-dialog';
+import { PublishBox } from '@/components/admin/publish-box';
+import { RevisionHistoryDialog } from '@/components/admin/revision-history-dialog';
 import { RichTextEditor } from '@/components/admin/rich-text-editor';
 import InputError from '@/components/input-error';
 import { MediaPicker } from '@/components/media/media-picker';
@@ -18,6 +23,8 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import { buildAutosaveKey, useLocalAutosave } from '@/hooks/use-local-autosave';
+import { reconcileSnapshotTranslations } from '@/lib/autosave-restore';
 import { erroredLanguageId } from '@/lib/translation-errors';
 import { dashboard } from '@/routes/admin';
 import aiRoutes from '@/routes/admin/ai';
@@ -61,6 +68,7 @@ type PostTranslationData = {
 
 type PostData = {
     id: number;
+    updated_at: string | null;
     type_id: number;
     category_id: number | null;
     featured_media: FeaturedMedia | null;
@@ -113,6 +121,26 @@ function toDatetimeLocal(value: string | null): string {
     }
 
     return value.replace(' ', 'T').slice(0, 16);
+}
+
+/** Validasi struktur satu terjemahan dari snapshot autosave. */
+function isSnapshotTranslation(value: unknown): value is TranslationFormState {
+    if (typeof value !== 'object' || value === null) {
+        return false;
+    }
+
+    const record = value as Record<string, unknown>;
+
+    return (
+        typeof record.language_id === 'number' &&
+        typeof record.title === 'string' &&
+        typeof record.slug === 'string' &&
+        typeof record.body === 'string' &&
+        (record.status === 'Draft' || record.status === 'Published') &&
+        typeof record.published_at === 'string' &&
+        typeof record.meta_title === 'string' &&
+        typeof record.meta_description === 'string'
+    );
 }
 
 function buildInitialTranslations(
@@ -185,6 +213,90 @@ export default function PostForm({
     const selectedWritingStyleId =
         contentTypes.find((ct) => ct.id === form.data.type_id)
             ?.writing_style_id ?? null;
+
+    // Bahasa aktif untuk Kotak Terbitkan di kolom kanan — mengikuti tab bahasa.
+    const activeLanguage = languages.find(
+        (lang) => lang.id === activeLanguageId,
+    );
+    const activeTranslation = form.data.translations[activeLanguageId];
+    const activeIndex = languages.findIndex(
+        (lang) => lang.id === activeLanguageId,
+    );
+    const activeFieldError = (field: string): string | undefined =>
+        errorsAt[`translations.${activeIndex}.${field}`];
+
+    // Autosave lokal: snapshot form + pratinjau gambar unggulan. Kunci
+    // memuat id pengguna agar draft terisolasi per akun.
+    const userId = usePage().props.auth?.user?.id ?? 0;
+    const autosave = useLocalAutosave(
+        { form: form.data, featuredPreview },
+        {
+            key: buildAutosaveKey(userId, 'post', post?.id ?? 'new'),
+            serverUpdatedAt: post?.updated_at ?? null,
+            enabled: form.isDirty && !form.processing,
+        },
+    );
+
+    function restoreAutosave() {
+        const restored = autosave.restore();
+
+        if (!restored || typeof restored !== 'object') {
+            return;
+        }
+
+        const snapForm: Partial<PostFormData> =
+            typeof restored.form === 'object' && restored.form !== null
+                ? restored.form
+                : {};
+
+        // Rekonsiliasi dengan bahasa aktif + default terbaru agar bahasa baru
+        // (atau skema berubah) tak membuat form crash/kehilangan field.
+        const merged = reconcileSnapshotTranslations(
+            snapForm.translations,
+            languages.map((lang) => lang.id),
+            buildInitialTranslations(languages, post),
+            isSnapshotTranslation,
+        );
+
+        if (merged === null) {
+            return;
+        }
+
+        form.setData({
+            type_id:
+                typeof snapForm.type_id === 'number' ||
+                snapForm.type_id === null
+                    ? snapForm.type_id
+                    : form.data.type_id,
+            category_id:
+                typeof snapForm.category_id === 'number' ||
+                snapForm.category_id === null
+                    ? snapForm.category_id
+                    : form.data.category_id,
+            tags:
+                Array.isArray(snapForm.tags) &&
+                snapForm.tags.every((id) => typeof id === 'number')
+                    ? snapForm.tags
+                    : form.data.tags,
+            featured_media_id:
+                typeof snapForm.featured_media_id === 'number' ||
+                snapForm.featured_media_id === null
+                    ? snapForm.featured_media_id
+                    : form.data.featured_media_id,
+            translations: merged,
+        });
+
+        const snapPreview = restored.featuredPreview;
+
+        if (
+            snapPreview === null ||
+            (typeof snapPreview === 'object' &&
+                snapPreview !== null &&
+                typeof (snapPreview as FeaturedMedia).id === 'number')
+        ) {
+            setFeaturedPreview(snapPreview as FeaturedMedia | null);
+        }
+    }
 
     function updateTranslation(
         languageId: number,
@@ -265,6 +377,7 @@ export default function PostForm({
                     setActiveLanguageId(target);
                 }
             },
+            onSuccess: () => autosave.clear(),
         };
 
         if (isEditing) {
@@ -281,6 +394,31 @@ export default function PostForm({
                 <h1 className="text-2xl font-semibold">
                     {isEditing ? 'Ubah post' : 'Tambah post'}
                 </h1>
+                {autosave.backup && (
+                    <AutosaveBanner
+                        savedAt={autosave.backup.savedAt}
+                        conflict={autosave.hasConflict}
+                        unknownBase={autosave.baseUnknown}
+                        onRestore={restoreAutosave}
+                        onDiscard={autosave.discard}
+                    />
+                )}
+                {!autosave.backup && autosave.hasConflict && (
+                    <p
+                        role="alert"
+                        data-testid="autosave-conflict"
+                        className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm dark:border-amber-800 dark:bg-amber-950"
+                    >
+                        Perhatian: draft ini dibuat dari versi lama — data di
+                        server sudah berubah. Menyimpan akan menimpa perubahan
+                        orang lain.
+                    </p>
+                )}
+                {!autosave.backup && autosave.lastSavedAt && (
+                    <p className="text-xs text-muted-foreground">
+                        Draft otomatis tersimpan.
+                    </p>
+                )}
 
                 <form onSubmit={submit} className="space-y-6">
                     <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
@@ -406,31 +544,6 @@ export default function PostForm({
 
                                             <div className="space-y-1">
                                                 <Label
-                                                    htmlFor={`post-slug-${lang.id}`}
-                                                >
-                                                    Slug ({lang.code})
-                                                </Label>
-                                                <Input
-                                                    id={`post-slug-${lang.id}`}
-                                                    value={t.slug}
-                                                    onChange={(e) =>
-                                                        updateTranslation(
-                                                            lang.id,
-                                                            {
-                                                                slug: e.target
-                                                                    .value,
-                                                            },
-                                                        )
-                                                    }
-                                                    placeholder="otomatis-dari-judul"
-                                                />
-                                                <InputError
-                                                    message={fieldError('slug')}
-                                                />
-                                            </div>
-
-                                            <div className="space-y-1">
-                                                <Label
                                                     htmlFor={`post-body-${lang.id}`}
                                                 >
                                                     Konten ({lang.code})
@@ -516,68 +629,60 @@ export default function PostForm({
                                                 </div>
                                             </div>
 
-                                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                            <AdvancedPanel
+                                                languageCode={lang.code}
+                                                hasError={
+                                                    fieldError('slug') !==
+                                                        undefined ||
+                                                    fieldError('meta_title') !==
+                                                        undefined ||
+                                                    fieldError(
+                                                        'meta_description',
+                                                    ) !== undefined
+                                                }
+                                            >
                                                 <div className="space-y-1">
                                                     <Label
-                                                        htmlFor={`post-status-${lang.id}`}
+                                                        htmlFor={`post-slug-${lang.id}`}
                                                     >
-                                                        Status ({lang.code})
+                                                        Slug ({lang.code})
                                                     </Label>
-                                                    <Select
-                                                        value={t.status}
-                                                        onValueChange={(
-                                                            value,
-                                                        ) =>
+                                                    <Input
+                                                        id={`post-slug-${lang.id}`}
+                                                        value={t.slug}
+                                                        onChange={(e) =>
                                                             updateTranslation(
                                                                 lang.id,
                                                                 {
-                                                                    status:
-                                                                        value ===
-                                                                        'Published'
-                                                                            ? 'Published'
-                                                                            : 'Draft',
+                                                                    slug: e
+                                                                        .target
+                                                                        .value,
                                                                 },
                                                             )
                                                         }
-                                                    >
-                                                        <SelectTrigger
-                                                            id={`post-status-${lang.id}`}
-                                                            className="w-full"
-                                                        >
-                                                            <SelectValue />
-                                                        </SelectTrigger>
-                                                        <SelectContent>
-                                                            <SelectItem value="Draft">
-                                                                Draft
-                                                            </SelectItem>
-                                                            <SelectItem value="Published">
-                                                                Published
-                                                            </SelectItem>
-                                                        </SelectContent>
-                                                    </Select>
+                                                        placeholder="otomatis-dari-judul"
+                                                    />
                                                     <InputError
                                                         message={fieldError(
-                                                            'status',
+                                                            'slug',
                                                         )}
                                                     />
                                                 </div>
 
                                                 <div className="space-y-1">
                                                     <Label
-                                                        htmlFor={`post-published-at-${lang.id}`}
+                                                        htmlFor={`post-meta-title-${lang.id}`}
                                                     >
-                                                        Tanggal publish (
-                                                        {lang.code})
+                                                        Meta title ({lang.code})
                                                     </Label>
                                                     <Input
-                                                        id={`post-published-at-${lang.id}`}
-                                                        type="datetime-local"
-                                                        value={t.published_at}
+                                                        id={`post-meta-title-${lang.id}`}
+                                                        value={t.meta_title}
                                                         onChange={(e) =>
                                                             updateTranslation(
                                                                 lang.id,
                                                                 {
-                                                                    published_at:
+                                                                    meta_title:
                                                                         e.target
                                                                             .value,
                                                                 },
@@ -586,68 +691,43 @@ export default function PostForm({
                                                     />
                                                     <InputError
                                                         message={fieldError(
-                                                            'published_at',
+                                                            'meta_title',
                                                         )}
                                                     />
                                                 </div>
-                                            </div>
 
-                                            <div className="space-y-1">
-                                                <Label
-                                                    htmlFor={`post-meta-title-${lang.id}`}
-                                                >
-                                                    Meta title ({lang.code})
-                                                </Label>
-                                                <Input
-                                                    id={`post-meta-title-${lang.id}`}
-                                                    value={t.meta_title}
-                                                    onChange={(e) =>
-                                                        updateTranslation(
-                                                            lang.id,
-                                                            {
-                                                                meta_title:
-                                                                    e.target
-                                                                        .value,
-                                                            },
-                                                        )
-                                                    }
-                                                />
-                                                <InputError
-                                                    message={fieldError(
-                                                        'meta_title',
-                                                    )}
-                                                />
-                                            </div>
-
-                                            <div className="space-y-1">
-                                                <Label
-                                                    htmlFor={`post-meta-description-${lang.id}`}
-                                                >
-                                                    Meta description (
-                                                    {lang.code})
-                                                </Label>
-                                                <textarea
-                                                    id={`post-meta-description-${lang.id}`}
-                                                    value={t.meta_description}
-                                                    onChange={(e) =>
-                                                        updateTranslation(
-                                                            lang.id,
-                                                            {
-                                                                meta_description:
-                                                                    e.target
-                                                                        .value,
-                                                            },
-                                                        )
-                                                    }
-                                                    rows={2}
-                                                    className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-                                                />
-                                                <InputError
-                                                    message={fieldError(
-                                                        'meta_description',
-                                                    )}
-                                                />
-                                            </div>
+                                                <div className="space-y-1">
+                                                    <Label
+                                                        htmlFor={`post-meta-description-${lang.id}`}
+                                                    >
+                                                        Meta description (
+                                                        {lang.code})
+                                                    </Label>
+                                                    <textarea
+                                                        id={`post-meta-description-${lang.id}`}
+                                                        value={
+                                                            t.meta_description
+                                                        }
+                                                        onChange={(e) =>
+                                                            updateTranslation(
+                                                                lang.id,
+                                                                {
+                                                                    meta_description:
+                                                                        e.target
+                                                                            .value,
+                                                                },
+                                                            )
+                                                        }
+                                                        rows={2}
+                                                        className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                                                    />
+                                                    <InputError
+                                                        message={fieldError(
+                                                            'meta_description',
+                                                        )}
+                                                    />
+                                                </div>
+                                            </AdvancedPanel>
                                         </div>
                                     );
                                 }}
@@ -655,6 +735,93 @@ export default function PostForm({
                         </div>
 
                         <div className="space-y-4">
+                            {activeLanguage === undefined ||
+                            activeTranslation === undefined ? (
+                                <Button
+                                    type="submit"
+                                    disabled={form.processing}
+                                >
+                                    {form.processing ? 'Menyimpan…' : 'Simpan'}
+                                </Button>
+                            ) : (
+                                <PublishBox
+                                    idPrefix="post"
+                                    languageId={activeLanguage.id}
+                                    languageCode={activeLanguage.code}
+                                    languageName={activeLanguage.name}
+                                    status={activeTranslation.status}
+                                    translationsSummary={languages.map(
+                                        (lang) => ({
+                                            languageCode: lang.code,
+                                            languageName: lang.name,
+                                            status:
+                                                form.data.translations[lang.id]
+                                                    ?.status ?? 'Draft',
+                                            hasTitle:
+                                                (
+                                                    form.data.translations[
+                                                        lang.id
+                                                    ]?.title ?? ''
+                                                ).trim() !== '',
+                                        }),
+                                    )}
+                                    publishedAt={activeTranslation.published_at}
+                                    onStatusChange={(status) =>
+                                        updateTranslation(activeLanguage.id, {
+                                            status,
+                                        })
+                                    }
+                                    onPublishedAtChange={(published_at) =>
+                                        updateTranslation(activeLanguage.id, {
+                                            published_at,
+                                        })
+                                    }
+                                    statusError={activeFieldError('status')}
+                                    publishedAtError={activeFieldError(
+                                        'published_at',
+                                    )}
+                                    processing={form.processing}
+                                    cancelHref={postsRoutes.index.url()}
+                                    preview={
+                                        <>
+                                            <PostPreviewDialog
+                                                endpoint={postsRoutes.preview.url()}
+                                                payload={() => ({
+                                                    title: activeTranslation.title,
+                                                    body: activeTranslation.body,
+                                                })}
+                                            />
+                                            {post !== null &&
+                                                activeLanguage !==
+                                                    undefined && (
+                                                    <RevisionHistoryDialog
+                                                        endpoint={postsRoutes.revisions.url(
+                                                            post.id,
+                                                            {
+                                                                query: {
+                                                                    language_id:
+                                                                        activeLanguage.id,
+                                                                },
+                                                            },
+                                                        )}
+                                                        languageName={
+                                                            activeLanguage.name
+                                                        }
+                                                        onRestore={(revision) =>
+                                                            updateTranslation(
+                                                                activeLanguage.id,
+                                                                {
+                                                                    title: revision.title,
+                                                                    body: revision.body,
+                                                                },
+                                                            )
+                                                        }
+                                                    />
+                                                )}
+                                        </>
+                                    }
+                                />
+                            )}
                             <div className="space-y-1">
                                 <Label htmlFor="post-type">Jenis konten</Label>
                                 <Select
@@ -857,15 +1024,6 @@ export default function PostForm({
                                 />
                             </div>
                         </div>
-                    </div>
-
-                    <div className="flex gap-2">
-                        <Button type="submit" disabled={form.processing}>
-                            {form.processing ? 'Menyimpan…' : 'Simpan'}
-                        </Button>
-                        <Button variant="outline" asChild>
-                            <a href={postsRoutes.index.url()}>Batal</a>
-                        </Button>
                     </div>
                 </form>
             </div>

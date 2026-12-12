@@ -39,7 +39,11 @@ const GROUP_HINTS: Record<string, string> = {
     related_link: 'Tautan instansi terkait yang tampil di footer.',
 };
 
-export default function HomepageLinksIndex({ links }: { links: HomepageLink[] }) {
+export default function HomepageLinksIndex({
+    links,
+}: {
+    links: HomepageLink[];
+}) {
     const columns: DataTableColumn<HomepageLink>[] = [
         {
             key: 'title',

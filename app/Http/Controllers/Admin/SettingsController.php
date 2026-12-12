@@ -13,6 +13,7 @@ use App\Settings\SiteSettings;
 use App\Settings\WhatsappSettings;
 use App\Support\PublicLayoutProps;
 use App\Support\SettingTranslationKeys;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Collection;
 use Inertia\Inertia;
@@ -88,7 +89,7 @@ class SettingsController extends Controller
             ],
             'footerText' => $languages->map(fn (Language $language): array => [
                 'language_id' => $language->id,
-                'value' => $translations->get(SettingTranslationKeys::FOOTER_TEXT)?->firstWhere('language_id', $language->id)?->value ?? '',
+                'value' => $translations->get(SettingTranslationKeys::FOOTER_TEXT)?->firstWhere('language_id', $language->id)->value ?? '',
             ])->all(),
             'whatsapp' => [
                 'number' => $whatsapp->number,
@@ -199,15 +200,23 @@ class SettingsController extends Controller
         return back()->with('success', 'Pengaturan situs disimpan.');
     }
 
-    /** @param  Collection<int, Language>  $languages */
+    /**
+     * @param  Collection<int, Language>  $languages
+     * @param  Collection<int|string, EloquentCollection<int, SettingTranslation>>  $translations
+     * @return array<int, string>
+     */
     private static function mapScalar($languages, $translations, string $key): array
     {
         return $languages->mapWithKeys(fn (Language $language): array => [
-            $language->id => $translations->get($key)?->firstWhere('language_id', $language->id)?->value ?? '',
+            $language->id => $translations->get($key)?->firstWhere('language_id', $language->id)->value ?? '',
         ])->all();
     }
 
-    /** @param  Collection<int, Language>  $languages */
+    /**
+     * @param  Collection<int, Language>  $languages
+     * @param  Collection<int|string, EloquentCollection<int, SettingTranslation>>  $translations
+     * @return array<int, list<string>>
+     */
     private static function mapJsonList($languages, $translations, string $key): array
     {
         return $languages->mapWithKeys(function (Language $language) use ($translations, $key): array {
@@ -218,7 +227,11 @@ class SettingsController extends Controller
         })->all();
     }
 
-    /** @param  Collection<int, Language>  $languages */
+    /**
+     * @param  Collection<int, Language>  $languages
+     * @param  Collection<int|string, EloquentCollection<int, SettingTranslation>>  $translations
+     * @return array<int, list<array{label: string, hours: string, note: string|null, closed: bool}>>
+     */
     private static function mapServiceHours($languages, $translations): array
     {
         return $languages->mapWithKeys(function (Language $language) use ($translations): array {
@@ -228,7 +241,11 @@ class SettingsController extends Controller
         })->all();
     }
 
-    /** @param  Collection<int, Language>  $languages */
+    /**
+     * @param  Collection<int, Language>  $languages
+     * @param  Collection<int|string, EloquentCollection<int, SettingTranslation>>  $translations
+     * @return array<int, list<array{key: string, eyebrow: string|null, title: string|null, subtitle: string|null}>>
+     */
     private static function mapSectionTexts($languages, $translations): array
     {
         return $languages->mapWithKeys(function (Language $language) use ($translations): array {
@@ -249,18 +266,6 @@ class SettingsController extends Controller
         }
     }
 
-    /** @return list<string> */
-    private static function decodeStringList(string $json): array
-    {
-        $decoded = json_decode($json, true);
-
-        if (! is_array($decoded)) {
-            return [];
-        }
-
-        return collect($decoded)->map(fn (mixed $row): string => trim((string) $row))->filter()->values()->all();
-    }
-
     /** @param  list<string>  $rows */
     private static function encodeStringList(array $rows): string
     {
@@ -278,7 +283,7 @@ class SettingsController extends Controller
             return [];
         }
 
-        return collect($decoded)
+        return array_values(collect($decoded)
             ->filter(fn (mixed $row): bool => is_array($row))
             ->map(fn (array $row): array => [
                 'label' => (string) ($row['label'] ?? ''),
@@ -286,8 +291,7 @@ class SettingsController extends Controller
                 'note' => isset($row['note']) && $row['note'] !== '' ? (string) $row['note'] : null,
                 'closed' => (bool) ($row['closed'] ?? false),
             ])
-            ->values()
-            ->all();
+            ->all());
     }
 
     /** @param  list<array{label?: string, hours?: string, note?: ?string, closed?: bool}>  $rows */
@@ -323,7 +327,7 @@ class SettingsController extends Controller
             return [];
         }
 
-        return collect($decoded)
+        return array_values(collect($decoded)
             ->filter(fn (mixed $row): bool => is_array($row) && isset($row['key']))
             ->map(fn (array $row): array => [
                 'key' => (string) $row['key'],
@@ -331,15 +335,14 @@ class SettingsController extends Controller
                 'title' => isset($row['title']) && $row['title'] !== '' ? (string) $row['title'] : null,
                 'subtitle' => isset($row['subtitle']) && $row['subtitle'] !== '' ? (string) $row['subtitle'] : null,
             ])
-            ->values()
-            ->all();
+            ->all());
     }
 
     /** @param  list<array{key?: string, eyebrow?: ?string, title?: ?string, subtitle?: ?string}>  $rows */
     private static function encodeSectionTexts(array $rows): string
     {
         $normalized = collect($rows)
-            ->filter(fn (mixed $row): bool => is_array($row) && ($row['key'] ?? '') !== '')
+            ->filter(fn (mixed $row): bool => ($row['key'] ?? '') !== '')
             ->map(fn (array $row): array => [
                 'key' => (string) $row['key'],
                 'eyebrow' => trim((string) ($row['eyebrow'] ?? '')) !== '' ? trim((string) $row['eyebrow']) : null,

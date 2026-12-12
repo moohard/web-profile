@@ -44,6 +44,7 @@ class FaqChatLogController extends Controller
                 ->groupByRaw('lower(trim(question))')
                 ->orderByDesc('total')
                 ->limit(10)
+                ->toBase()
                 ->get()
                 ->map(fn ($row): array => ['question' => $row->question, 'total' => (int) $row->total])
                 ->all(),

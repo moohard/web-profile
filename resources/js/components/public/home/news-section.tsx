@@ -62,8 +62,14 @@ function linkProps(url: string) {
 
 function FeaturedPost({ post }: { post: PostItem }) {
     const date = formatDate(post.published_at);
-    const featuredSrc = typeof post.featured === 'object' && post.featured !== null ? post.featured.src : null;
-    const featuredAlt = typeof post.featured === 'object' && post.featured !== null ? post.featured.alt : post.title;
+    const featuredSrc =
+        typeof post.featured === 'object' && post.featured !== null
+            ? post.featured.src
+            : null;
+    const featuredAlt =
+        typeof post.featured === 'object' && post.featured !== null
+            ? post.featured.alt
+            : post.title;
 
     return (
         <a
@@ -126,7 +132,10 @@ function FeaturedPost({ post }: { post: PostItem }) {
 
 function PostRow({ post, index }: { post: PostItem; index: number }) {
     const date = formatDate(post.published_at);
-    const featuredSrc = typeof post.featured === 'object' && post.featured !== null ? post.featured.src : null;
+    const featuredSrc =
+        typeof post.featured === 'object' && post.featured !== null
+            ? post.featured.src
+            : null;
 
     return (
         <a

@@ -153,15 +153,14 @@ class PublicLayoutProps
             return [];
         }
 
-        return collect($decoded)
+        return array_values(collect($decoded)
             ->filter(fn (mixed $row): bool => is_array($row))
             ->map(fn (array $row): array => [
                 'label' => (string) ($row['label'] ?? ''),
                 'hours' => (string) ($row['hours'] ?? ''),
             ])
             ->filter(fn (array $row): bool => $row['label'] !== '' && $row['hours'] !== '')
-            ->values()
-            ->all();
+            ->all());
     }
 
     /**

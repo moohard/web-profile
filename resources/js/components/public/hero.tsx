@@ -7,10 +7,11 @@ import {
     Play,
 } from 'lucide-react';
 import { AnimatePresence, m, useReducedMotion } from 'motion/react';
+import type { Variants } from 'motion/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { HeroBannerItem } from '@/layouts/public-layout';
-import type { PublicUiStrings } from '@/types/public-ui-strings';
 import { cn } from '@/lib/utils';
+import type { PublicUiStrings } from '@/types/public-ui-strings';
 
 export type { HeroBannerItem };
 
@@ -62,7 +63,6 @@ export function Hero({
 }: HeroProps) {
     const reduce = useReducedMotion();
     const videoRef = useRef<HTMLVideoElement | null>(null);
-    const [videoPaused, setVideoPaused] = useState(Boolean(reduce));
     const isHome = variant === 'home';
 
     const hasBanners = isHome && Array.isArray(banners) && banners.length > 0;
@@ -108,15 +108,9 @@ export function Hero({
           ? ctaLink
           : 'https://ecourt.mahkamahagung.go.id';
 
-    const currentSecondaryCtaText = activeBanner?.secondary_cta_text?.trim()
-        ? activeBanner.secondary_cta_text
-        : 'Cari Informasi Perkara';
-
-    const currentSecondaryCtaLink = activeBanner?.secondary_cta_link?.trim()
-        ? activeBanner.secondary_cta_link
-        : 'https://sipp.pa-penajam.go.id';
-
-    const activeImage = activeBanner?.image_path?.trim() ? activeBanner.image_path : image;
+    const activeImage = activeBanner?.image_path?.trim()
+        ? activeBanner.image_path
+        : image;
     const activeMediaType = activeBanner?.media_type ?? mediaType;
     const hasMedia = Boolean(activeImage && activeImage.trim() !== '');
 
@@ -124,6 +118,7 @@ export function Hero({
         if (!hasBanners || bannerCount <= 1) {
             return;
         }
+
         setDirection(1);
         setCurrentSlide((prev) => (prev + 1) % bannerCount);
     }, [hasBanners, bannerCount]);
@@ -132,6 +127,7 @@ export function Hero({
         if (!hasBanners || bannerCount <= 1) {
             return;
         }
+
         setDirection(-1);
         setCurrentSlide((prev) => (prev - 1 + bannerCount) % bannerCount);
     }, [hasBanners, bannerCount]);
@@ -141,6 +137,7 @@ export function Hero({
             if (index === currentSlide) {
                 return;
             }
+
             setDirection(index > currentSlide ? 1 : -1);
             setCurrentSlide(index);
         },
@@ -149,7 +146,14 @@ export function Hero({
 
     // Autoplay interval timer (6.5s)
     useEffect(() => {
-        if (!hasBanners || bannerCount <= 1 || !isPlaying || isHovered || isFocused || reduce) {
+        if (
+            !hasBanners ||
+            bannerCount <= 1 ||
+            !isPlaying ||
+            isHovered ||
+            isFocused ||
+            reduce
+        ) {
             return;
         }
 
@@ -158,7 +162,15 @@ export function Hero({
         }, 6500);
 
         return () => clearInterval(timer);
-    }, [hasBanners, bannerCount, isPlaying, isHovered, isFocused, reduce, nextSlide]);
+    }, [
+        hasBanners,
+        bannerCount,
+        isPlaying,
+        isHovered,
+        isFocused,
+        reduce,
+        nextSlide,
+    ]);
 
     const handleTouchStart = (e: React.TouchEvent) => {
         touchStartX.current = e.touches[0].clientX;
@@ -173,6 +185,7 @@ export function Hero({
         if (touchStartX.current === null || touchEndX.current === null) {
             return;
         }
+
         const deltaX = touchStartX.current - touchEndX.current;
         const minSwipeDistance = 45;
 
@@ -181,6 +194,7 @@ export function Hero({
         } else if (deltaX < -minSwipeDistance) {
             prevSlide();
         }
+
         touchStartX.current = null;
         touchEndX.current = null;
     };
@@ -195,7 +209,7 @@ export function Hero({
         }
     };
 
-    const slideVariants = {
+    const slideVariants: Variants = {
         enter: (dir: number) =>
             reduce
                 ? { opacity: 0 }
@@ -229,7 +243,9 @@ export function Hero({
             aria-label="Hero"
             data-testid="hero-section"
             role={hasBanners && bannerCount > 1 ? 'region' : undefined}
-            aria-roledescription={hasBanners && bannerCount > 1 ? 'carousel' : undefined}
+            aria-roledescription={
+                hasBanners && bannerCount > 1 ? 'carousel' : undefined
+            }
             onMouseEnter={() => setIsHovered(true)}
             onMouseLeave={() => setIsHovered(false)}
             onFocus={() => setIsFocused(true)}
@@ -241,7 +257,7 @@ export function Hero({
             tabIndex={hasBanners && bannerCount > 1 ? 0 : undefined}
             className={
                 isHome
-                    ? 'relative isolate overflow-hidden bg-[var(--brand-forest-ink)] py-3 text-white sm:py-5 focus-visible:outline-none'
+                    ? 'relative isolate overflow-hidden bg-[var(--brand-forest-ink)] py-3 text-white focus-visible:outline-none sm:py-5'
                     : 'relative isolate overflow-hidden bg-[var(--brand-forest-ink)] text-white'
             }
         >
@@ -273,9 +289,17 @@ export function Hero({
                             className="relative min-h-[300px] w-full overflow-hidden sm:min-h-[380px] md:min-h-[440px] lg:min-h-[480px]"
                             style={{ aspectRatio: '16 / 6.8' }}
                         >
-                            <AnimatePresence mode="wait" initial={false} custom={direction}>
+                            <AnimatePresence
+                                mode="wait"
+                                initial={false}
+                                custom={direction}
+                            >
                                 <m.div
-                                    key={hasBanners ? (activeBanner?.id ?? currentSlide) : 'static-banner'}
+                                    key={
+                                        hasBanners
+                                            ? (activeBanner?.id ?? currentSlide)
+                                            : 'static-banner'
+                                    }
                                     custom={direction}
                                     variants={slideVariants}
                                     initial="enter"
@@ -291,8 +315,6 @@ export function Hero({
                                             playsInline
                                             autoPlay={!reduce}
                                             loop
-                                            onPlay={() => setVideoPaused(false)}
-                                            onPause={() => setVideoPaused(true)}
                                             className="h-full w-full object-cover object-center"
                                         />
                                     ) : hasMedia ? (
@@ -310,7 +332,9 @@ export function Hero({
                                                 {currentEyebrow}
                                             </div>
                                             <h1 className="mt-4 max-w-3xl font-display text-2xl leading-tight font-semibold tracking-tight text-white sm:text-4xl md:text-5xl">
-                                                <SplitHeading text={currentTitle} />
+                                                <SplitHeading
+                                                    text={currentTitle}
+                                                />
                                             </h1>
                                             <p className="mt-3 max-w-2xl text-sm leading-relaxed text-white/80 sm:text-base md:text-lg">
                                                 {currentSubtitle}
@@ -324,11 +348,24 @@ export function Hero({
                                             <a
                                                 href={currentCtaLink}
                                                 data-testid="hero-primary-cta"
-                                                target={currentCtaLink.startsWith('http') ? '_blank' : undefined}
-                                                rel={currentCtaLink.startsWith('http') ? 'noopener noreferrer' : undefined}
-                                                className="group inline-flex min-h-11 items-center gap-2 rounded-full bg-[var(--color-accent-orange)] px-5 py-2.5 text-xs font-bold text-white shadow-lg transition-all duration-300 hover:bg-[#d96614] hover:shadow-[0_10px_25px_-5px_rgba(230,115,36,0.6)] hover:scale-105 focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none sm:min-h-12 sm:px-6 sm:py-3 sm:text-sm"
+                                                target={
+                                                    currentCtaLink.startsWith(
+                                                        'http',
+                                                    )
+                                                        ? '_blank'
+                                                        : undefined
+                                                }
+                                                rel={
+                                                    currentCtaLink.startsWith(
+                                                        'http',
+                                                    )
+                                                        ? 'noopener noreferrer'
+                                                        : undefined
+                                                }
+                                                className="group inline-flex min-h-11 items-center gap-2 rounded-full bg-[var(--color-accent-orange)] px-5 py-2.5 text-xs font-bold text-white shadow-lg transition-all duration-300 hover:scale-105 hover:bg-[#d96614] hover:shadow-[0_10px_25px_-5px_rgba(230,115,36,0.6)] focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none sm:min-h-12 sm:px-6 sm:py-3 sm:text-sm"
                                             >
-                                                {currentCtaText || 'Lihat Lebih Lanjut'}
+                                                {currentCtaText ||
+                                                    'Lihat Lebih Lanjut'}
                                                 <ArrowRight className="size-4 transition-transform duration-300 group-hover:translate-x-1" />
                                             </a>
                                         </div>
@@ -344,13 +381,16 @@ export function Hero({
                                 >
                                     {banners.map((item, idx) => {
                                         const isActive = idx === currentSlide;
+
                                         return (
                                             <button
                                                 key={item.id}
                                                 type="button"
                                                 onClick={() => goToSlide(idx)}
                                                 aria-label={`Buka slide ${idx + 1} dari ${bannerCount}: ${item.title}`}
-                                                aria-current={isActive ? 'true' : 'false'}
+                                                aria-current={
+                                                    isActive ? 'true' : 'false'
+                                                }
                                                 className={cn(
                                                     'h-2.5 rounded-full transition-all duration-300 focus-visible:ring-2 focus-visible:ring-[var(--color-accent-gold)] focus-visible:outline-none',
                                                     isActive
@@ -368,15 +408,27 @@ export function Hero({
                                 {hasBanners && bannerCount > 1 && (
                                     <button
                                         type="button"
-                                        onClick={() => setIsPlaying((prev) => !prev)}
+                                        onClick={() =>
+                                            setIsPlaying((prev) => !prev)
+                                        }
                                         aria-pressed={!isPlaying}
-                                        aria-label={isPlaying ? 'Jeda banner otomatis' : 'Putar banner otomatis'}
+                                        aria-label={
+                                            isPlaying
+                                                ? 'Jeda banner otomatis'
+                                                : 'Putar banner otomatis'
+                                        }
                                         className="flex size-9 items-center justify-center rounded-full border border-white/20 bg-black/40 text-white backdrop-blur-md transition-colors hover:bg-black/70 hover:text-[var(--color-accent-gold)] focus-visible:ring-2 focus-visible:ring-[var(--color-accent-gold)] focus-visible:outline-none sm:size-10"
                                     >
                                         {isPlaying ? (
-                                            <Pause className="size-3.5" aria-hidden />
+                                            <Pause
+                                                className="size-3.5"
+                                                aria-hidden
+                                            />
                                         ) : (
-                                            <Play className="size-3.5" aria-hidden />
+                                            <Play
+                                                className="size-3.5"
+                                                aria-hidden
+                                            />
                                         )}
                                     </button>
                                 )}
@@ -391,7 +443,10 @@ export function Hero({
                                         aria-label="Slide banner sebelumnya"
                                         className="absolute top-1/2 left-3 z-20 flex size-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-black/35 text-white/90 shadow-md backdrop-blur-md transition-all duration-200 hover:scale-110 hover:bg-black/70 hover:text-white focus-visible:ring-2 focus-visible:ring-[var(--color-accent-gold)] focus-visible:outline-none active:scale-95 sm:left-5 sm:size-12"
                                     >
-                                        <ChevronLeft className="size-6" aria-hidden />
+                                        <ChevronLeft
+                                            className="size-6"
+                                            aria-hidden
+                                        />
                                     </button>
                                     <button
                                         type="button"
@@ -399,7 +454,10 @@ export function Hero({
                                         aria-label="Slide banner berikutnya"
                                         className="absolute top-1/2 right-3 z-20 flex size-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-black/35 text-white/90 shadow-md backdrop-blur-md transition-all duration-200 hover:scale-110 hover:bg-black/70 hover:text-white focus-visible:ring-2 focus-visible:ring-[var(--color-accent-gold)] focus-visible:outline-none active:scale-95 sm:right-5 sm:size-12"
                                     >
-                                        <ChevronRight className="size-6" aria-hidden />
+                                        <ChevronRight
+                                            className="size-6"
+                                            aria-hidden
+                                        />
                                     </button>
                                 </>
                             )}
@@ -426,4 +484,3 @@ export function Hero({
         </section>
     );
 }
-

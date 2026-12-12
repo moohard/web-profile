@@ -32,8 +32,8 @@ type Props = PublicLayoutSharedProps & {
 
 function formatDate(value: string | null): string | null {
     if (!value) {
-return null;
-}
+        return null;
+    }
 
     return new Intl.DateTimeFormat('id-ID', { dateStyle: 'long' }).format(
         new Date(value),

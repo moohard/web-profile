@@ -261,10 +261,7 @@ function VisitStatsSection({ visits }: { visits: VisitStats }) {
                         data-testid="visit-export-button"
                     >
                         <a href={visitsExport().url}>
-                            <Download
-                                className="size-4"
-                                aria-hidden="true"
-                            />
+                            <Download className="size-4" aria-hidden="true" />
                             Unduh CSV
                         </a>
                     </Button>
@@ -317,7 +314,10 @@ function VisitStatsSection({ visits }: { visits: VisitStats }) {
                         </thead>
                         <tbody>
                             {visits.monthly.map((row) => (
-                                <tr key={row.month} className="border-b last:border-0">
+                                <tr
+                                    key={row.month}
+                                    className="border-b last:border-0"
+                                >
                                     <td className="py-2">
                                         {formatMonth(row.month)}
                                     </td>

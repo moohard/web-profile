@@ -368,7 +368,6 @@ html.hc .prose a {
     }
 }
 
-
 /* Gaya cetak: sisakan konten utama agar mudah dibawa ke PTSP. */
 @media print {
     header[data-testid='site-header'],

@@ -1,10 +1,14 @@
-import { Head, useForm } from '@inertiajs/react';
+import { Head, useForm, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
+import { AdvancedPanel } from '@/components/admin/advanced-panel';
 import { AiSuggestButton } from '@/components/admin/ai-suggest-button';
+import { AutosaveBanner } from '@/components/admin/autosave-banner';
 import LanguageTabs from '@/components/admin/language-tabs';
 import type { LanguageOption } from '@/components/admin/language-tabs';
 import { PagePreviewDialog } from '@/components/admin/page-preview-dialog';
+import { PublishBox } from '@/components/admin/publish-box';
+import { RevisionHistoryDialog } from '@/components/admin/revision-history-dialog';
 import { RichTextEditor } from '@/components/admin/rich-text-editor';
 import InputError from '@/components/input-error';
 import { MediaPicker } from '@/components/media/media-picker';
@@ -19,6 +23,8 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import { buildAutosaveKey, useLocalAutosave } from '@/hooks/use-local-autosave';
+import { reconcileSnapshotTranslations } from '@/lib/autosave-restore';
 import { erroredLanguageId } from '@/lib/translation-errors';
 import { dashboard } from '@/routes/admin';
 import * as aiRoutes from '@/routes/admin/ai';
@@ -45,6 +51,7 @@ type PageTranslationData = {
 
 type PageData = {
     id: number;
+    updated_at: string | null;
     mode: 'Code' | 'Template';
     template_key: string;
     hero_enabled: boolean;
@@ -84,6 +91,29 @@ function slugify(value: string): string {
         .trim()
         .replace(/[^a-z0-9]+/g, '-')
         .replace(/(^-|-$)+/g, '');
+}
+
+/** Validasi struktur satu terjemahan dari snapshot autosave. */
+function isSnapshotTranslation(value: unknown): value is TranslationFormState {
+    if (typeof value !== 'object' || value === null) {
+        return false;
+    }
+
+    const record = value as Record<string, unknown>;
+
+    return (
+        typeof record.language_id === 'number' &&
+        typeof record.title === 'string' &&
+        typeof record.slug === 'string' &&
+        typeof record.content === 'string' &&
+        typeof record.hero_heading === 'string' &&
+        typeof record.hero_subheading === 'string' &&
+        typeof record.hero_cta_text === 'string' &&
+        typeof record.hero_cta_link === 'string' &&
+        (record.status === 'Draft' || record.status === 'Published') &&
+        typeof record.meta_title === 'string' &&
+        typeof record.meta_description === 'string'
+    );
 }
 
 function buildInitialTranslations(
@@ -196,6 +226,7 @@ export default function PageForm({
                     setActiveLanguageId(target);
                 }
             },
+            onSuccess: () => autosave.clear(),
         };
 
         if (isEditing) {
@@ -207,6 +238,78 @@ export default function PageForm({
 
     const activeTranslation = form.data.translations[activeLanguageId];
 
+    // Bahasa aktif untuk Kotak Terbitkan — mengikuti tab bahasa.
+    const activeLanguage = languages.find(
+        (lang) => lang.id === activeLanguageId,
+    );
+    const activeIndex = languages.findIndex(
+        (lang) => lang.id === activeLanguageId,
+    );
+    const activeFieldError = (field: string): string | undefined =>
+        errorsAt[`translations.${activeIndex}.${field}`];
+
+    // Autosave lokal: snapshot seluruh form. Kunci memuat id pengguna agar
+    // draft terisolasi per akun.
+    const userId = usePage().props.auth?.user?.id ?? 0;
+    const autosave = useLocalAutosave(
+        { form: form.data },
+        {
+            key: buildAutosaveKey(userId, 'page', page?.id ?? 'new'),
+            serverUpdatedAt: page?.updated_at ?? null,
+            enabled: form.isDirty && !form.processing,
+        },
+    );
+
+    function restoreAutosave() {
+        const restored = autosave.restore();
+
+        if (!restored || typeof restored !== 'object') {
+            return;
+        }
+
+        const snapForm: Partial<PageFormData> =
+            typeof restored.form === 'object' && restored.form !== null
+                ? restored.form
+                : {};
+
+        // Rekonsiliasi dengan bahasa aktif + default terbaru agar bahasa baru
+        // (atau skema berubah) tak membuat form crash/kehilangan field.
+        const merged = reconcileSnapshotTranslations(
+            snapForm.translations,
+            languages.map((lang) => lang.id),
+            buildInitialTranslations(languages, page),
+            isSnapshotTranslation,
+        );
+
+        if (merged === null) {
+            return;
+        }
+
+        form.setData({
+            mode:
+                snapForm.mode === 'Code' || snapForm.mode === 'Template'
+                    ? snapForm.mode
+                    : form.data.mode,
+            template_key:
+                typeof snapForm.template_key === 'string'
+                    ? snapForm.template_key
+                    : form.data.template_key,
+            hero_enabled:
+                typeof snapForm.hero_enabled === 'boolean'
+                    ? snapForm.hero_enabled
+                    : form.data.hero_enabled,
+            hero_image:
+                typeof snapForm.hero_image === 'string'
+                    ? snapForm.hero_image
+                    : form.data.hero_image,
+            sidebar_enabled:
+                typeof snapForm.sidebar_enabled === 'boolean'
+                    ? snapForm.sidebar_enabled
+                    : form.data.sidebar_enabled,
+            translations: merged,
+        });
+    }
+
     return (
         <>
             <Head title={isEditing ? 'Ubah Halaman' : 'Tambah Halaman'} />
@@ -214,6 +317,31 @@ export default function PageForm({
                 <h1 className="text-2xl font-semibold">
                     {isEditing ? 'Ubah halaman' : 'Tambah halaman'}
                 </h1>
+                {autosave.backup && (
+                    <AutosaveBanner
+                        savedAt={autosave.backup.savedAt}
+                        conflict={autosave.hasConflict}
+                        unknownBase={autosave.baseUnknown}
+                        onRestore={restoreAutosave}
+                        onDiscard={autosave.discard}
+                    />
+                )}
+                {!autosave.backup && autosave.hasConflict && (
+                    <p
+                        role="alert"
+                        data-testid="autosave-conflict"
+                        className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm dark:border-amber-800 dark:bg-amber-950"
+                    >
+                        Perhatian: draft ini dibuat dari versi lama — data di
+                        server sudah berubah. Menyimpan akan menimpa perubahan
+                        orang lain.
+                    </p>
+                )}
+                {!autosave.backup && autosave.lastSavedAt && (
+                    <p className="text-xs text-muted-foreground">
+                        Draft otomatis tersimpan.
+                    </p>
+                )}
 
                 <form onSubmit={submit} className="space-y-6">
                     <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
@@ -711,19 +839,111 @@ export default function PageForm({
                                 </p>
                             </div>
 
-                            {activeTranslation && (
-                                <div className="space-y-3 rounded-md border p-3">
-                                    <p className="text-sm font-medium text-muted-foreground">
-                                        Slug, status &amp; SEO (
-                                        {
-                                            languages.find(
-                                                (l) =>
-                                                    l.id === activeLanguageId,
-                                            )?.code
+                            {activeTranslation &&
+                                (activeLanguage === undefined ? (
+                                    <Button
+                                        type="submit"
+                                        disabled={form.processing}
+                                    >
+                                        {form.processing
+                                            ? 'Menyimpan…'
+                                            : 'Simpan'}
+                                    </Button>
+                                ) : (
+                                    <PublishBox
+                                        idPrefix="page"
+                                        languageId={activeLanguage.id}
+                                        languageCode={activeLanguage.code}
+                                        languageName={activeLanguage.name}
+                                        status={activeTranslation.status}
+                                        translationsSummary={languages.map(
+                                            (lang) => ({
+                                                languageCode: lang.code,
+                                                languageName: lang.name,
+                                                status:
+                                                    form.data.translations[
+                                                        lang.id
+                                                    ]?.status ?? 'Draft',
+                                                hasTitle:
+                                                    (
+                                                        form.data.translations[
+                                                            lang.id
+                                                        ]?.title ?? ''
+                                                    ).trim() !== '',
+                                            }),
+                                        )}
+                                        onStatusChange={(status) =>
+                                            updateTranslation(
+                                                activeLanguageId,
+                                                {
+                                                    status,
+                                                },
+                                            )
                                         }
-                                        )
-                                    </p>
+                                        statusError={activeFieldError('status')}
+                                        processing={form.processing}
+                                        cancelHref={pagesRoutes.index.url()}
+                                        preview={
+                                            <>
+                                                <PagePreviewDialog
+                                                    endpoint={pagesRoutes.preview.url()}
+                                                    payload={() => ({
+                                                        mode: form.data.mode,
+                                                        template_key:
+                                                            form.data
+                                                                .template_key,
+                                                        title: activeTranslation.title,
+                                                        content:
+                                                            activeTranslation.content,
+                                                    })}
+                                                />
+                                                {page !== null &&
+                                                    activeLanguage !==
+                                                        undefined && (
+                                                        <RevisionHistoryDialog
+                                                            endpoint={pagesRoutes.revisions.url(
+                                                                page.id,
+                                                                {
+                                                                    query: {
+                                                                        language_id:
+                                                                            activeLanguage.id,
+                                                                    },
+                                                                },
+                                                            )}
+                                                            languageName={
+                                                                activeLanguage.name
+                                                            }
+                                                            onRestore={(
+                                                                revision,
+                                                            ) =>
+                                                                updateTranslation(
+                                                                    activeLanguage.id,
+                                                                    {
+                                                                        title: revision.title,
+                                                                        content:
+                                                                            revision.body,
+                                                                    },
+                                                                )
+                                                            }
+                                                        />
+                                                    )}
+                                            </>
+                                        }
+                                    />
+                                ))}
 
+                            {activeTranslation && (
+                                <AdvancedPanel
+                                    languageCode={activeLanguage?.code ?? ''}
+                                    hasError={
+                                        activeFieldError('slug') !==
+                                            undefined ||
+                                        activeFieldError('meta_title') !==
+                                            undefined ||
+                                        activeFieldError('meta_description') !==
+                                            undefined
+                                    }
+                                >
                                     <div className="space-y-1">
                                         <Label
                                             htmlFor={`page-slug-${activeLanguageId}`}
@@ -743,44 +963,6 @@ export default function PageForm({
                                             }
                                             placeholder="otomatis-dari-judul"
                                         />
-                                    </div>
-
-                                    <div className="space-y-1">
-                                        <Label
-                                            htmlFor={`page-status-${activeLanguageId}`}
-                                        >
-                                            Status
-                                        </Label>
-                                        <Select
-                                            value={activeTranslation.status}
-                                            onValueChange={(value) =>
-                                                updateTranslation(
-                                                    activeLanguageId,
-                                                    {
-                                                        status:
-                                                            value ===
-                                                            'Published'
-                                                                ? 'Published'
-                                                                : 'Draft',
-                                                    },
-                                                )
-                                            }
-                                        >
-                                            <SelectTrigger
-                                                id={`page-status-${activeLanguageId}`}
-                                                className="w-full"
-                                            >
-                                                <SelectValue />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                                <SelectItem value="Draft">
-                                                    Draft
-                                                </SelectItem>
-                                                <SelectItem value="Published">
-                                                    Published
-                                                </SelectItem>
-                                            </SelectContent>
-                                        </Select>
                                     </div>
 
                                     <div className="space-y-1">
@@ -828,29 +1010,9 @@ export default function PageForm({
                                             className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                                         />
                                     </div>
-                                </div>
+                                </AdvancedPanel>
                             )}
                         </div>
-                    </div>
-
-                    <div className="flex gap-2">
-                        <Button type="submit" disabled={form.processing}>
-                            {form.processing ? 'Menyimpan…' : 'Simpan'}
-                        </Button>
-                        {activeTranslation && (
-                            <PagePreviewDialog
-                                endpoint={pagesRoutes.preview.url()}
-                                payload={() => ({
-                                    mode: form.data.mode,
-                                    template_key: form.data.template_key,
-                                    title: activeTranslation.title,
-                                    content: activeTranslation.content,
-                                })}
-                            />
-                        )}
-                        <Button variant="outline" asChild>
-                            <a href={pagesRoutes.index.url()}>Batal</a>
-                        </Button>
                     </div>
                 </form>
             </div>

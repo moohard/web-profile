@@ -36,8 +36,7 @@ export default function Security(props: Props) {
                         className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900"
                     >
                         <p className="font-semibold">
-                            Autentikasi dua langkah (2FA) wajib untuk akun
-                            Admin
+                            Autentikasi dua langkah (2FA) wajib untuk akun Admin
                         </p>
                         <p className="mt-1">
                             Demi keamanan situs pengadilan, akses ke dashboard
@@ -54,7 +53,7 @@ export default function Security(props: Props) {
                 />
 
                 <Form
-                    {...SecurityController.update.form()}
+                    action={SecurityController.update()}
                     options={{
                         preserveScroll: true,
                     }}

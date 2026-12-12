@@ -195,7 +195,8 @@ function ItemDialog({
     const errorsAt = form.errors as Record<string, string | undefined>;
     const translationErrors: Record<number, string | undefined> = {};
     languages.forEach((language, index) => {
-        translationErrors[language.id] = errorsAt[`translations.${index}.label`];
+        translationErrors[language.id] =
+            errorsAt[`translations.${index}.label`];
     });
 
     function submit(event: React.FormEvent) {
@@ -206,8 +207,7 @@ function ItemDialog({
             url: data.link_type === 'Url' ? data.url || null : null,
             translations: languages
                 .filter(
-                    (language) =>
-                        data.translations[language.id]?.trim() !== '',
+                    (language) => data.translations[language.id]?.trim() !== '',
                 )
                 .map((language) => ({
                     language_id: language.id,
@@ -599,8 +599,7 @@ export default function MenusIndex({
                                                         id={`caption-${item.id}`}
                                                         data-testid={`menu-caption-${item.id}`}
                                                         defaultValue={
-                                                            item
-                                                                .translations[0]
+                                                            item.translations[0]
                                                                 ?.caption ?? ''
                                                         }
                                                         placeholder="Kosongkan bila tidak dipakai"

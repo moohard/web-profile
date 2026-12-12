@@ -30,7 +30,7 @@ $dispatchPublicPath = function (Request $request) {
     $path = (string) $request->attributes->get('public_path', '');
 
     if ($path === '') {
-        return app(HomeController::class)->index($request);
+        return app(HomeController::class)->index();
     }
 
     $resolved = PublicPathResolver::resolve($path);

@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Models\Concerns\LogsAdminActivity;
+use App\Observers\PageTranslationObserver;
 use Database\Factories\PageTranslationFactory;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -25,12 +27,18 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property ?string $meta_title
  * @property ?string $meta_description
  */
+#[ObservedBy(PageTranslationObserver::class)]
 class PageTranslation extends Model
 {
     /** @use HasFactory<PageTranslationFactory> */
     use HasFactory;
 
     use LogsAdminActivity;
+
+    // Sentuh updated_at induk agar versi server mencakup perubahan
+    // terjemahan (dipakai deteksi konflik autosave).
+    /** @var list<string> */
+    protected $touches = ['page'];
 
     protected $fillable = [
         'page_id',

@@ -75,7 +75,9 @@ export function SurveyWidget({
     className,
 }: SurveyWidgetProps) {
     const resolvedEyebrow = eyebrow ?? ui?.eyebrow ?? 'Survei Layanan';
-    const resolvedTitle = title ?? ui?.title ?? 'Suara masyarakat atas layanan kami';
+    const resolvedTitle =
+        title ?? ui?.title ?? 'Suara masyarakat atas layanan kami';
+
     if (!survey) {
         return null;
     }
@@ -95,15 +97,22 @@ export function SurveyWidget({
                         subtitle={
                             subtitle ||
                             (survey.period
-                                ? (ui?.subtitle_period ?? 'Hasil pengukuran periode :period.').replace(':period', survey.period)
-                                : (ui?.subtitle_default ?? 'Indeks kepuasan masyarakat dan persepsi anti korupsi.'))
+                                ? (
+                                      ui?.subtitle_period ??
+                                      'Hasil pengukuran periode :period.'
+                                  ).replace(':period', survey.period)
+                                : (ui?.subtitle_default ??
+                                  'Indeks kepuasan masyarakat dan persepsi anti korupsi.'))
                         }
                         eyebrow={resolvedEyebrow}
                         className="mb-6"
                     />
                     <p className="inline-flex items-center gap-2 rounded-full border border-[var(--hairline)] bg-[var(--paper)] px-4 py-2 text-xs font-semibold text-muted-foreground">
                         <Users className="size-3.5" aria-hidden />
-                        {(ui?.respondents ?? ':count responden').replace(':count', String(survey.respondents))}
+                        {(ui?.respondents ?? ':count responden').replace(
+                            ':count',
+                            String(survey.respondents),
+                        )}
                     </p>
                     {survey.url && (
                         <div className="mt-7">
@@ -129,19 +138,27 @@ export function SurveyWidget({
                     <div className="space-y-9 rounded-[1.25rem] border border-[var(--hairline)] bg-[var(--paper)] p-7 md:p-9">
                         <ScoreBar
                             label="SKM"
-                            caption={ui?.skm_caption ?? 'Indeks Kepuasan Masyarakat'}
+                            caption={
+                                ui?.skm_caption ?? 'Indeks Kepuasan Masyarakat'
+                            }
                             value={survey.skm}
                             max={4}
                         />
                         <ScoreBar
                             label="SPAK"
-                            caption={ui?.spak_caption ?? 'Survei Persepsi Anti Korupsi'}
+                            caption={
+                                ui?.spak_caption ??
+                                'Survei Persepsi Anti Korupsi'
+                            }
                             value={survey.spak}
                             max={100}
                         />
                         <ScoreBar
                             label="SPKP"
-                            caption={ui?.spkp_caption ?? 'Survei Persepsi Kualitas Pelayanan'}
+                            caption={
+                                ui?.spkp_caption ??
+                                'Survei Persepsi Kualitas Pelayanan'
+                            }
                             value={survey.spkp}
                             max={100}
                         />

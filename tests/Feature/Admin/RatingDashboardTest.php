@@ -16,7 +16,9 @@ beforeEach(function () {
 
 it('menampilkan agregasi dan submission terbaru kepada pengguna dengan permission ratings viewAny', function () {
     $admin = User::query()->where('email', config('admin.email'))->firstOrFail();
-    $criterion = RatingCriterion::query()->firstOrFail();
+    // Selaras urutan controller (sort_order, id) — firstOrFail() tanpa order
+    // tak deterministik di postgres.
+    $criterion = RatingCriterion::query()->orderBy('sort_order')->orderBy('id')->firstOrFail();
     $rating = RatingFactory::new()->create(['comment' => 'Sangat baik.']);
     RatingScoreFactory::new()->create([
         'rating_id' => $rating->id,

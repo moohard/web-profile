@@ -1,0 +1,4 @@
+-- Fixture minimal impor Joomla: 1 kategori + 2 artikel.
+-- Dipakai ImportJoomlaContentTest agar tidak bergantung dump 92MB yang tak di-commit.
+INSERT INTO `ydfui_categories` VALUES (100,0,1,1,2,1,'berita','com_content','Berita Fixture','berita-fixture','',1,1,'2024-01-01 00:00:00',1);
+INSERT INTO `ydfui_content` VALUES (1001,0,'Kegiatan Sidang Keliling Fixture','kegiatan-sidang-keliling-fixture','<p>Intro sidang keliling.</p>','<p>Isi lengkap sidang keliling.</p>',1,100,'2024-02-01 09:00:00',1,'','2024-02-02 09:00:00',1,0,'0000-00-00 00:00:00','2024-02-01 09:00:00','0000-00-00 00:00:00'),(1002,0,'Pelatihan Panitera Fixture','pelatihan-panitera-fixture','<p>Intro pelatihan.</p>','<p>Isi lengkap pelatihan.</p>',1,100,'2024-03-01 09:00:00',1,'','2024-03-02 09:00:00',1,0,'0000-00-00 00:00:00','2024-03-01 09:00:00','0000-00-00 00:00:00');
