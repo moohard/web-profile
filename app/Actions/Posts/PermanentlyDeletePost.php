@@ -26,6 +26,9 @@ class PermanentlyDeletePost
                 ->where('target_ref', (string) $post->id)
                 ->delete();
 
+            // Baris revisi tak punya FK — hapus eksplisit agar tak yatim.
+            $post->revisions()->delete();
+
             $post->forceDelete();
         });
 

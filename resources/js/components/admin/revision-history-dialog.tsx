@@ -165,7 +165,7 @@ export function RevisionHistoryDialog({
                                                     '(tanpa judul)'}
                                             </span>
                                             <span className="block text-xs text-muted-foreground">
-                                                {revision.author_name} ·{' '}
+                                                Diganti oleh {revision.author_name} ·{' '}
                                                 {formatCreatedAt(
                                                     revision.created_at,
                                                 )}

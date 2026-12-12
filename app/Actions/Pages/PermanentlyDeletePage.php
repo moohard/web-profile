@@ -26,6 +26,9 @@ class PermanentlyDeletePage
                 ->where('target_ref', (string) $page->id)
                 ->delete();
 
+            // Baris revisi tak punya FK — hapus eksplisit agar tak yatim.
+            $page->revisions()->delete();
+
             $page->forceDelete();
         });
 

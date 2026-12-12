@@ -24,34 +24,38 @@ class PageTranslationObserver
             return;
         }
 
+        $original = self::originalContent($translation);
+        $html = $original['html'] ?? null;
+
         ContentRevision::snapshotFor(
             $page,
             $translation->language_id,
             $translation->getOriginal('title'),
-            self::originalHtml($translation),
+            is_string($html) ? $html : null,
+            $original,
         );
     }
 
     /**
-     * Ambil html dari konten original (kolom JSON: ['html' => ...]).
+     * Ambil seluruh konten original sebagai array (kolom JSON) agar snapshot
+     * tidak lossy bila struktur memiliki key selain `html`.
+     *
+     * @return array<string, mixed>
      */
-    private static function originalHtml(PageTranslation $translation): ?string
+    private static function originalContent(PageTranslation $translation): array
     {
         $raw = $translation->getRawOriginal('content');
 
         if (is_array($raw)) {
-            $html = $raw['html'] ?? null;
-
-            return is_string($html) ? $html : null;
+            return $raw;
         }
 
         if (! is_string($raw) || $raw === '') {
-            return null;
+            return [];
         }
 
         $decoded = json_decode($raw, true);
-        $html = is_array($decoded) ? ($decoded['html'] ?? null) : null;
 
-        return is_string($html) ? $html : null;
+        return is_array($decoded) ? $decoded : [];
     }
 }

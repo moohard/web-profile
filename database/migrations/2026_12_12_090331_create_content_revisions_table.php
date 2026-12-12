@@ -21,6 +21,7 @@ return new class extends Migration
             $table->foreignId('user_id')->nullable()->constrained()->nullOnDelete();
             $table->string('title')->nullable();
             $table->longText('body')->nullable();
+            $table->json('payload')->nullable();
             $table->timestamps();
 
             $table->index(['revisionable_type', 'revisionable_id', 'language_id']);

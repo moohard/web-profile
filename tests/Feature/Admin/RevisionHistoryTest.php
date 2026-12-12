@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Enums\UserRole;
+use App\Models\ContentRevision;
 use App\Models\ContentType;
 use App\Models\Language;
 use App\Models\Page;
@@ -105,4 +106,69 @@ it('tamu tidak bisa melihat revisi', function () {
 
     $this->getJson("/admin/posts/{$post->id}/revisions?language_id={$this->idLang}")
         ->assertUnauthorized();
+});
+
+it('response revisi artikel menyanitasi data historis', function () {
+    $editor = historyEditor();
+    $post = Post::factory()->withTranslation('id', $this->idLang)->create([
+        'type_id' => $this->type->id,
+    ]);
+    ContentRevision::query()->create([
+        'revisionable_type' => Post::class,
+        'revisionable_id' => $post->id,
+        'language_id' => $this->idLang,
+        'user_id' => null,
+        'title' => 'Historis',
+        'body' => '<p>Aman</p><script>alert(1)</script><p onclick="evil()">Klik</p>',
+    ]);
+
+    $this->actingAs($editor)
+        ->getJson("/admin/posts/{$post->id}/revisions?language_id={$this->idLang}")
+        ->assertOk()
+        ->assertJsonPath('revisions.0.body', '<p>Aman</p><p>Klik</p>')
+        ->assertJsonPath('revisions.0.author_name', 'Sistem');
+});
+
+it('response revisi halaman menyanitasi sesuai mode dan menyimpan payload utuh', function () {
+    $editor = historyEditor();
+    $page = Page::factory()->create();
+    PageTranslation::factory()->create([
+        'page_id' => $page->id,
+        'language_id' => $this->idLang,
+        'title' => 'Halaman Lama',
+        'content' => ['html' => '<p>Lama</p>', 'custom' => 'tetap-ada'],
+        'status' => 'Draft',
+    ]);
+
+    $this->actingAs($editor)->put("/admin/pages/{$page->id}", [
+        'mode' => 'Template',
+        'template_key' => 'default',
+        'hero_enabled' => false,
+        'sidebar_enabled' => false,
+        'translations' => [[
+            'language_id' => $this->idLang,
+            'title' => 'Halaman Baru',
+            'content' => '<p>Baru</p><script>alert(1)</script>',
+            'status' => 'Draft',
+        ]],
+    ])->assertRedirect();
+
+    // Data historis tak tersanitasi langsung dari database.
+    ContentRevision::query()->create([
+        'revisionable_type' => Page::class,
+        'revisionable_id' => $page->id,
+        'language_id' => $this->idLang,
+        'user_id' => null,
+        'title' => 'Historis',
+        'body' => '<p>Aman</p><script>alert(1)</script>',
+        'payload' => ['html' => '<p>Aman</p><script>alert(1)</script>'],
+    ]);
+
+    $response = $this->actingAs($editor)
+        ->getJson("/admin/pages/{$page->id}/revisions?language_id={$this->idLang}")
+        ->assertOk();
+
+    $response->assertJsonPath('revisions.0.body', '<p>Aman</p>');
+    $response->assertJsonPath('revisions.1.body', '<p>Lama</p>');
+    $response->assertJsonPath('revisions.1.payload.custom', 'tetap-ada');
 });

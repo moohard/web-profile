@@ -7,13 +7,18 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\ContentRevision;
 use App\Models\Page;
+use App\Services\Html\Sanitizer;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class PageRevisionController extends Controller
 {
+    public function __construct(private readonly Sanitizer $sanitizer) {}
+
     /**
-     * Daftar revisi terjemahan (terbaru dulu) untuk dialog riwayat.
+     * Daftar revisi terjemahan (terbaru dulu) untuk dialog riwayat. Isi
+     * disanitasi ulang sesuai mode halaman karena data historis tak
+     * dijamin bersih.
      */
     public function __invoke(Request $request, Page $page): JsonResponse
     {
@@ -34,8 +39,11 @@ class PageRevisionController extends Controller
             ->map(fn (ContentRevision $revision): array => [
                 'id' => $revision->id,
                 'title' => $revision->title,
-                'body' => $revision->body,
-                'author_name' => $revision->user->name ?? '-',
+                'body' => $revision->body === null
+                    ? null
+                    : $this->sanitizer->cleanForPageMode($revision->body, $page->mode),
+                'payload' => $revision->payload,
+                'author_name' => $revision->user->name ?? 'Sistem',
                 'created_at' => $revision->created_at?->toIso8601String(),
             ]);
 

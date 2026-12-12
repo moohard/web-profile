@@ -111,3 +111,100 @@ it('update tanpa perubahan judul dan isi tidak membuat revisi', function () {
 
     expect(ContentRevision::query()->count())->toBe(0);
 });
+
+it('force delete artikel menghapus revisinya, soft delete mempertahankannya', function () {
+    $editor = revisionEditor();
+    $post = Post::factory()->withTranslation('id', $this->idLang, [
+        'title' => 'Judul Lama',
+        'body' => '<p>Isi lama</p>',
+    ])->create(['type_id' => $this->type->id]);
+
+    $this->actingAs($editor)->put("/admin/posts/{$post->id}", [
+        'type_id' => $this->type->id,
+        'translations' => [[
+            'language_id' => $this->idLang,
+            'title' => 'Judul Baru',
+            'body' => '<p>Isi baru</p>',
+            'status' => 'Draft',
+        ]],
+    ])->assertRedirect();
+
+    expect(ContentRevision::query()->count())->toBe(1);
+
+    $this->actingAs($editor)->delete("/admin/posts/{$post->id}")->assertRedirect();
+
+    expect(ContentRevision::query()->count())->toBe(1);
+
+    $this->actingAs($editor)->delete("/admin/posts/{$post->id}/force-delete")->assertRedirect();
+
+    expect(ContentRevision::query()->count())->toBe(0);
+});
+
+it('force delete halaman menghapus revisinya', function () {
+    $editor = revisionEditor();
+    $page = Page::factory()->create();
+    PageTranslation::factory()->create([
+        'page_id' => $page->id,
+        'language_id' => $this->idLang,
+        'title' => 'Halaman Lama',
+        'content' => ['html' => '<p>Konten lama</p>'],
+        'status' => PostStatus::Draft->value,
+    ]);
+
+    $this->actingAs($editor)->put("/admin/pages/{$page->id}", [
+        'mode' => 'Template',
+        'template_key' => 'default',
+        'hero_enabled' => false,
+        'sidebar_enabled' => false,
+        'translations' => [[
+            'language_id' => $this->idLang,
+            'title' => 'Halaman Baru',
+            'content' => '<p>Konten baru</p>',
+            'status' => 'Draft',
+        ]],
+    ])->assertRedirect();
+
+    expect(ContentRevision::query()->count())->toBe(1);
+
+    $this->actingAs($editor)->delete("/admin/pages/{$page->id}")->assertRedirect();
+    $this->actingAs($editor)->delete("/admin/pages/{$page->id}/force-delete")->assertRedirect();
+
+    expect(ContentRevision::query()->count())->toBe(0);
+});
+
+it('retensi revisi maksimal 50 per terjemahan', function () {
+    $editor = revisionEditor();
+    $post = Post::factory()->withTranslation('id', $this->idLang)->create([
+        'type_id' => $this->type->id,
+    ]);
+
+    foreach (range(1, 51) as $i) {
+        ContentRevision::query()->create([
+            'revisionable_type' => Post::class,
+            'revisionable_id' => $post->id,
+            'language_id' => $this->idLang,
+            'user_id' => $editor->id,
+            'title' => "Revisi {$i}",
+            'body' => "<p>Isi {$i}</p>",
+        ]);
+    }
+
+    $this->actingAs($editor)->put("/admin/posts/{$post->id}", [
+        'type_id' => $this->type->id,
+        'translations' => [[
+            'language_id' => $this->idLang,
+            'title' => 'Judul Pemicu',
+            'body' => '<p>Isi pemicu</p>',
+            'status' => 'Draft',
+        ]],
+    ])->assertRedirect();
+
+    $titles = ContentRevision::query()
+        ->where('revisionable_type', Post::class)
+        ->where('revisionable_id', $post->id)
+        ->orderBy('id')
+        ->pluck('title');
+
+    expect($titles)->toHaveCount(50)
+        ->and($titles->first())->not->toBe('Revisi 1');
+});
