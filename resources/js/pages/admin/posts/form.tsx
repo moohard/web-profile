@@ -4,6 +4,7 @@ import type { FormEvent } from 'react';
 import { AiSuggestButton } from '@/components/admin/ai-suggest-button';
 import LanguageTabs from '@/components/admin/language-tabs';
 import type { LanguageOption } from '@/components/admin/language-tabs';
+import { PublishBox } from '@/components/admin/publish-box';
 import { RichTextEditor } from '@/components/admin/rich-text-editor';
 import InputError from '@/components/input-error';
 import { MediaPicker } from '@/components/media/media-picker';
@@ -185,6 +186,17 @@ export default function PostForm({
     const selectedWritingStyleId =
         contentTypes.find((ct) => ct.id === form.data.type_id)
             ?.writing_style_id ?? null;
+
+    // Bahasa aktif untuk Kotak Terbitkan di kolom kanan — mengikuti tab bahasa.
+    const activeLanguage = languages.find(
+        (lang) => lang.id === activeLanguageId,
+    );
+    const activeTranslation = form.data.translations[activeLanguageId];
+    const activeIndex = languages.findIndex(
+        (lang) => lang.id === activeLanguageId,
+    );
+    const activeFieldError = (field: string): string | undefined =>
+        errorsAt[`translations.${activeIndex}.${field}`];
 
     function updateTranslation(
         languageId: number,
@@ -516,82 +528,6 @@ export default function PostForm({
                                                 </div>
                                             </div>
 
-                                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                                                <div className="space-y-1">
-                                                    <Label
-                                                        htmlFor={`post-status-${lang.id}`}
-                                                    >
-                                                        Status ({lang.code})
-                                                    </Label>
-                                                    <Select
-                                                        value={t.status}
-                                                        onValueChange={(
-                                                            value,
-                                                        ) =>
-                                                            updateTranslation(
-                                                                lang.id,
-                                                                {
-                                                                    status:
-                                                                        value ===
-                                                                        'Published'
-                                                                            ? 'Published'
-                                                                            : 'Draft',
-                                                                },
-                                                            )
-                                                        }
-                                                    >
-                                                        <SelectTrigger
-                                                            id={`post-status-${lang.id}`}
-                                                            className="w-full"
-                                                        >
-                                                            <SelectValue />
-                                                        </SelectTrigger>
-                                                        <SelectContent>
-                                                            <SelectItem value="Draft">
-                                                                Draft
-                                                            </SelectItem>
-                                                            <SelectItem value="Published">
-                                                                Published
-                                                            </SelectItem>
-                                                        </SelectContent>
-                                                    </Select>
-                                                    <InputError
-                                                        message={fieldError(
-                                                            'status',
-                                                        )}
-                                                    />
-                                                </div>
-
-                                                <div className="space-y-1">
-                                                    <Label
-                                                        htmlFor={`post-published-at-${lang.id}`}
-                                                    >
-                                                        Tanggal publish (
-                                                        {lang.code})
-                                                    </Label>
-                                                    <Input
-                                                        id={`post-published-at-${lang.id}`}
-                                                        type="datetime-local"
-                                                        value={t.published_at}
-                                                        onChange={(e) =>
-                                                            updateTranslation(
-                                                                lang.id,
-                                                                {
-                                                                    published_at:
-                                                                        e.target
-                                                                            .value,
-                                                                },
-                                                            )
-                                                        }
-                                                    />
-                                                    <InputError
-                                                        message={fieldError(
-                                                            'published_at',
-                                                        )}
-                                                    />
-                                                </div>
-                                            </div>
-
                                             <div className="space-y-1">
                                                 <Label
                                                     htmlFor={`post-meta-title-${lang.id}`}
@@ -655,6 +591,32 @@ export default function PostForm({
                         </div>
 
                         <div className="space-y-4">
+                            {activeLanguage !== undefined && (
+                                <PublishBox
+                                    idPrefix="post"
+                                    languageId={activeLanguage.id}
+                                    languageCode={activeLanguage.code}
+                                    languageName={activeLanguage.name}
+                                    status={activeTranslation.status}
+                                    publishedAt={activeTranslation.published_at}
+                                    onStatusChange={(status) =>
+                                        updateTranslation(activeLanguage.id, {
+                                            status,
+                                        })
+                                    }
+                                    onPublishedAtChange={(published_at) =>
+                                        updateTranslation(activeLanguage.id, {
+                                            published_at,
+                                        })
+                                    }
+                                    statusError={activeFieldError('status')}
+                                    publishedAtError={activeFieldError(
+                                        'published_at',
+                                    )}
+                                    processing={form.processing}
+                                    cancelHref={postsRoutes.index.url()}
+                                />
+                            )}
                             <div className="space-y-1">
                                 <Label htmlFor="post-type">Jenis konten</Label>
                                 <Select
@@ -857,15 +819,6 @@ export default function PostForm({
                                 />
                             </div>
                         </div>
-                    </div>
-
-                    <div className="flex gap-2">
-                        <Button type="submit" disabled={form.processing}>
-                            {form.processing ? 'Menyimpan…' : 'Simpan'}
-                        </Button>
-                        <Button variant="outline" asChild>
-                            <a href={postsRoutes.index.url()}>Batal</a>
-                        </Button>
                     </div>
                 </form>
             </div>
