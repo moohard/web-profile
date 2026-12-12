@@ -104,6 +104,9 @@ export function RevisionHistoryDialog({
             return;
         }
 
+        // Batasan cakupan: hanya judul + HTML yang dipulihkan ke form.
+        // Payload JSON utuh tetap tersimpan di server untuk arsip dan
+        // tidak dirender mentah ke halaman.
         onRestore({
             title: selected.title ?? '',
             body: selected.body ?? '',

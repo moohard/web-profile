@@ -33,7 +33,7 @@ class PostRevisionController extends Controller
             ->where('revisionable_id', $post->id)
             ->where('language_id', $validated['language_id'])
             ->latest('id')
-            ->limit(25)
+            ->limit(ContentRevision::RETENTION_LIMIT)
             ->get()
             ->map(fn (ContentRevision $revision): array => [
                 'id' => $revision->id,

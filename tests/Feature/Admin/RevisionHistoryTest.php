@@ -25,6 +25,22 @@ function historyEditor(): User
     return User::factory()->create()->assignRole(UserRole::Editor->value);
 }
 
+it('endpoint revisi mengembalikan seluruh retensi (50), bukan 25', function () {
+    $editor = historyEditor();
+    $post = Post::factory()->withTranslation('id', $this->idLang, [
+        'title' => 'V1',
+    ])->create(['type_id' => $this->type->id]);
+
+    for ($i = 1; $i <= 55; $i++) {
+        ContentRevision::snapshotFor($post, $this->idLang, "V{$i}", null);
+    }
+
+    $this->actingAs($editor)
+        ->getJson("/admin/posts/{$post->id}/revisions?language_id={$this->idLang}")
+        ->assertOk()
+        ->assertJsonCount(ContentRevision::RETENTION_LIMIT, 'revisions');
+});
+
 it('GET revisi artikel mengembalikan snapshot terbaru dulu', function () {
     $editor = historyEditor();
     $post = Post::factory()->withTranslation('id', $this->idLang, [

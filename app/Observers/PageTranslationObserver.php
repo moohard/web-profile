@@ -40,6 +40,11 @@ class PageTranslationObserver
      * Ambil seluruh konten original sebagai array (kolom JSON) agar snapshot
      * tidak lossy bila struktur memiliki key selain `html`.
      *
+     * BATASAN RESTORE: payload utuh disimpan untuk arsip/audit, tetapi UI
+     * dialog Riwayat hanya memulihkan judul + HTML (kolom `title`/`body`)
+     * karena form tak punya field untuk key JSON lain. Payload tidak pernah
+     * dirender mentah ke halaman.
+     *
      * @return array<string, mixed>
      */
     private static function originalContent(PageTranslation $translation): array

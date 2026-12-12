@@ -33,7 +33,7 @@ class PageRevisionController extends Controller
             ->where('revisionable_type', $page->getMorphClass())
             ->where('revisionable_id', $page->id)
             ->where('language_id', $validated['language_id'])
-            ->limit(25)
+            ->limit(ContentRevision::RETENTION_LIMIT)
             ->latest('id')
             ->get()
             ->map(fn (ContentRevision $revision): array => [
