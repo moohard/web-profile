@@ -33,8 +33,9 @@ class PostRequest extends FormRequest
     {
         return [
             // Token optimistic locking — wajib cocok saat update, diabaikan
-            // saat tambah.
-            'lock_version' => ['sometimes', 'integer', 'min:0'],
+            // saat tambah. Null eksplisit (restore snapshot lama) lolos
+            // validasi lalu ditolak assertFresh dengan pesan stale.
+            'lock_version' => ['sometimes', 'nullable', 'integer', 'min:0'],
             'type_id' => ['required', 'integer', 'exists:content_types,id'],
             'category_id' => ['nullable', 'integer', 'exists:categories,id'],
             'tags' => ['nullable', 'array'],

@@ -119,6 +119,87 @@ it('update halaman dengan lock_version basi ditolak tanpa mengubah data', functi
         ->toBe('Judul B');
 });
 
+it('update artikel tanpa lock_version ditolak tanpa mengubah data', function () {
+    $editor = lockingEditor();
+    $post = Post::factory()->withTranslation('id', $this->idLang, [
+        'title' => 'Judul Awal',
+    ])->create(['type_id' => $this->type->id]);
+
+    // Tab lama / klien tanpa token — mis. dibuka sebelum deploy locking.
+    $this->actingAs($editor)->put("/admin/posts/{$post->id}", [
+        'type_id' => $this->type->id,
+        'translations' => [[
+            'language_id' => $this->idLang,
+            'title' => 'Judul Tanpa Token',
+            'body' => '<p>X</p>',
+            'status' => 'Draft',
+        ]],
+    ])->assertRedirect()
+        ->assertSessionHasErrors('lock_version');
+
+    $post->refresh();
+
+    expect($post->lock_version)->toBe(0)
+        ->and($post->translations()->firstOrFail()->title)->toBe('Judul Awal');
+});
+
+it('update halaman tanpa lock_version ditolak tanpa mengubah data', function () {
+    $editor = lockingEditor();
+    $page = Page::factory()->create();
+    PageTranslation::factory()->for($page)->create([
+        'language_id' => $this->idLang,
+        'title' => 'Judul Awal',
+    ]);
+
+    $this->actingAs($editor)->put("/admin/pages/{$page->id}", [
+        'mode' => PageMode::Template->value,
+        'template_key' => 'landing',
+        'hero_enabled' => false,
+        'sidebar_enabled' => false,
+        'translations' => [[
+            'language_id' => $this->idLang,
+            'title' => 'Judul Tanpa Token',
+            'content' => '<p>X</p>',
+            'status' => 'Draft',
+        ]],
+    ])->assertRedirect()
+        ->assertSessionHasErrors('lock_version');
+
+    $page->refresh();
+
+    expect($page->lock_version)->toBe(0)
+        ->and(PageTranslation::query()->where('page_id', $page->id)->firstOrFail()->title)
+        ->toBe('Judul Awal');
+});
+
+it('update artikel dengan lock_version null eksplisit ditolak pesan stale', function () {
+    $editor = lockingEditor();
+    $post = Post::factory()->withTranslation('id', $this->idLang, [
+        'title' => 'Judul Awal',
+    ])->create(['type_id' => $this->type->id]);
+
+    // Restore snapshot lama mengirim null — lolos validasi, ditolak
+    // assertFresh dengan pesan stale (bukan pesan validasi integer).
+    $this->actingAs($editor)->put("/admin/posts/{$post->id}", [
+        'lock_version' => null,
+        'type_id' => $this->type->id,
+        'translations' => [[
+            'language_id' => $this->idLang,
+            'title' => 'Judul Null',
+            'body' => '<p>X</p>',
+            'status' => 'Draft',
+        ]],
+    ])->assertRedirect()
+        ->assertSessionHasErrors([
+            'lock_version' => 'Data ini baru saja diubah orang lain. Muat ulang halaman dan ulangi perubahan Anda.',
+        ]);
+
+    $post->refresh();
+
+    expect($post->lock_version)->toBe(0)
+        ->and($post->translations()->firstOrFail()->title)->toBe('Judul Awal');
+});
+
 it('form artikel dan halaman mengirim token dan menampilkan konflik lock', function () {
     $postSource = file_get_contents(resource_path('js/pages/admin/posts/form.tsx'));
     $pageSource = file_get_contents(resource_path('js/pages/admin/pages/form.tsx'));

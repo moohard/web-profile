@@ -24,7 +24,10 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { buildAutosaveKey, useLocalAutosave } from '@/hooks/use-local-autosave';
-import { reconcileSnapshotTranslations } from '@/lib/autosave-restore';
+import {
+    reconcileSnapshotTranslations,
+    resolveSnapshotLockVersion,
+} from '@/lib/autosave-restore';
 import { erroredLanguageId } from '@/lib/translation-errors';
 import { dashboard } from '@/routes/admin';
 import * as aiRoutes from '@/routes/admin/ai';
@@ -77,8 +80,11 @@ type TranslationFormState = {
 };
 
 type PageFormData = {
-    /** Token optimistic locking — dikirim apa adanya, tak dari snapshot. */
-    lock_version: number;
+    /**
+     * Token optimistic locking. Null berarti tak diketahui (restore dari
+     * snapshot lama) — backend menolak sampai rebase/buang eksplisit.
+     */
+    lock_version: number | null;
     mode: 'Code' | 'Template';
     template_key: string;
     hero_enabled: boolean;
@@ -260,11 +266,16 @@ export default function PageForm({
         {
             key: buildAutosaveKey(userId, 'page', page?.id ?? 'new'),
             serverUpdatedAt: page?.updated_at ?? null,
+            serverLockVersion: page?.lock_version ?? null,
             enabled: form.isDirty && !form.processing,
         },
     );
 
     function restoreAutosave() {
+        // Token dasar snapshot dibaca SEBELUM restore menutup tawaran.
+        // Data draft dikirim dengan token asalnya — bila server sudah
+        // berubah, backend menolak dan pengguna rebase eksplisit.
+        const baseToken = autosave.backup?.baseLockVersion ?? null;
         const restored = autosave.restore();
 
         if (!restored || typeof restored !== 'object') {
@@ -290,8 +301,9 @@ export default function PageForm({
         }
 
         form.setData({
-            // Token milik sesi ini — jangan timpa dari snapshot basi.
-            lock_version: form.data.lock_version,
+            // Pertahankan token asal snapshot; null = tak diketahui
+            // (snapshot lama) → submit ditolak sampai rebase eksplisit.
+            lock_version: resolveSnapshotLockVersion(baseToken),
             mode:
                 snapForm.mode === 'Code' || snapForm.mode === 'Template'
                     ? snapForm.mode
@@ -315,6 +327,27 @@ export default function PageForm({
             translations: merged,
         });
     }
+
+    // Rebase eksplisit: pengguna sadar server berubah dan memilih menimpa
+    // dengan isi draft ini memakai token server kini.
+    function rebaseToServer() {
+        if (page === null) {
+            return;
+        }
+
+        form.setData('lock_version', page.lock_version);
+        autosave.rebase(page.lock_version);
+    }
+
+    // Buang isi restore lalu muat ulang agar form kembali ke data + token
+    // server terbaru (discard saja menyisakan token basi di form).
+    function discardAndReload() {
+        autosave.discard();
+        window.location.reload();
+    }
+
+    const showRestoreConflict =
+        !autosave.backup && (autosave.hasConflict || autosave.restoredUnknown);
 
     return (
         <>
@@ -341,16 +374,37 @@ export default function PageForm({
                         onDiscard={autosave.discard}
                     />
                 )}
-                {!autosave.backup && autosave.hasConflict && (
-                    <p
+                {showRestoreConflict && (
+                    <div
                         role="alert"
                         data-testid="autosave-conflict"
-                        className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm dark:border-amber-800 dark:bg-amber-950"
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm dark:border-amber-800 dark:bg-amber-950"
                     >
-                        Perhatian: draft ini dibuat dari versi lama — data di
-                        server sudah berubah. Menyimpan akan menimpa perubahan
-                        orang lain.
-                    </p>
+                        <p>
+                            {autosave.restoredUnknown
+                                ? 'Perhatian: versi dasar draft ini tidak diketahui — bandingkan dengan data server. Menyimpan akan ditolak sampai Anda rebase atau membuang draft ini.'
+                                : 'Perhatian: draft ini dibuat dari versi lama — data di server sudah berubah. Menyimpan akan ditolak sampai Anda rebase atau membuang draft ini.'}
+                        </p>
+                        <div className="flex gap-2">
+                            {isEditing && (
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    onClick={rebaseToServer}
+                                >
+                                    Gunakan versi server
+                                </Button>
+                            )}
+                            <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                onClick={discardAndReload}
+                            >
+                                Buang draft
+                            </Button>
+                        </div>
+                    </div>
                 )}
                 {!autosave.backup && autosave.lastSavedAt && (
                     <p className="text-xs text-muted-foreground">

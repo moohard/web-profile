@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { reconcileSnapshotTranslations } from './autosave-restore';
+import {
+    reconcileSnapshotTranslations,
+    resolveSnapshotLockVersion,
+} from './autosave-restore';
 
 type DummyTranslation = {
     language_id: number;
@@ -61,5 +64,18 @@ describe('reconcileSnapshotTranslations', () => {
         );
 
         expect(merged).toEqual({ 1: { language_id: 1, title: 'bawaan' } });
+    });
+});
+
+describe('resolveSnapshotLockVersion', () => {
+    it('mempertahankan integer >= 0 termasuk 0', () => {
+        expect(resolveSnapshotLockVersion(0)).toBe(0);
+        expect(resolveSnapshotLockVersion(7)).toBe(7);
+    });
+
+    it('mengembalikan null untuk hilang atau tak valid', () => {
+        for (const bad of [undefined, null, '1', -1, 1.5, Number.NaN, {}, []]) {
+            expect(resolveSnapshotLockVersion(bad)).toBeNull();
+        }
     });
 });
