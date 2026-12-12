@@ -35,6 +35,7 @@ export default defineConfig({
             DB_CONNECTION: 'sqlite',
             DB_DATABASE: dbPath,
             SESSION_SECURE_COOKIE: 'false',
+            E2E_RELAX_LOGIN_LIMIT: 'true',
         },
     },
 });

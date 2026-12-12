@@ -63,6 +63,31 @@ test('users can logout', function () {
     $this->assertGuest();
 });
 
+test('login beruntun tidak di-throttle saat flag e2e aktif', function () {
+    $_SERVER['E2E_RELAX_LOGIN_LIMIT'] = 'true';
+    $_ENV['E2E_RELAX_LOGIN_LIMIT'] = 'true';
+
+    try {
+        $user = User::factory()->create();
+
+        // Suite browser login belasan kali dalam satu run.
+        for ($i = 0; $i < 7; $i++) {
+            $this->post(route('logout'));
+
+            $response = $this->post(route('login.store'), [
+                'email' => $user->email,
+                'password' => 'password',
+            ]);
+
+            // Redirect (bukan 429): target boleh /admin atau intended.
+            $response->assertRedirect();
+            $this->assertAuthenticated();
+        }
+    } finally {
+        unset($_SERVER['E2E_RELAX_LOGIN_LIMIT'], $_ENV['E2E_RELAX_LOGIN_LIMIT']);
+    }
+});
+
 test('users are rate limited', function () {
     $user = User::factory()->create();
 

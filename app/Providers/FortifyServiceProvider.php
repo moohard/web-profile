@@ -78,7 +78,11 @@ class FortifyServiceProvider extends ServiceProvider
         RateLimiter::for('login', function (Request $request) {
             $throttleKey = Str::transliterate(Str::lower($request->input(Fortify::username())).'|'.$request->ip());
 
-            return Limit::perMinute(5)->by($throttleKey);
+            // Suite browser login belasan kali dalam satu run; longgarkan
+            // hanya saat flag e2e eksplisit. Default tetap 5/menit.
+            $max = env('E2E_RELAX_LOGIN_LIMIT', false) ? 1000 : 5;
+
+            return Limit::perMinute($max)->by($throttleKey);
         });
 
         RateLimiter::for('passkeys', function (Request $request) {
