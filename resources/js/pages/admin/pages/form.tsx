@@ -336,6 +336,7 @@ export default function PageForm({
         }
 
         form.setData('lock_version', page.lock_version);
+        form.clearErrors('lock_version');
         autosave.rebase(page.lock_version);
     }
 
@@ -346,8 +347,13 @@ export default function PageForm({
         window.location.reload();
     }
 
+    // Penolakan backend (token basi/null) juga membuka jalan keluar walau
+    // hook tak menandai konflik — mis. draft tanpa riwayat restore.
     const showRestoreConflict =
-        !autosave.backup && (autosave.hasConflict || autosave.restoredUnknown);
+        !autosave.backup &&
+        (autosave.hasConflict ||
+            autosave.restoredUnknown ||
+            form.errors.lock_version !== undefined);
 
     return (
         <>
@@ -382,8 +388,8 @@ export default function PageForm({
                     >
                         <p>
                             {autosave.restoredUnknown
-                                ? 'Perhatian: versi dasar draft ini tidak diketahui — bandingkan dengan data server. Menyimpan akan ditolak sampai Anda rebase atau membuang draft ini.'
-                                : 'Perhatian: draft ini dibuat dari versi lama — data di server sudah berubah. Menyimpan akan ditolak sampai Anda rebase atau membuang draft ini.'}
+                                ? 'Perhatian: versi dasar draft ini tidak diketahui, sehingga data server mungkin sudah berubah. Menyimpan akan ditolak sampai Anda memilih salah satu tindakan berikut.'
+                                : 'Perhatian: draft ini dibuat dari versi lama dan data di server sudah berubah. Menyimpan akan ditolak sampai Anda memilih salah satu tindakan berikut.'}
                         </p>
                         <div className="flex gap-2">
                             {isEditing && (
@@ -392,7 +398,7 @@ export default function PageForm({
                                     size="sm"
                                     onClick={rebaseToServer}
                                 >
-                                    Gunakan versi server
+                                    Pertahankan draft saya (timpa versi server)
                                 </Button>
                             )}
                             <Button
@@ -401,7 +407,7 @@ export default function PageForm({
                                 variant="outline"
                                 onClick={discardAndReload}
                             >
-                                Buang draft
+                                Muat versi server (buang draft saya)
                             </Button>
                         </div>
                     </div>

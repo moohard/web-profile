@@ -128,7 +128,7 @@ function parseEpoch(value: string | null): number | null {
 
 function readBackup<T>(
     key: string,
-    serverUpdatedAt: string | null,
+    serverEpoch: number | null,
     now: number,
 ): AutosaveBackup<T> | null {
     if (typeof window === 'undefined') {
@@ -236,14 +236,12 @@ function readBackup<T>(
     // Snapshot ber-baseVersion dipertahankan dalam TTL walau tersimpan
     // sebelum update server — perubahan server bukan bukti draft lokal
     // sudah tersimpan; hasConflict yang memberi peringatan.
-    if (baseVersion === null && serverUpdatedAt !== null) {
-        const serverEpoch = Date.parse(serverUpdatedAt);
-
-        // Bandingkan epoch numerik — perbandingan string ISO salah saat
-        // zona waktu berbeda (+07:00).
-        if (!Number.isNaN(serverEpoch) && snapshot.savedAt <= serverEpoch) {
-            return null;
-        }
+    if (
+        baseVersion === null &&
+        serverEpoch !== null &&
+        snapshot.savedAt <= serverEpoch
+    ) {
+        return null;
     }
 
     return {
@@ -272,7 +270,7 @@ export function useLocalAutosave<T>(
     // Cadangan dibaca saat mount; hanya ditawarkan bila lebih baru dari
     // data server (perbandingan epoch) dan belum kedaluwarsa TTL.
     const [backup, setBackup] = useState<AutosaveBackup<T> | null>(() =>
-        readBackup<T>(key, serverUpdatedAt, Date.now()),
+        readBackup<T>(key, parseEpoch(serverUpdatedAt), Date.now()),
     );
     const [lastSavedAt, setLastSavedAt] = useState<number | null>(null);
     const dataRef = useRef(data);
@@ -296,9 +294,9 @@ export function useLocalAutosave<T>(
     const [restoredLockBase, setRestoredLockBase] = useState<number | null>(
         null,
     );
-    // True bila restore berasal dari snapshot tanpa dasar versi/token —
-    // submit berisiko ditolak backend; pengguna perlu rebase/buang.
-    const [restoredUnknown, setRestoredUnknown] = useState(false);
+    // True sejak restore sampai buang/ganti record — penanda bahwa dasar
+    // draft berasal dari snapshot, sehingga layak dinilai unknown/konflik.
+    const [restored, setRestored] = useState(false);
 
     // Sinkron ref terbaru di effect (tulis ref saat render dilarang React 19).
     useEffect(() => {
@@ -313,18 +311,25 @@ export function useLocalAutosave<T>(
     // agar backup/lastSavedAt tak basi mengikuti key lama. Sinkronisasi dari
     // external store (localStorage) adalah kasus sah untuk effect; render
     // beruntun hanya terjadi saat key berganti, bukan tiap render.
+    //
+    // Props versi server SENGAJA bukan dependensi: redirect back setelah
+    // submit ditolak membawa lock_version/updated_at baru sementara isi form
+    // masih berbasis token lama. Memajukan dasar draft di titik itu membuat
+    // snapshot berikutnya mengklaim token yang tak mendasari kontennya, dan
+    // restore setelah reload bisa menimpa editor lain tanpa rebase eksplisit.
+    // Dasar hanya maju saat mount, ganti record, restore, atau rebase.
     /* eslint-disable react-hooks/set-state-in-effect -- sinkronisasi localStorage saat key berganti */
     useEffect(() => {
         lastWrittenRef.current = null;
         killedRef.current = false;
-        baseEpochRef.current = parseEpoch(serverUpdatedAt);
-        baseLockRef.current = serverLockVersion;
+        baseEpochRef.current = serverEpochRef.current;
+        baseLockRef.current = serverLockRef.current;
+        setRestored(false);
         setRestoredBase(null);
         setRestoredLockBase(null);
-        setRestoredUnknown(false);
         setLastSavedAt(null);
-        setBackup(readBackup<T>(key, serverUpdatedAt, Date.now()));
-    }, [key, serverUpdatedAt, serverLockVersion]);
+        setBackup(readBackup<T>(key, serverEpochRef.current, Date.now()));
+    }, [key]);
     /* eslint-enable react-hooks/set-state-in-effect */
 
     const writeSnapshot = useCallback(() => {
@@ -418,9 +423,9 @@ export function useLocalAutosave<T>(
         }
 
         lastWrittenRef.current = null;
+        setRestored(false);
         setRestoredBase(null);
         setRestoredLockBase(null);
-        setRestoredUnknown(false);
         setBackup(null);
     }, [key]);
 
@@ -434,11 +439,9 @@ export function useLocalAutosave<T>(
 
         baseEpochRef.current = backup.baseVersion;
         baseLockRef.current = backup.baseLockVersion;
+        setRestored(true);
         setRestoredBase(backup.baseVersion);
         setRestoredLockBase(backup.baseLockVersion);
-        setRestoredUnknown(
-            backup.baseVersion === null && backup.baseLockVersion === null,
-        );
         setBackup(null);
 
         return backup.data;
@@ -451,7 +454,6 @@ export function useLocalAutosave<T>(
         baseEpochRef.current = serverEpochRef.current;
         setRestoredBase(serverEpochRef.current);
         setRestoredLockBase(serverToken);
-        setRestoredUnknown(false);
     }, []);
 
     // Konflik antar editor: token sumber kebenaran bila kedua sisi
@@ -485,16 +487,34 @@ export function useLocalAutosave<T>(
         isConflict(backup.baseLockVersion, backup.baseVersion);
     const restoredConflict = isConflict(restoredLockBase, restoredBase);
     const hasConflict = backupConflict || restoredConflict;
-    // Snapshot lama tanpa dasar versi/token di record tersimpan: konflik
-    // tak dapat dipastikan — tandai agar pengguna membandingkan manual.
+    // Record baru tak punya pembanding sama sekali — dasar "tak dikenal"
+    // hanya bermakna bila ada versi/token server untuk dibandingkan.
+    const hasServerBase = serverEpoch !== null || serverLock !== null;
+
+    /**
+     * Dasar draft tak dikenal bila tak dapat divalidasi. Pada record
+     * ber-locking, token null tak pernah sah walau timestamp cocok: snapshot
+     * dari versi aplikasi sebelumnya punya baseVersion tetapi belum punya
+     * baseLockVersion, dan detik yang sama tidak membuktikan token berlaku.
+     * Tanpa locking, timestamp tetap satu-satunya pembanding.
+     */
+    function isUnknownBase(
+        baseLock: number | null,
+        baseEpochValue: number | null,
+    ): boolean {
+        return serverLock !== null
+            ? baseLock === null
+            : baseEpochValue === null;
+    }
+
     const baseUnknown =
         backup !== null &&
-        backup.baseVersion === null &&
-        backup.baseLockVersion === null &&
-        (serverEpoch !== null || serverLock !== null);
-    // Berlaku hanya untuk record tersimpan; record baru tak punya pembanding.
+        hasServerBase &&
+        isUnknownBase(backup.baseLockVersion, backup.baseVersion);
     const restoredUnknownEffective =
-        restoredUnknown && (serverEpoch !== null || serverLock !== null);
+        restored &&
+        hasServerBase &&
+        isUnknownBase(restoredLockBase, restoredBase);
 
     return {
         /** Cadangan yang menunggu keputusan (null bila tak ada/kadaluarsa). */
@@ -503,9 +523,9 @@ export function useLocalAutosave<T>(
         lastSavedAt,
         /** True bila server berubah setelah versi dasar draft dibuat. */
         hasConflict,
-        /** True bila dasar versi draft tak dikenal (snapshot lama). */
+        /** True bila dasar draft tak dapat divalidasi (token/versi hilang). */
         baseUnknown,
-        /** True bila restore tanpa dasar versi/token di record tersimpan. */
+        /** True bila draft hasil restore punya dasar yang tak dapat divalidasi. */
         restoredUnknown: restoredUnknownEffective,
         restore,
         discard,
