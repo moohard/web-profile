@@ -12,6 +12,7 @@ use App\Models\PageTranslation;
 use App\Models\Post;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Schema;
 
 uses(RefreshDatabase::class);
 
@@ -25,6 +26,16 @@ function revisionEditor(): User
 {
     return User::factory()->create()->assignRole(UserRole::Editor->value);
 }
+
+it('nama index content_revisions muat di batas MySQL 64 karakter', function () {
+    $indexes = Schema::getIndexes('content_revisions');
+
+    expect($indexes)->not->toBeEmpty();
+
+    foreach ($indexes as $index) {
+        expect(strlen($index['name']))->toBeLessThanOrEqual(64);
+    }
+});
 
 it('update terjemahan menyentuh updated_at induk untuk deteksi konflik', function () {
     $post = Post::factory()->withTranslation('id', $this->idLang, [

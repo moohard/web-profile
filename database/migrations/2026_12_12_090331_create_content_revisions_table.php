@@ -24,7 +24,12 @@ return new class extends Migration
             $table->json('payload')->nullable();
             $table->timestamps();
 
-            $table->index(['revisionable_type', 'revisionable_id', 'language_id']);
+            // Nama eksplisit: bawaan Laravel 69 karakter > batas MySQL 64.
+            // Kolom id membantu latest('id') pada endpoint + prune retensi.
+            $table->index(
+                ['revisionable_type', 'revisionable_id', 'language_id', 'id'],
+                'content_revisions_lookup_idx',
+            );
         });
     }
 
