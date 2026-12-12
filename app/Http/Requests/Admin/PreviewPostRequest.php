@@ -11,7 +11,11 @@ class PreviewPostRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->can('create', Post::class) ?? false;
+        $user = $this->user();
+
+        // Pratinjau dipakai di halaman tambah (create) maupun ubah (update).
+        return $user !== null
+            && ($user->can('create', Post::class) || $user->can('posts.update'));
     }
 
     /**

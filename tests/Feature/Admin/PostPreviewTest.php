@@ -27,6 +27,16 @@ it('Editor dapat preview artikel yang disanitasi tanpa menyimpan Post', function
     expect(Post::query()->count())->toBe($countBefore);
 });
 
+it('pengguna update-tanpa-create tetap dapat preview artikel', function () {
+    $user = User::factory()->create();
+    $user->givePermissionTo('access-admin', 'posts.update');
+
+    $this->actingAs($user)->postJson('/admin/posts/preview', [
+        'title' => 'Judul',
+        'body' => '<p>Isi</p>',
+    ])->assertOk();
+});
+
 it('tamu tidak dapat preview artikel', function () {
     $this->postJson('/admin/posts/preview', [
         'title' => 'Judul',

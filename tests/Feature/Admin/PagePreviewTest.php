@@ -52,6 +52,18 @@ it('Editor tidak dapat preview Code sedangkan Admin dapat', function () {
         ->assertJsonPath('preview.content', '<section class="layout"><p>Isi</p></section>');
 });
 
+it('pengguna update-tanpa-create tetap dapat preview halaman', function () {
+    $user = User::factory()->create();
+    $user->givePermissionTo('access-admin', 'pages.update');
+
+    $this->actingAs($user)->postJson('/admin/pages/preview', [
+        'mode' => PageMode::Template->value,
+        'template_key' => 'landing',
+        'title' => 'Judul',
+        'content' => '<p>Isi</p>',
+    ])->assertOk();
+});
+
 it('preview menolak template key di luar registry', function () {
     $admin = User::where('email', config('admin.email'))->firstOrFail();
 

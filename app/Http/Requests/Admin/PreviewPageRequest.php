@@ -17,7 +17,10 @@ class PreviewPageRequest extends FormRequest
     {
         $user = $this->user();
 
-        if ($user === null || ! $user->can('create', Page::class)) {
+        // Pratinjau dipakai di halaman tambah (create) maupun ubah (update).
+        if ($user === null
+            || (! $user->can('create', Page::class) && ! $user->can('pages.update'))
+        ) {
             return false;
         }
 
