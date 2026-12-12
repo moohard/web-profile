@@ -83,6 +83,9 @@ export default function BannerFormPage({
 }) {
     const defaultLangId = languages[0]?.id ?? 1;
     const [activeLangId, setActiveLangId] = useState<number>(defaultLangId);
+    const [imagePreview, setImagePreview] = useState<string>(
+        banner?.image_path ?? '',
+    );
 
     const form = useForm<BannerForm>({
         image_path: banner?.image_path ?? '',
@@ -166,16 +169,19 @@ export default function BannerFormPage({
                         </p>
 
                         <div className="space-y-2">
-                            <Label htmlFor="image_path">
-                                Gambar Poster Banner
-                            </Label>
+                            <Label>Gambar Poster Banner</Label>
+                            {imagePreview !== '' && (
+                                <img
+                                    src={imagePreview}
+                                    alt=""
+                                    className="aspect-[16/7] w-full rounded-md border object-cover"
+                                />
+                            )}
                             <MediaPicker
-                                id="image_path"
-                                value={form.data.image_path}
-                                onChange={(value) =>
-                                    form.setData('image_path', value)
-                                }
-                                placeholder="Pilih atau unggah poster dari pustaka media..."
+                                onPick={(_mediaId, url) => {
+                                    form.setData('image_path', url);
+                                    setImagePreview(url);
+                                }}
                             />
                             <InputError message={form.errors.image_path} />
                         </div>

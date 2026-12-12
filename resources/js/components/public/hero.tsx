@@ -7,6 +7,7 @@ import {
     Play,
 } from 'lucide-react';
 import { AnimatePresence, m, useReducedMotion } from 'motion/react';
+import type { Variants } from 'motion/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { HeroBannerItem } from '@/layouts/public-layout';
 import { cn } from '@/lib/utils';
@@ -209,7 +210,7 @@ export function Hero({
         }
     };
 
-    const slideVariants = {
+    const slideVariants: Variants = {
         enter: (dir: number) =>
             reduce
                 ? { opacity: 0 }

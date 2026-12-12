@@ -9,6 +9,7 @@ import { IntegrityZones } from '@/components/public/home/integrity-zones';
 import { LiveInfoCards } from '@/components/public/home/live-info-cards';
 import type { LiveInfoItem } from '@/components/public/home/live-info-cards';
 import { NewsSection } from '@/components/public/home/news-section';
+import type { PostItem } from '@/components/public/home/news-section';
 import { QuickAccess } from '@/components/public/home/quick-access';
 import type { QuickAccessItem } from '@/components/public/home/quick-access-items';
 import { Section } from '@/components/public/home/section';
@@ -26,14 +27,8 @@ import type {
 import PublicLayout from '@/layouts/public-layout';
 import type { PublicUiStrings } from '@/types/public-ui-strings';
 
-type HomePost = {
-    id: number | string;
-    title: string;
-    url: string;
-    excerpt?: string | null;
-    published_at?: string | null;
-    featured?: string | null;
-};
+/** Alias tipe item berita — bentuknya sama dengan yang dirender NewsSection. */
+type HomePost = PostItem;
 
 type AwardItem = {
     id: number;
