@@ -134,7 +134,8 @@ test.describe('Alur admin artikel', () => {
         await page.getByRole('button', { name: 'Pulihkan' }).click();
         await expect(page.locator('#post-title-1')).toHaveValue(title);
 
-        // Logout membersihkan draft akun ini.
+        // Logout membersihkan draft akun ini (sinyal logout lintas tab
+        // boleh tersisa).
         await page.locator('[data-test="sidebar-menu-button"]').click();
         await page.locator('[data-test="logout-button"]').click();
         await page.waitForURL((url) => !url.pathname.startsWith('/admin'));
@@ -144,7 +145,11 @@ test.describe('Alur admin artikel', () => {
             for (let i = 0; i < localStorage.length; i++) {
                 const name = localStorage.key(i);
 
-                if (name !== null && name.startsWith('autosave:')) {
+                if (
+                    name !== null &&
+                    name.startsWith('autosave:') &&
+                    !name.startsWith('autosave:logout:')
+                ) {
                     names.push(name);
                 }
             }

@@ -4,6 +4,7 @@ import {
     AUTOSAVE_SCHEMA_VERSION,
     AUTOSAVE_TTL_MS,
     buildAutosaveKey,
+    buildLogoutKey,
     clearAutosaveForUser,
     useLocalAutosave,
 } from './use-local-autosave';
@@ -333,7 +334,44 @@ describe('useLocalAutosave', () => {
         expect(window.localStorage.getItem(KEY)).toBeNull();
     });
 
-    it('berhenti menulis saat key dihapus dari tab lain (logout lintas tab)', () => {
+    it('logout menulis sinyal khusus per akun', () => {
+        clearAutosaveForUser(7);
+
+        expect(window.localStorage.getItem(buildLogoutKey(7))).not.toBeNull();
+    });
+
+    it('berhenti menulis saat sinyal logout akun sendiri diterima tanpa snapshot', () => {
+        const { rerender } = renderHook(
+            ({ data }: { data: { judul: string } }) =>
+                useLocalAutosave(data, {
+                    key: KEY,
+                    serverUpdatedAt: null,
+                    enabled: true,
+                }),
+            { initialProps: { data: { judul: 'awal' } } },
+        );
+
+        // Sinyal logout tab lain sebelum key ini pernah tertulis.
+        act(() => {
+            window.dispatchEvent(
+                new StorageEvent('storage', {
+                    key: buildLogoutKey(7),
+                    oldValue: null,
+                    newValue: String(Date.now()),
+                }),
+            );
+        });
+
+        rerender({ data: { judul: 'ketikan sesudah logout' } });
+
+        act(() => {
+            vi.advanceTimersByTime(60000);
+        });
+
+        expect(window.localStorage.getItem(KEY)).toBeNull();
+    });
+
+    it('tetap menulis saat draft dihapus tab lain (simpan/buang biasa)', () => {
         const { rerender } = renderHook(
             ({ data }: { data: { judul: string } }) =>
                 useLocalAutosave(data, {
@@ -349,7 +387,7 @@ describe('useLocalAutosave', () => {
         });
         expect(window.localStorage.getItem(KEY)).not.toBeNull();
 
-        // Tab lain logout: hapus key + event storage (hanya fire antar-tab).
+        // Tab lain simpan/buang: hapus key draft TANPA sinyal logout.
         act(() => {
             window.localStorage.removeItem(KEY);
             window.dispatchEvent(
@@ -361,13 +399,46 @@ describe('useLocalAutosave', () => {
             );
         });
 
-        rerender({ data: { judul: 'ketikan sesudah logout' } });
+        rerender({ data: { judul: 'lanjut mengetik' } });
 
         act(() => {
-            vi.advanceTimersByTime(60000);
+            vi.advanceTimersByTime(30000);
         });
 
-        expect(window.localStorage.getItem(KEY)).toBeNull();
+        const stored = JSON.parse(
+            window.localStorage.getItem(KEY) ?? 'null',
+        ) as { data: unknown };
+        expect(stored.data).toEqual({ judul: 'lanjut mengetik' });
+    });
+
+    it('mengabaikan sinyal logout milik akun lain', () => {
+        const { rerender } = renderHook(
+            ({ data }: { data: { judul: string } }) =>
+                useLocalAutosave(data, {
+                    key: KEY,
+                    serverUpdatedAt: null,
+                    enabled: true,
+                }),
+            { initialProps: { data: { judul: 'awal' } } },
+        );
+
+        act(() => {
+            window.dispatchEvent(
+                new StorageEvent('storage', {
+                    key: buildLogoutKey(9),
+                    oldValue: null,
+                    newValue: String(Date.now()),
+                }),
+            );
+        });
+
+        rerender({ data: { judul: 'lanjut mengetik' } });
+
+        act(() => {
+            vi.advanceTimersByTime(30000);
+        });
+
+        expect(window.localStorage.getItem(KEY)).not.toBeNull();
     });
 
     it('menulis baseVersion dari updated_at server', () => {
@@ -439,6 +510,52 @@ describe('useLocalAutosave', () => {
         expect(result.current.hasConflict).toBe(false);
     });
 
+    it('tetap menawarkan draft ber-baseVersion walau tersimpan sebelum update server', () => {
+        // A buka 09:00, autosave 09:15; B simpan 09:30; A kembali 09:45.
+        // Draft A belum pernah ke server — wajib ditawarkan + konflik.
+        seedBackup(KEY, {
+            version: 1,
+            savedAt: Date.parse('2026-12-12T09:15:00Z'),
+            baseVersion: Date.parse('2026-12-12T09:00:00Z'),
+            data: { judul: 'draft A' },
+        });
+
+        const { result } = renderHook(() =>
+            useLocalAutosave(
+                { judul: 'server B' },
+                {
+                    key: KEY,
+                    serverUpdatedAt: '2026-12-12T09:30:00Z',
+                    enabled: false,
+                },
+            ),
+        );
+
+        expect(result.current.backup?.data).toEqual({ judul: 'draft A' });
+        expect(result.current.hasConflict).toBe(true);
+    });
+
+    it('tetap memakai fallback savedAt untuk snapshot tanpa baseVersion', () => {
+        seedBackup(KEY, {
+            version: 1,
+            savedAt: Date.parse('2026-12-12T08:00:00Z'),
+            data: { judul: 'basi' },
+        });
+
+        const { result } = renderHook(() =>
+            useLocalAutosave(
+                { judul: 'server' },
+                {
+                    key: KEY,
+                    serverUpdatedAt: '2026-12-12T09:00:00Z',
+                    enabled: false,
+                },
+            ),
+        );
+
+        expect(result.current.backup).toBeNull();
+    });
+
     it('tanpa konflik untuk snapshot lama tanpa baseVersion', () => {
         seedBackup(KEY, {
             version: 1,
@@ -458,6 +575,96 @@ describe('useLocalAutosave', () => {
         );
 
         expect(result.current.backup).not.toBeNull();
+        expect(result.current.hasConflict).toBe(false);
+    });
+
+    it('konflik bertahan setelah restore, autosave ulang, dan reload', () => {
+        seedBackup(KEY, {
+            version: 1,
+            savedAt: Date.parse('2026-12-12T09:15:00Z'),
+            baseVersion: Date.parse('2026-12-12T09:00:00Z'),
+            data: { judul: 'draft A' },
+        });
+
+        const first = renderHook(() =>
+            useLocalAutosave(
+                { judul: 'server B' },
+                {
+                    key: KEY,
+                    serverUpdatedAt: '2026-12-12T09:30:00Z',
+                    enabled: true,
+                },
+            ),
+        );
+
+        expect(first.result.current.hasConflict).toBe(true);
+
+        let restored: { judul: string } | null = null;
+
+        act(() => {
+            restored = first.result.current.restore();
+        });
+        expect(restored).toEqual({ judul: 'draft A' });
+
+        // Konflik tetap tampil sampai simpan/buang eksplisit.
+        expect(first.result.current.hasConflict).toBe(true);
+
+        // Autosave ulang memakai baseVersion asal, bukan versi server kini.
+        act(() => {
+            vi.advanceTimersByTime(30000);
+        });
+
+        const rewritten = JSON.parse(
+            window.localStorage.getItem(KEY) ?? 'null',
+        ) as { baseVersion: number };
+        expect(rewritten.baseVersion).toBe(Date.parse('2026-12-12T09:00:00Z'));
+
+        // Reload: konflik tetap terdeteksi.
+        first.unmount();
+        const second = renderHook(() =>
+            useLocalAutosave(
+                { judul: 'server B' },
+                {
+                    key: KEY,
+                    serverUpdatedAt: '2026-12-12T09:30:00Z',
+                    enabled: false,
+                },
+            ),
+        );
+
+        expect(second.result.current.backup).not.toBeNull();
+        expect(second.result.current.hasConflict).toBe(true);
+    });
+
+    it('konflik hilang setelah draft dibuang', () => {
+        seedBackup(KEY, {
+            version: 1,
+            savedAt: Date.parse('2026-12-12T09:15:00Z'),
+            baseVersion: Date.parse('2026-12-12T09:00:00Z'),
+            data: { judul: 'draft A' },
+        });
+
+        const { result } = renderHook(() =>
+            useLocalAutosave(
+                { judul: 'server B' },
+                {
+                    key: KEY,
+                    serverUpdatedAt: '2026-12-12T09:30:00Z',
+                    enabled: false,
+                },
+            ),
+        );
+
+        expect(result.current.hasConflict).toBe(true);
+
+        act(() => {
+            result.current.restore();
+        });
+        expect(result.current.hasConflict).toBe(true);
+
+        act(() => {
+            result.current.discard();
+        });
         expect(result.current.hasConflict).toBe(false);
     });
 

@@ -325,6 +325,17 @@ export default function PageForm({
                         onDiscard={autosave.discard}
                     />
                 )}
+                {!autosave.backup && autosave.hasConflict && (
+                    <p
+                        role="alert"
+                        data-testid="autosave-conflict"
+                        className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm dark:border-amber-800 dark:bg-amber-950"
+                    >
+                        Perhatian: draft ini dibuat dari versi lama — data di
+                        server sudah berubah. Menyimpan akan menimpa perubahan
+                        orang lain.
+                    </p>
+                )}
                 {!autosave.backup && autosave.lastSavedAt && (
                     <p className="text-xs text-muted-foreground">
                         Draft otomatis tersimpan.

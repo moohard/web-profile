@@ -47,8 +47,17 @@ export function buildAutosaveKey(
 }
 
 /**
+ * Kunci sinyal logout per akun — terpisah dari key draft agar tab lain
+ * bisa membedakan logout dari simpan/buang biasa.
+ */
+export function buildLogoutKey(userId: number): string {
+    return `autosave:logout:user:${userId}`;
+}
+
+/**
  * Hapus seluruh draft milik pengguna — panggil saat logout agar akun
  * berikutnya di browser bersama tak ditawari draft akun sebelumnya.
+ * Menulis sinyal logout agar tab editor lain berhenti menulis draft.
  */
 export function clearAutosaveForUser(userId: number): void {
     if (typeof window === 'undefined') {
@@ -72,9 +81,25 @@ export function clearAutosaveForUser(userId: number): void {
         }
 
         doomed.forEach((name) => window.localStorage.removeItem(name));
+
+        // Sinyal lintas tab (event storage hanya fire antar-tab).
+        window.localStorage.setItem(buildLogoutKey(userId), String(Date.now()));
     } catch {
         // Penyimpanan diblokir: abaikan, sesi server tetap berakhir normal.
     }
+}
+
+/** Ambil userId dari key draft; null bila format tak dikenal. */
+function userIdFromKey(key: string): number | null {
+    const match = /^autosave:v\d+:user:(\d+):/.exec(key);
+
+    if (match === null || match[1] === undefined) {
+        return null;
+    }
+
+    const id = Number(match[1]);
+
+    return Number.isInteger(id) ? id : null;
 }
 
 /** Urai ISO server ke epoch; null bila kosong/tak valid. */
@@ -174,11 +199,15 @@ function readBackup<T>(
         return null;
     }
 
-    // Lebih lama dari data server: abaikan. Bandingkan epoch numerik —
-    // perbandingan string ISO salah saat zona waktu berbeda (+07:00).
-    if (serverUpdatedAt !== null) {
+    // Fallback savedAt HANYA untuk snapshot lama tanpa baseVersion.
+    // Snapshot ber-baseVersion dipertahankan dalam TTL walau tersimpan
+    // sebelum update server — perubahan server bukan bukti draft lokal
+    // sudah tersimpan; hasConflict yang memberi peringatan.
+    if (baseVersion === null && serverUpdatedAt !== null) {
         const serverEpoch = Date.parse(serverUpdatedAt);
 
+        // Bandingkan epoch numerik — perbandingan string ISO salah saat
+        // zona waktu berbeda (+07:00).
         if (!Number.isNaN(serverEpoch) && snapshot.savedAt <= serverEpoch) {
             return null;
         }
@@ -220,6 +249,9 @@ export function useLocalAutosave<T>(
     const killedRef = useRef(false);
     // Epoch serverUpdatedAt saat sesi dimulai — dasar versi draft ini.
     const baseEpochRef = useRef<number | null>(parseEpoch(serverUpdatedAt));
+    // Dasar versi draft yang sudah direstore — konflik tampil sampai
+    // simpan (clear) atau buang eksplisit. State agar UI ikut render.
+    const [restoredBase, setRestoredBase] = useState<number | null>(null);
 
     // Sinkron ref terbaru di effect (tulis ref saat render dilarang React 19).
     useEffect(() => {
@@ -237,6 +269,7 @@ export function useLocalAutosave<T>(
         lastWrittenRef.current = null;
         killedRef.current = false;
         baseEpochRef.current = parseEpoch(serverUpdatedAt);
+        setRestoredBase(null);
         setLastSavedAt(null);
         setBackup(readBackup<T>(key, serverUpdatedAt, Date.now()));
     }, [key, serverUpdatedAt]);
@@ -293,10 +326,21 @@ export function useLocalAutosave<T>(
             }
         }
 
-        // Event storage hanya fire antar-tab: penghapusan key sendiri
-        // berarti logout/clear dari tab lain.
+        // Event storage hanya fire antar-tab. Hanya sinyal logout akun
+        // sendiri yang mematikan autosave — penghapusan draft biasa
+        // (simpan/buang tab lain) tidak.
+        const logoutKey = (() => {
+            const ownerId = userIdFromKey(key);
+
+            return ownerId === null ? null : buildLogoutKey(ownerId);
+        })();
+
         function handleStorage(event: StorageEvent) {
-            if (event.key === key && event.newValue === null) {
+            if (
+                logoutKey !== null &&
+                event.key === logoutKey &&
+                event.newValue !== null
+            ) {
                 killedRef.current = true;
             }
         }
@@ -321,28 +365,38 @@ export function useLocalAutosave<T>(
         }
 
         lastWrittenRef.current = null;
+        setRestoredBase(null);
         setBackup(null);
     }, [key]);
 
     // Kembalikan data cadangan dan tutup tawaran; isi penyimpanan dibiarkan
-    // agar tetap ada bila pengguna keluar tanpa menyimpan.
+    // agar tetap ada bila pengguna keluar tanpa menyimpan. Dasar versi asal
+    // dipertahankan agar autosave ulang tak menghapus jejak konflik.
     const restore = useCallback((): T | null => {
         if (!backup) {
             return null;
         }
 
+        baseEpochRef.current = backup.baseVersion;
+        setRestoredBase(backup.baseVersion);
         setBackup(null);
 
         return backup.data;
     }, [backup]);
 
-    // Konflik antar editor: server kini lebih baru dari versi dasar draft.
+    // Konflik antar editor: server kini lebih baru dari versi dasar draft
+    // — baik dari backup pending maupun draft yang sudah direstore.
     const serverEpoch = parseEpoch(serverUpdatedAt);
-    const hasConflict =
+    const backupConflict =
         backup !== null &&
         backup.baseVersion !== null &&
         serverEpoch !== null &&
         serverEpoch > backup.baseVersion;
+    const restoredConflict =
+        restoredBase !== null &&
+        serverEpoch !== null &&
+        serverEpoch > restoredBase;
+    const hasConflict = backupConflict || restoredConflict;
 
     return {
         /** Cadangan yang menunggu keputusan (null bila tak ada/kadaluarsa). */
