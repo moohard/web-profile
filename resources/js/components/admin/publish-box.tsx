@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -29,6 +30,8 @@ type PublishBoxProps = {
     publishedAtError?: string;
     processing: boolean;
     cancelHref: string;
+    /** Slot tombol pratinjau (mis. dialog pratinjau artikel/halaman). */
+    preview?: ReactNode;
 };
 
 /**
@@ -49,6 +52,7 @@ export function PublishBox({
     publishedAtError,
     processing,
     cancelHref,
+    preview,
 }: PublishBoxProps) {
     const saveLabel = status === 'Published' ? 'Terbitkan' : 'Simpan draft';
 
@@ -115,6 +119,7 @@ export function PublishBox({
                     <Button type="submit" disabled={processing}>
                         {processing ? 'Menyimpan…' : saveLabel}
                     </Button>
+                    {preview}
                     <Button variant="outline" asChild>
                         <a href={cancelHref}>Batal</a>
                     </Button>

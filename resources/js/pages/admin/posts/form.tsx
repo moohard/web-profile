@@ -5,6 +5,7 @@ import { AdvancedPanel } from '@/components/admin/advanced-panel';
 import { AiSuggestButton } from '@/components/admin/ai-suggest-button';
 import LanguageTabs from '@/components/admin/language-tabs';
 import type { LanguageOption } from '@/components/admin/language-tabs';
+import { PostPreviewDialog } from '@/components/admin/post-preview-dialog';
 import { PublishBox } from '@/components/admin/publish-box';
 import { RichTextEditor } from '@/components/admin/rich-text-editor';
 import InputError from '@/components/input-error';
@@ -634,6 +635,15 @@ export default function PostForm({
                                     )}
                                     processing={form.processing}
                                     cancelHref={postsRoutes.index.url()}
+                                    preview={
+                                        <PostPreviewDialog
+                                            endpoint={postsRoutes.preview.url()}
+                                            payload={() => ({
+                                                title: activeTranslation.title,
+                                                body: activeTranslation.body,
+                                            })}
+                                        />
+                                    }
                                 />
                             )}
                             <div className="space-y-1">

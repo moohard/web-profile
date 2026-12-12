@@ -25,6 +25,7 @@ use App\Http\Controllers\Admin\MenuItemController;
 use App\Http\Controllers\Admin\PageController;
 use App\Http\Controllers\Admin\PagePreviewController;
 use App\Http\Controllers\Admin\PostController;
+use App\Http\Controllers\Admin\PostPreviewController;
 use App\Http\Controllers\Admin\RatingController;
 use App\Http\Controllers\Admin\RatingCriterionController;
 use App\Http\Controllers\Admin\SettingsController;
@@ -54,6 +55,7 @@ Route::prefix('posts')->name('posts.')->group(function (): void {
     Route::get('/', [PostController::class, 'index'])->name('index');
     Route::get('/trash', [PostController::class, 'trash'])->name('trash');
     Route::get('/create', [PostController::class, 'create'])->name('create');
+    Route::post('/preview', PostPreviewController::class)->name('preview');
     Route::post('/', [PostController::class, 'store'])->name('store');
     Route::get('/{post}/edit', [PostController::class, 'edit'])->name('edit');
     Route::put('/{post}', [PostController::class, 'update'])->name('update');
