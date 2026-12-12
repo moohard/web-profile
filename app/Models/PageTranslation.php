@@ -37,6 +37,7 @@ class PageTranslation extends Model
 
     // Sentuh updated_at induk agar versi server mencakup perubahan
     // terjemahan (dipakai deteksi konflik autosave).
+    /** @var list<string> */
     protected $touches = ['page'];
 
     protected $fillable = [
