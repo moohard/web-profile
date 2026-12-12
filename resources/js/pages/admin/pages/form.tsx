@@ -761,7 +761,16 @@ export default function PageForm({
                             </div>
 
                             {activeTranslation &&
-                                activeLanguage !== undefined && (
+                                (activeLanguage === undefined ? (
+                                    <Button
+                                        type="submit"
+                                        disabled={form.processing}
+                                    >
+                                        {form.processing
+                                            ? 'Menyimpan…'
+                                            : 'Simpan'}
+                                    </Button>
+                                ) : (
                                     <PublishBox
                                         idPrefix="page"
                                         languageId={activeLanguage.id}
@@ -826,7 +835,7 @@ export default function PageForm({
                                             </>
                                         }
                                     />
-                                )}
+                                ))}
 
                             {activeTranslation && (
                                 <AdvancedPanel

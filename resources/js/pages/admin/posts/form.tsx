@@ -649,7 +649,14 @@ export default function PostForm({
                         </div>
 
                         <div className="space-y-4">
-                            {activeLanguage !== undefined && (
+                            {activeLanguage === undefined ? (
+                                <Button
+                                    type="submit"
+                                    disabled={form.processing}
+                                >
+                                    {form.processing ? 'Menyimpan…' : 'Simpan'}
+                                </Button>
+                            ) : (
                                 <PublishBox
                                     idPrefix="post"
                                     languageId={activeLanguage.id}

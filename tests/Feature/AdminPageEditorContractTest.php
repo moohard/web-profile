@@ -11,5 +11,6 @@ it('form Halaman memakai Kotak Terbitkan dan Panel Lanjutan', function () {
         ->toContain("from '@/components/admin/publish-box';")
         ->toContain('<AdvancedPanel')
         ->toContain('preview={')
+        ->toContain('activeLanguage === undefined')
         ->not->toContain('page-status-');
 });

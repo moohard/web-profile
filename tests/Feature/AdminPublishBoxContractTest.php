@@ -13,6 +13,14 @@ it('form Post memakai Kotak Terbitkan untuk status dan jadwal bahasa aktif', fun
         ->not->toContain('post-published-at-');
 });
 
+it('form Post tetap bisa disimpan tanpa bahasa aktif', function () {
+    $source = file_get_contents(resource_path('js/pages/admin/posts/form.tsx'));
+
+    expect($source)
+        ->toBeString()
+        ->toContain('activeLanguage === undefined');
+});
+
 it('Kotak Terbitkan memuat status, jadwal, dan tombol simpan dinamis', function () {
     $source = file_get_contents(resource_path('js/components/admin/publish-box.tsx'));
 
