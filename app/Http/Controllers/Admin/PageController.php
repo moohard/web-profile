@@ -281,7 +281,7 @@ class PageController extends Controller
     }
 
     /**
-     * @return array{id: int, mode: string, template_key: string, hero_enabled: bool, hero_image: ?string, sidebar_enabled: bool, translations: array<string, array{language_id: int, title: string, slug: string, content: string, hero_heading: ?string, hero_subheading: ?string, hero_cta_text: ?string, hero_cta_link: ?string, status: string, meta_title: ?string, meta_description: ?string}>}
+     * @return array{id: int, updated_at: ?string, mode: string, template_key: string, hero_enabled: bool, hero_image: ?string, sidebar_enabled: bool, translations: array<string, array{language_id: int, title: string, slug: string, content: string, hero_heading: ?string, hero_subheading: ?string, hero_cta_text: ?string, hero_cta_link: ?string, status: string, meta_title: ?string, meta_description: ?string}>}
      */
     private function toFormArray(Page $page): array
     {
@@ -289,6 +289,7 @@ class PageController extends Controller
 
         return [
             'id' => $page->id,
+            'updated_at' => $page->updated_at?->toIso8601String(),
             'mode' => $page->mode->value,
             'template_key' => $page->template_key,
             'hero_enabled' => $page->hero_enabled,

@@ -366,7 +366,7 @@ class PostController extends Controller
     }
 
     /**
-     * @return array{id: int, type_id: int, category_id: ?int, featured_media: null|array{id: int, url: string, src: string, srcset: string, thumb_url: string, alt: string}, tag_ids: list<int>, translations: array<string, array{language_id: int, title: string, slug: string, body: ?string, status: string, published_at: ?string, meta_title: ?string, meta_description: ?string}>}
+     * @return array{id: int, updated_at: ?string, type_id: int, category_id: ?int, featured_media: null|array{id: int, url: string, src: string, srcset: string, thumb_url: string, alt: string}, tag_ids: list<int>, translations: array<string, array{language_id: int, title: string, slug: string, body: ?string, status: string, published_at: ?string, meta_title: ?string, meta_description: ?string}>}
      */
     private function toFormArray(Post $post): array
     {
@@ -375,6 +375,7 @@ class PostController extends Controller
 
         return [
             'id' => $post->id,
+            'updated_at' => $post->updated_at?->toIso8601String(),
             'type_id' => $post->type_id,
             'category_id' => $post->category_id,
             'featured_media' => PostFeaturedImage::from($post->getFirstMedia('featured')),

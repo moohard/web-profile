@@ -3,6 +3,7 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { AdvancedPanel } from '@/components/admin/advanced-panel';
 import { AiSuggestButton } from '@/components/admin/ai-suggest-button';
+import { AutosaveBanner } from '@/components/admin/autosave-banner';
 import LanguageTabs from '@/components/admin/language-tabs';
 import type { LanguageOption } from '@/components/admin/language-tabs';
 import { PostPreviewDialog } from '@/components/admin/post-preview-dialog';
@@ -21,6 +22,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import { useLocalAutosave } from '@/hooks/use-local-autosave';
 import { erroredLanguageId } from '@/lib/translation-errors';
 import { dashboard } from '@/routes/admin';
 import aiRoutes from '@/routes/admin/ai';
@@ -64,6 +66,7 @@ type PostTranslationData = {
 
 type PostData = {
     id: number;
+    updated_at: string | null;
     type_id: number;
     category_id: number | null;
     featured_media: FeaturedMedia | null;
@@ -200,6 +203,27 @@ export default function PostForm({
     const activeFieldError = (field: string): string | undefined =>
         errorsAt[`translations.${activeIndex}.${field}`];
 
+    // Autosave lokal: snapshot form + pratinjau gambar unggulan.
+    const autosave = useLocalAutosave(
+        { form: form.data, featuredPreview },
+        {
+            key: `autosave:post:${post?.id ?? 'new'}`,
+            serverUpdatedAt: post?.updated_at ?? null,
+            enabled: form.isDirty && !form.processing,
+        },
+    );
+
+    function restoreAutosave() {
+        const restored = autosave.restore();
+
+        if (!restored) {
+            return;
+        }
+
+        form.setData(restored.form);
+        setFeaturedPreview(restored.featuredPreview);
+    }
+
     function updateTranslation(
         languageId: number,
         patch: Partial<TranslationFormState>,
@@ -279,6 +303,7 @@ export default function PostForm({
                     setActiveLanguageId(target);
                 }
             },
+            onSuccess: () => autosave.clear(),
         };
 
         if (isEditing) {
@@ -295,6 +320,18 @@ export default function PostForm({
                 <h1 className="text-2xl font-semibold">
                     {isEditing ? 'Ubah post' : 'Tambah post'}
                 </h1>
+                {autosave.backup && (
+                    <AutosaveBanner
+                        savedAt={autosave.backup.savedAt}
+                        onRestore={restoreAutosave}
+                        onDiscard={autosave.discard}
+                    />
+                )}
+                {!autosave.backup && autosave.lastSavedAt && (
+                    <p className="text-xs text-muted-foreground">
+                        Draft otomatis tersimpan.
+                    </p>
+                )}
 
                 <form onSubmit={submit} className="space-y-6">
                     <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">

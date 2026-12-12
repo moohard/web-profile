@@ -3,6 +3,7 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { AdvancedPanel } from '@/components/admin/advanced-panel';
 import { AiSuggestButton } from '@/components/admin/ai-suggest-button';
+import { AutosaveBanner } from '@/components/admin/autosave-banner';
 import LanguageTabs from '@/components/admin/language-tabs';
 import type { LanguageOption } from '@/components/admin/language-tabs';
 import { PagePreviewDialog } from '@/components/admin/page-preview-dialog';
@@ -21,6 +22,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import { useLocalAutosave } from '@/hooks/use-local-autosave';
 import { erroredLanguageId } from '@/lib/translation-errors';
 import { dashboard } from '@/routes/admin';
 import * as aiRoutes from '@/routes/admin/ai';
@@ -47,6 +49,7 @@ type PageTranslationData = {
 
 type PageData = {
     id: number;
+    updated_at: string | null;
     mode: 'Code' | 'Template';
     template_key: string;
     hero_enabled: boolean;
@@ -198,6 +201,7 @@ export default function PageForm({
                     setActiveLanguageId(target);
                 }
             },
+            onSuccess: () => autosave.clear(),
         };
 
         if (isEditing) {
@@ -219,6 +223,26 @@ export default function PageForm({
     const activeFieldError = (field: string): string | undefined =>
         errorsAt[`translations.${activeIndex}.${field}`];
 
+    // Autosave lokal: snapshot seluruh form.
+    const autosave = useLocalAutosave(
+        { form: form.data },
+        {
+            key: `autosave:page:${page?.id ?? 'new'}`,
+            serverUpdatedAt: page?.updated_at ?? null,
+            enabled: form.isDirty && !form.processing,
+        },
+    );
+
+    function restoreAutosave() {
+        const restored = autosave.restore();
+
+        if (!restored) {
+            return;
+        }
+
+        form.setData(restored.form);
+    }
+
     return (
         <>
             <Head title={isEditing ? 'Ubah Halaman' : 'Tambah Halaman'} />
@@ -226,6 +250,18 @@ export default function PageForm({
                 <h1 className="text-2xl font-semibold">
                     {isEditing ? 'Ubah halaman' : 'Tambah halaman'}
                 </h1>
+                {autosave.backup && (
+                    <AutosaveBanner
+                        savedAt={autosave.backup.savedAt}
+                        onRestore={restoreAutosave}
+                        onDiscard={autosave.discard}
+                    />
+                )}
+                {!autosave.backup && autosave.lastSavedAt && (
+                    <p className="text-xs text-muted-foreground">
+                        Draft otomatis tersimpan.
+                    </p>
+                )}
 
                 <form onSubmit={submit} className="space-y-6">
                     <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">

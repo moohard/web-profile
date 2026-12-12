@@ -1,0 +1,56 @@
+import { Button } from '@/components/ui/button';
+
+function formatSavedAt(iso: string): string {
+    const date = new Date(iso);
+
+    if (Number.isNaN(date.getTime())) {
+        return iso;
+    }
+
+    return date.toLocaleString('id-ID', {
+        day: 'numeric',
+        month: 'short',
+        hour: '2-digit',
+        minute: '2-digit',
+    });
+}
+
+/**
+ * Tawaran pulihkan draft otomatis: non-destruktif, pengguna memilih
+ * Pulihkan atau Buang. Tidak mengubah apa pun sebelum dipilih.
+ */
+export function AutosaveBanner({
+    savedAt,
+    onRestore,
+    onDiscard,
+}: {
+    savedAt: string;
+    onRestore: () => void;
+    onDiscard: () => void;
+}) {
+    return (
+        <div
+            data-testid="autosave-banner"
+            role="status"
+            className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm dark:border-amber-800 dark:bg-amber-950"
+        >
+            <p>
+                Ditemukan draft otomatis ({formatSavedAt(savedAt)}). Pulihkan
+                untuk melanjutkan tulisan yang belum tersimpan.
+            </p>
+            <div className="flex gap-2">
+                <Button type="button" size="sm" onClick={onRestore}>
+                    Pulihkan
+                </Button>
+                <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={onDiscard}
+                >
+                    Buang
+                </Button>
+            </div>
+        </div>
+    );
+}
