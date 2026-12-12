@@ -1,10 +1,10 @@
 import { Button } from '@/components/ui/button';
 
-function formatSavedAt(iso: string): string {
-    const date = new Date(iso);
+function formatSavedAt(epochMs: number): string {
+    const date = new Date(epochMs);
 
     if (Number.isNaN(date.getTime())) {
-        return iso;
+        return String(epochMs);
     }
 
     return date.toLocaleString('id-ID', {
@@ -24,7 +24,8 @@ export function AutosaveBanner({
     onRestore,
     onDiscard,
 }: {
-    savedAt: string;
+    /** Waktu simpan sebagai epoch milidetik (UTC). */
+    savedAt: number;
     onRestore: () => void;
     onDiscard: () => void;
 }) {

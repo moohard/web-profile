@@ -1,4 +1,4 @@
-import { Head, useForm, useHttp } from '@inertiajs/react';
+import { Head, useForm, useHttp, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { AdvancedPanel } from '@/components/admin/advanced-panel';
@@ -23,7 +23,8 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import { useLocalAutosave } from '@/hooks/use-local-autosave';
+import { buildAutosaveKey, useLocalAutosave } from '@/hooks/use-local-autosave';
+import { reconcileSnapshotTranslations } from '@/lib/autosave-restore';
 import { erroredLanguageId } from '@/lib/translation-errors';
 import { dashboard } from '@/routes/admin';
 import aiRoutes from '@/routes/admin/ai';
@@ -122,6 +123,26 @@ function toDatetimeLocal(value: string | null): string {
     return value.replace(' ', 'T').slice(0, 16);
 }
 
+/** Validasi struktur satu terjemahan dari snapshot autosave. */
+function isSnapshotTranslation(value: unknown): value is TranslationFormState {
+    if (typeof value !== 'object' || value === null) {
+        return false;
+    }
+
+    const record = value as Record<string, unknown>;
+
+    return (
+        typeof record.language_id === 'number' &&
+        typeof record.title === 'string' &&
+        typeof record.slug === 'string' &&
+        typeof record.body === 'string' &&
+        (record.status === 'Draft' || record.status === 'Published') &&
+        typeof record.published_at === 'string' &&
+        typeof record.meta_title === 'string' &&
+        typeof record.meta_description === 'string'
+    );
+}
+
 function buildInitialTranslations(
     languages: LanguageOption[],
     post: PostData | null,
@@ -204,11 +225,13 @@ export default function PostForm({
     const activeFieldError = (field: string): string | undefined =>
         errorsAt[`translations.${activeIndex}.${field}`];
 
-    // Autosave lokal: snapshot form + pratinjau gambar unggulan.
+    // Autosave lokal: snapshot form + pratinjau gambar unggulan. Kunci
+    // memuat id pengguna agar draft terisolasi per akun.
+    const userId = usePage().props.auth?.user?.id ?? 0;
     const autosave = useLocalAutosave(
         { form: form.data, featuredPreview },
         {
-            key: `autosave:post:${post?.id ?? 'new'}`,
+            key: buildAutosaveKey(userId, 'post', post?.id ?? 'new'),
             serverUpdatedAt: post?.updated_at ?? null,
             enabled: form.isDirty && !form.processing,
         },
@@ -217,12 +240,62 @@ export default function PostForm({
     function restoreAutosave() {
         const restored = autosave.restore();
 
-        if (!restored) {
+        if (!restored || typeof restored !== 'object') {
             return;
         }
 
-        form.setData(restored.form);
-        setFeaturedPreview(restored.featuredPreview);
+        const snapForm: Partial<PostFormData> =
+            typeof restored.form === 'object' && restored.form !== null
+                ? restored.form
+                : {};
+
+        // Rekonsiliasi dengan bahasa aktif + default terbaru agar bahasa baru
+        // (atau skema berubah) tak membuat form crash/kehilangan field.
+        const merged = reconcileSnapshotTranslations(
+            snapForm.translations,
+            languages.map((lang) => lang.id),
+            buildInitialTranslations(languages, post),
+            isSnapshotTranslation,
+        );
+
+        if (merged === null) {
+            return;
+        }
+
+        form.setData({
+            type_id:
+                typeof snapForm.type_id === 'number' ||
+                snapForm.type_id === null
+                    ? snapForm.type_id
+                    : form.data.type_id,
+            category_id:
+                typeof snapForm.category_id === 'number' ||
+                snapForm.category_id === null
+                    ? snapForm.category_id
+                    : form.data.category_id,
+            tags:
+                Array.isArray(snapForm.tags) &&
+                snapForm.tags.every((id) => typeof id === 'number')
+                    ? snapForm.tags
+                    : form.data.tags,
+            featured_media_id:
+                typeof snapForm.featured_media_id === 'number' ||
+                snapForm.featured_media_id === null
+                    ? snapForm.featured_media_id
+                    : form.data.featured_media_id,
+            translations: merged,
+        });
+
+        const snapPreview = restored.featuredPreview;
+
+        if (
+            snapPreview === null ||
+            (typeof snapPreview === 'object' &&
+                snapPreview !== null &&
+                typeof (snapPreview as FeaturedMedia).id === 'number')
+        ) {
+            setFeaturedPreview(snapPreview as FeaturedMedia | null);
+        }
     }
 
     function updateTranslation(
@@ -649,7 +722,8 @@ export default function PostForm({
                         </div>
 
                         <div className="space-y-4">
-                            {activeLanguage === undefined ? (
+                            {activeLanguage === undefined ||
+                            activeTranslation === undefined ? (
                                 <Button
                                     type="submit"
                                     disabled={form.processing}

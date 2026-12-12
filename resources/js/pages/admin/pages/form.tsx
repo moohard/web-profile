@@ -1,4 +1,4 @@
-import { Head, useForm } from '@inertiajs/react';
+import { Head, useForm, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { AdvancedPanel } from '@/components/admin/advanced-panel';
@@ -23,7 +23,8 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import { useLocalAutosave } from '@/hooks/use-local-autosave';
+import { buildAutosaveKey, useLocalAutosave } from '@/hooks/use-local-autosave';
+import { reconcileSnapshotTranslations } from '@/lib/autosave-restore';
 import { erroredLanguageId } from '@/lib/translation-errors';
 import { dashboard } from '@/routes/admin';
 import * as aiRoutes from '@/routes/admin/ai';
@@ -90,6 +91,29 @@ function slugify(value: string): string {
         .trim()
         .replace(/[^a-z0-9]+/g, '-')
         .replace(/(^-|-$)+/g, '');
+}
+
+/** Validasi struktur satu terjemahan dari snapshot autosave. */
+function isSnapshotTranslation(value: unknown): value is TranslationFormState {
+    if (typeof value !== 'object' || value === null) {
+        return false;
+    }
+
+    const record = value as Record<string, unknown>;
+
+    return (
+        typeof record.language_id === 'number' &&
+        typeof record.title === 'string' &&
+        typeof record.slug === 'string' &&
+        typeof record.content === 'string' &&
+        typeof record.hero_heading === 'string' &&
+        typeof record.hero_subheading === 'string' &&
+        typeof record.hero_cta_text === 'string' &&
+        typeof record.hero_cta_link === 'string' &&
+        (record.status === 'Draft' || record.status === 'Published') &&
+        typeof record.meta_title === 'string' &&
+        typeof record.meta_description === 'string'
+    );
 }
 
 function buildInitialTranslations(
@@ -224,11 +248,13 @@ export default function PageForm({
     const activeFieldError = (field: string): string | undefined =>
         errorsAt[`translations.${activeIndex}.${field}`];
 
-    // Autosave lokal: snapshot seluruh form.
+    // Autosave lokal: snapshot seluruh form. Kunci memuat id pengguna agar
+    // draft terisolasi per akun.
+    const userId = usePage().props.auth?.user?.id ?? 0;
     const autosave = useLocalAutosave(
         { form: form.data },
         {
-            key: `autosave:page:${page?.id ?? 'new'}`,
+            key: buildAutosaveKey(userId, 'page', page?.id ?? 'new'),
             serverUpdatedAt: page?.updated_at ?? null,
             enabled: form.isDirty && !form.processing,
         },
@@ -237,11 +263,51 @@ export default function PageForm({
     function restoreAutosave() {
         const restored = autosave.restore();
 
-        if (!restored) {
+        if (!restored || typeof restored !== 'object') {
             return;
         }
 
-        form.setData(restored.form);
+        const snapForm: Partial<PageFormData> =
+            typeof restored.form === 'object' && restored.form !== null
+                ? restored.form
+                : {};
+
+        // Rekonsiliasi dengan bahasa aktif + default terbaru agar bahasa baru
+        // (atau skema berubah) tak membuat form crash/kehilangan field.
+        const merged = reconcileSnapshotTranslations(
+            snapForm.translations,
+            languages.map((lang) => lang.id),
+            buildInitialTranslations(languages, page),
+            isSnapshotTranslation,
+        );
+
+        if (merged === null) {
+            return;
+        }
+
+        form.setData({
+            mode:
+                snapForm.mode === 'Code' || snapForm.mode === 'Template'
+                    ? snapForm.mode
+                    : form.data.mode,
+            template_key:
+                typeof snapForm.template_key === 'string'
+                    ? snapForm.template_key
+                    : form.data.template_key,
+            hero_enabled:
+                typeof snapForm.hero_enabled === 'boolean'
+                    ? snapForm.hero_enabled
+                    : form.data.hero_enabled,
+            hero_image:
+                typeof snapForm.hero_image === 'string'
+                    ? snapForm.hero_image
+                    : form.data.hero_image,
+            sidebar_enabled:
+                typeof snapForm.sidebar_enabled === 'boolean'
+                    ? snapForm.sidebar_enabled
+                    : form.data.sidebar_enabled,
+            translations: merged,
+        });
     }
 
     return (
