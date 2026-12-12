@@ -8,6 +8,7 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
+import { parseJsonBody } from '@/lib/http-json';
 import { cn } from '@/lib/utils';
 
 export type RevisionSummary = {
@@ -75,19 +76,22 @@ export function RevisionHistoryDialog({
                 },
                 credentials: 'same-origin',
             });
-            const data = (await response.json()) as {
+            const result = await parseJsonBody<{
                 revisions?: RevisionSummary[];
                 message?: string;
-            };
+            }>(response);
 
-            if (!response.ok || !Array.isArray(data.revisions)) {
-                setError(data.message ?? 'Riwayat tidak dapat dimuat.');
+            if (
+                result.error !== undefined ||
+                !Array.isArray(result.data.revisions)
+            ) {
+                setError(result.error ?? 'Riwayat tidak dapat dimuat.');
 
                 return;
             }
 
-            setRevisions(data.revisions);
-            setSelectedId(data.revisions[0]?.id ?? null);
+            setRevisions(result.data.revisions);
+            setSelectedId(result.data.revisions[0]?.id ?? null);
         } catch {
             setError('Gagal menghubungi server.');
         } finally {
@@ -165,7 +169,8 @@ export function RevisionHistoryDialog({
                                                     '(tanpa judul)'}
                                             </span>
                                             <span className="block text-xs text-muted-foreground">
-                                                Diganti oleh {revision.author_name} ·{' '}
+                                                Diganti oleh{' '}
+                                                {revision.author_name} ·{' '}
                                                 {formatCreatedAt(
                                                     revision.created_at,
                                                 )}
@@ -186,6 +191,10 @@ export function RevisionHistoryDialog({
                                                 (Isi kosong pada revisi ini.)
                                             </p>
                                         ) : (
+                                            // Body sudah disanitasi endpoint
+                                            // revisi sesuai tipe konten (mode
+                                            // Code: profil cms_page tanpa
+                                            // script/handler).
                                             <div
                                                 className="prose max-w-none rounded-lg border bg-background p-4"
                                                 dangerouslySetInnerHTML={{

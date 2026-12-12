@@ -83,9 +83,6 @@ export default function BannerFormPage({
 }) {
     const defaultLangId = languages[0]?.id ?? 1;
     const [activeLangId, setActiveLangId] = useState<number>(defaultLangId);
-    const [imagePreview, setImagePreview] = useState<string>(
-        banner?.image_path ?? '',
-    );
 
     const form = useForm<BannerForm>({
         image_path: banner?.image_path ?? '',
@@ -170,9 +167,9 @@ export default function BannerFormPage({
 
                         <div className="space-y-2">
                             <Label>Gambar Poster Banner</Label>
-                            {imagePreview !== '' && (
+                            {form.data.image_path !== '' && (
                                 <img
-                                    src={imagePreview}
+                                    src={form.data.image_path}
                                     alt=""
                                     className="aspect-[16/7] w-full rounded-md border object-cover"
                                 />
@@ -180,7 +177,6 @@ export default function BannerFormPage({
                             <MediaPicker
                                 onPick={(_mediaId, url) => {
                                     form.setData('image_path', url);
-                                    setImagePreview(url);
                                 }}
                             />
                             <InputError message={form.errors.image_path} />

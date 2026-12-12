@@ -51,10 +51,25 @@ export function AdvancedNavSection({
     label: string;
     items: NavItem[];
 }) {
-    const { isCurrentUrl } = useCurrentUrl();
+    const { currentUrl, isCurrentUrl } = useCurrentUrl();
+    const containsActive = items.some((item) => isCurrentUrl(item.href));
+    // Pilihan tersimpan menang; bila belum ada, terbuka bila halaman aktif
+    // ada di dalamnya.
     const [open, setOpen] = useState<boolean>(
-        () => readOpenGroups()[group] ?? false,
+        () => readOpenGroups()[group] ?? containsActive,
     );
+
+    // Navigasi ke halaman dalam seksi membuka otomatis sekali; pilihan
+    // tutup manual user setelahnya tetap dihormati (tak dioverride).
+    const [prevUrl, setPrevUrl] = useState(currentUrl);
+
+    if (prevUrl !== currentUrl) {
+        setPrevUrl(currentUrl);
+
+        if (containsActive) {
+            setOpen(true);
+        }
+    }
 
     function handleOpenChange(next: boolean) {
         setOpen(next);
@@ -73,12 +88,10 @@ export function AdvancedNavSection({
         }
     }
 
-    const effectiveOpen = open || items.some((item) => isCurrentUrl(item.href));
-
     return (
         <SidebarGroup className="px-2 py-0">
             <Collapsible
-                open={effectiveOpen}
+                open={open}
                 onOpenChange={handleOpenChange}
                 data-testid={`advanced-nav-${group}`}
             >
@@ -91,7 +104,7 @@ export function AdvancedNavSection({
                         <ChevronDown
                             className={cn(
                                 'transition-transform',
-                                effectiveOpen && 'rotate-180',
+                                open && 'rotate-180',
                             )}
                             aria-hidden="true"
                         />

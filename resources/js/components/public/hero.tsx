@@ -63,7 +63,6 @@ export function Hero({
 }: HeroProps) {
     const reduce = useReducedMotion();
     const videoRef = useRef<HTMLVideoElement | null>(null);
-    const [, setVideoPaused] = useState(Boolean(reduce));
     const isHome = variant === 'home';
 
     const hasBanners = isHome && Array.isArray(banners) && banners.length > 0;
@@ -316,8 +315,6 @@ export function Hero({
                                             playsInline
                                             autoPlay={!reduce}
                                             loop
-                                            onPlay={() => setVideoPaused(false)}
-                                            onPause={() => setVideoPaused(true)}
                                             className="h-full w-full object-cover object-center"
                                         />
                                     ) : hasMedia ? (

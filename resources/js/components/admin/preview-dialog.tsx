@@ -10,6 +10,7 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
+import { parseJsonBody } from '@/lib/http-json';
 
 const VIEWPORTS = [
     { key: 'mobile', label: 'Mobile', width: '375px', icon: Smartphone },
@@ -68,18 +69,21 @@ export function PreviewDialog<TPayload, TPreview>({
                 credentials: 'same-origin',
                 body: JSON.stringify(payload()),
             });
-            const data = (await response.json()) as {
+            const result = await parseJsonBody<{
                 preview?: TPreview;
                 message?: string;
-            };
+            }>(response);
 
-            if (!response.ok || data.preview === undefined) {
-                setError(data.message ?? 'Draft tidak dapat dipratinjau.');
+            if (
+                result.error !== undefined ||
+                result.data.preview === undefined
+            ) {
+                setError(result.error ?? 'Draft tidak dapat dipratinjau.');
 
                 return;
             }
 
-            setPreview(data.preview);
+            setPreview(result.data.preview);
         } catch {
             setError('Gagal menghubungi endpoint pratinjau.');
         } finally {
