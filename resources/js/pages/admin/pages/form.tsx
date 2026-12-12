@@ -320,6 +320,7 @@ export default function PageForm({
                 {autosave.backup && (
                     <AutosaveBanner
                         savedAt={autosave.backup.savedAt}
+                        conflict={autosave.hasConflict}
                         onRestore={restoreAutosave}
                         onDiscard={autosave.discard}
                     />

@@ -35,6 +35,10 @@ class PostTranslation extends Model
 
     use LogsAdminActivity;
 
+    // Sentuh updated_at induk agar versi server mencakup perubahan
+    // terjemahan (dipakai deteksi konflik autosave).
+    protected $touches = ['post'];
+
     protected $fillable = [
         'post_id',
         'language_id',

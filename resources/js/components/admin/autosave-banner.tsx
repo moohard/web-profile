@@ -21,11 +21,14 @@ function formatSavedAt(epochMs: number): string {
  */
 export function AutosaveBanner({
     savedAt,
+    conflict = false,
     onRestore,
     onDiscard,
 }: {
     /** Waktu simpan sebagai epoch milidetik (UTC). */
     savedAt: number;
+    /** True bila server berubah setelah versi dasar draft — tampilkan peringatan. */
+    conflict?: boolean;
     onRestore: () => void;
     onDiscard: () => void;
 }) {
@@ -38,6 +41,16 @@ export function AutosaveBanner({
             <p>
                 Ditemukan draft otomatis ({formatSavedAt(savedAt)}). Pulihkan
                 untuk melanjutkan tulisan yang belum tersimpan.
+                {conflict && (
+                    <>
+                        {' '}
+                        <strong>
+                            Perhatian: data di server berubah setelah draft ini
+                            dibuat — memulihkan dapat menimpa perubahan orang
+                            lain.
+                        </strong>
+                    </>
+                )}
             </p>
             <div className="flex gap-2">
                 <Button type="button" size="sm" onClick={onRestore}>

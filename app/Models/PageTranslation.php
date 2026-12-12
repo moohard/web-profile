@@ -35,6 +35,10 @@ class PageTranslation extends Model
 
     use LogsAdminActivity;
 
+    // Sentuh updated_at induk agar versi server mencakup perubahan
+    // terjemahan (dipakai deteksi konflik autosave).
+    protected $touches = ['page'];
+
     protected $fillable = [
         'page_id',
         'language_id',

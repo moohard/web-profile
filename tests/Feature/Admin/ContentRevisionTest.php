@@ -26,6 +26,39 @@ function revisionEditor(): User
     return User::factory()->create()->assignRole(UserRole::Editor->value);
 }
 
+it('update terjemahan menyentuh updated_at induk untuk deteksi konflik', function () {
+    $post = Post::factory()->withTranslation('id', $this->idLang, [
+        'title' => 'Judul',
+    ])->create(['type_id' => $this->type->id]);
+    $post->forceFill(['updated_at' => now()->subHour()])->saveQuietly();
+
+    $post->translations()->firstOrFail()->update(['title' => 'Judul Baru']);
+
+    $post->refresh();
+
+    expect($post->updated_at->greaterThan(now()->subMinute()))->toBeTrue();
+});
+
+it('update terjemahan halaman menyentuh updated_at induk', function () {
+    $page = Page::factory()->create();
+    PageTranslation::query()->create([
+        'page_id' => $page->id,
+        'language_id' => $this->idLang,
+        'slug' => 'halaman-uji',
+        'title' => 'Judul',
+        'content' => ['html' => '<p>Isi</p>'],
+        'status' => 'Draft',
+    ]);
+    $page->forceFill(['updated_at' => now()->subHour()])->saveQuietly();
+
+    PageTranslation::query()->where('page_id', $page->id)->firstOrFail()
+        ->update(['title' => 'Judul Baru']);
+
+    $page->refresh();
+
+    expect($page->updated_at->greaterThan(now()->subMinute()))->toBeTrue();
+});
+
 it('update artikel menyimpan revisi berisi judul dan isi lama', function () {
     $editor = revisionEditor();
     $post = Post::factory()->withTranslation('id', $this->idLang, [
