@@ -15,8 +15,8 @@ class BannerSeeder extends Seeder
     {
         Banner::query()->delete();
 
-        $idLang = Language::idFor('id');
-        $enLang = Language::idFor('en');
+        $idLang = self::languageId('id');
+        $enLang = self::languageId('en');
 
         $banners = [
             [
@@ -88,25 +88,40 @@ class BannerSeeder extends Seeder
             /** @var Banner $banner */
             $banner = Banner::create($data);
 
-            BannerTranslation::create([
-                'banner_id' => $banner->id,
-                'language_id' => $idLang,
-                'title' => $banner->title,
-                'subtitle' => $banner->subtitle,
-                'eyebrow' => $banner->eyebrow,
-                'cta_text' => $banner->cta_text,
-                'secondary_cta_text' => $banner->secondary_cta_text,
-            ]);
+            if ($idLang !== null) {
+                BannerTranslation::create([
+                    'banner_id' => $banner->id,
+                    'language_id' => $idLang,
+                    'title' => $banner->title,
+                    'subtitle' => $banner->subtitle,
+                    'eyebrow' => $banner->eyebrow,
+                    'cta_text' => $banner->cta_text,
+                    'secondary_cta_text' => $banner->secondary_cta_text,
+                ]);
+            }
 
-            BannerTranslation::create([
-                'banner_id' => $banner->id,
-                'language_id' => $enLang,
-                'title' => $enData['title'],
-                'subtitle' => $enData['subtitle'],
-                'eyebrow' => $enData['eyebrow'],
-                'cta_text' => $enData['cta_text'],
-                'secondary_cta_text' => $enData['secondary_cta_text'],
-            ]);
+            if ($enLang !== null) {
+                BannerTranslation::create([
+                    'banner_id' => $banner->id,
+                    'language_id' => $enLang,
+                    'title' => $enData['title'],
+                    'subtitle' => $enData['subtitle'],
+                    'eyebrow' => $enData['eyebrow'],
+                    'cta_text' => $enData['cta_text'],
+                    'secondary_cta_text' => $enData['secondary_cta_text'],
+                ]);
+            }
         }
+    }
+
+    /**
+     * Cari id bahasa atau null bila belum ada — seeder melewati bahasa
+     * tersebut grasi alih-alih menggagalkan seluruh db:seed.
+     */
+    private static function languageId(string $code): ?int
+    {
+        $id = Language::query()->where('code', $code)->value('id');
+
+        return $id === null ? null : (int) $id;
     }
 }

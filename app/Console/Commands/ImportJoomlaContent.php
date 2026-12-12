@@ -163,10 +163,10 @@ class ImportJoomlaContent extends Command
 
         foreach ($articles as $art) {
             $progressBar->advance();
-            $catId = (int) $art['catid'];
-            $rawBody = $art['introtext']."\n".$art['fulltext'];
-            $title = Str::limit(trim($art['title']), 250, '');
-            $slug = trim($art['alias']);
+            $catId = (int) ($art['catid'] ?? 0);
+            $rawBody = ($art['introtext'] ?? '')."\n".($art['fulltext'] ?? '');
+            $title = Str::limit(trim($art['title'] ?? ''), 250, '');
+            $slug = trim($art['alias'] ?? '');
 
             if (empty($title)) {
                 continue;
@@ -196,10 +196,10 @@ class ImportJoomlaContent extends Command
                 continue;
             }
 
-            $createdAt = $this->parseDate($art['created']);
-            $publishedAt = $this->parseDate($art['publish_up']) ?? $createdAt;
-            $updatedAt = $this->parseDate($art['modified']) ?? $createdAt;
-            $status = ((int) $art['state']) === 1 ? PostStatus::Published : PostStatus::Draft;
+            $createdAt = $this->parseDate($art['created'] ?? null);
+            $publishedAt = $this->parseDate($art['publish_up'] ?? null) ?? $createdAt;
+            $updatedAt = $this->parseDate($art['modified'] ?? null) ?? $createdAt;
+            $status = ((int) ($art['state'] ?? 1)) === 1 ? PostStatus::Published : PostStatus::Draft;
 
             // Check if it's a Static Profile Page
             if (isset(self::PROFILE_PAGE_CATEGORY_IDS[$catId])) {
@@ -362,7 +362,9 @@ class ImportJoomlaContent extends Command
     /**
      * Parse articles from SQL dump
      *
-     * @return list<array{id: string, title: string, alias: string, introtext: string, fulltext: string, state: string, catid: string, created: string, modified: string, publish_up: string}>
+     * Nilai bertipe nullable karena kolom dump dapat berisi NULL; lokasi pakai wajib memakai fallback.
+     *
+     * @return list<array{id: string, title: string|null, alias: string|null, introtext: string|null, fulltext: string|null, state: string|null, catid: string|null, created: string|null, modified: string|null, publish_up: string|null}>
      */
     private function extractArticles(string $filePath): array
     {
