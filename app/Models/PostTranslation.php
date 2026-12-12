@@ -6,7 +6,9 @@ namespace App\Models;
 
 use App\Enums\PostStatus;
 use App\Models\Concerns\LogsAdminActivity;
+use App\Observers\PostTranslationObserver;
 use Database\Factories\PostTranslationFactory;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -25,6 +27,7 @@ use Illuminate\Support\Carbon;
  * @property ?string $meta_title
  * @property ?string $meta_description
  */
+#[ObservedBy(PostTranslationObserver::class)]
 class PostTranslation extends Model
 {
     /** @use HasFactory<PostTranslationFactory> */
