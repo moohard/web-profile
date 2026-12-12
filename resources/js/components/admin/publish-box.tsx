@@ -16,6 +16,15 @@ import {
 /** Status terjemahan — nilainya sama dengan enum backend (Draft/Published). */
 export type PublishStatus = 'Draft' | 'Published';
 
+/** Ringkasan satu bahasa untuk daftar cakupan simpan. */
+export type TranslationSummary = {
+    languageCode: string;
+    languageName: string;
+    status: PublishStatus;
+    /** False bila judul kosong — terjemahan tak ikut tersimpan. */
+    hasTitle: boolean;
+};
+
 type PublishBoxProps = {
     /** Prefix id elemen (mis. "post") agar unik antar form. */
     idPrefix: string;
@@ -23,6 +32,8 @@ type PublishBoxProps = {
     languageCode: string;
     languageName: string;
     status: PublishStatus;
+    /** Ringkasan semua bahasa — tombol simpan mencakup semuanya. */
+    translationsSummary: TranslationSummary[];
     /** Jadwal opsional — hanya form yang punya field ini (mis. artikel). */
     publishedAt?: string;
     onStatusChange: (status: PublishStatus) => void;
@@ -36,9 +47,10 @@ type PublishBoxProps = {
 };
 
 /**
- * Kotak Terbitkan ala wp-admin: status, jadwal tayang, dan tombol simpan
- * untuk bahasa yang sedang aktif. Murni lapisan tampilan — nilai yang
- * dikirim ke backend tidak berubah.
+ * Kotak Terbitkan ala wp-admin: status dan jadwal tayang mengatur bahasa
+ * aktif, tetapi tombol simpan menyimpan SELURUH bahasa yang judulnya
+ * terisi. Ringkasan bahasa menampakkannya agar tak terkecoh. Murni lapisan
+ * tampilan — nilai yang dikirim ke backend tidak berubah.
  */
 export function PublishBox({
     idPrefix,
@@ -46,6 +58,7 @@ export function PublishBox({
     languageCode,
     languageName,
     status,
+    translationsSummary,
     publishedAt,
     onStatusChange,
     onPublishedAtChange,
@@ -55,8 +68,6 @@ export function PublishBox({
     cancelHref,
     preview,
 }: PublishBoxProps) {
-    const saveLabel = status === 'Published' ? 'Terbitkan' : 'Simpan draft';
-
     return (
         <Card data-testid="publish-box">
             <CardHeader className="flex-row items-center justify-between gap-2">
@@ -71,8 +82,9 @@ export function PublishBox({
             </CardHeader>
             <CardContent className="space-y-3">
                 <p className="text-xs text-muted-foreground">
-                    Berlaku untuk bahasa {languageName}. Pindah tab bahasa untuk
-                    mengatur bahasa lain.
+                    Status dan jadwal di bawah berlaku untuk bahasa{' '}
+                    {languageName}. Pindah tab bahasa untuk mengatur bahasa
+                    lain.
                 </p>
                 <div className="space-y-1">
                     <Label htmlFor={`${idPrefix}-publish-status-${languageId}`}>
@@ -115,14 +127,41 @@ export function PublishBox({
                         <InputError message={publishedAtError} />
                     </div>
                 )}
-                <p className="text-xs text-muted-foreground">
-                    {status === 'Published'
-                        ? 'Akan diterbitkan saat disimpan.'
-                        : 'Akan disimpan sebagai draft.'}
-                </p>
+                <div className="space-y-1">
+                    <p className="text-xs font-medium">
+                        Yang ikut tersimpan saat tombol ditekan:
+                    </p>
+                    <ul className="space-y-1 text-xs text-muted-foreground">
+                        {translationsSummary.map((item) => (
+                            <li
+                                key={item.languageCode}
+                                className="flex items-center justify-between gap-2"
+                            >
+                                <span>{`${item.languageName} (${item.languageCode.toUpperCase()})`}</span>
+                                {item.hasTitle ? (
+                                    <Badge
+                                        variant={
+                                            item.status === 'Published'
+                                                ? 'default'
+                                                : 'secondary'
+                                        }
+                                    >
+                                        {item.status === 'Published'
+                                            ? 'Terbit'
+                                            : 'Draft'}
+                                    </Badge>
+                                ) : (
+                                    <span className="italic">
+                                        tanpa judul — tidak tersimpan
+                                    </span>
+                                )}
+                            </li>
+                        ))}
+                    </ul>
+                </div>
                 <div className="flex flex-wrap gap-2">
                     <Button type="submit" disabled={processing}>
-                        {processing ? 'Menyimpan…' : saveLabel}
+                        {processing ? 'Menyimpan…' : 'Simpan semua perubahan'}
                     </Button>
                     {preview}
                     <Button variant="outline" asChild>

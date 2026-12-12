@@ -21,14 +21,15 @@ it('form Post tetap bisa disimpan tanpa bahasa aktif', function () {
         ->toContain('activeLanguage === undefined');
 });
 
-it('Kotak Terbitkan memuat status, jadwal, dan tombol simpan dinamis', function () {
+it('Kotak Terbitkan memuat status, jadwal, dan tombol simpan semua bahasa', function () {
     $source = file_get_contents(resource_path('js/components/admin/publish-box.tsx'));
 
     expect($source)
         ->toBeString()
         ->toContain('data-testid="publish-box"')
-        ->toContain('Simpan draft')
-        ->toContain('Terbitkan')
+        ->toContain('Simpan semua perubahan')
+        ->toContain('translationsSummary')
+        ->toContain('tidak tersimpan')
         ->toContain('datetime-local')
         ->toContain('InputError');
 });

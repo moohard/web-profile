@@ -737,6 +737,21 @@ export default function PostForm({
                                     languageCode={activeLanguage.code}
                                     languageName={activeLanguage.name}
                                     status={activeTranslation.status}
+                                    translationsSummary={languages.map(
+                                        (lang) => ({
+                                            languageCode: lang.code,
+                                            languageName: lang.name,
+                                            status:
+                                                form.data.translations[lang.id]
+                                                    ?.status ?? 'Draft',
+                                            hasTitle:
+                                                (
+                                                    form.data.translations[
+                                                        lang.id
+                                                    ]?.title ?? ''
+                                                ).trim() !== '',
+                                        }),
+                                    )}
                                     publishedAt={activeTranslation.published_at}
                                     onStatusChange={(status) =>
                                         updateTranslation(activeLanguage.id, {
