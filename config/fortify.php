@@ -122,6 +122,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Batas Upaya Login
+    |--------------------------------------------------------------------------
+    |
+    | Suite browser login belasan kali dalam satu run sehingga flag
+    | E2E_RELAX_LOGIN_LIMIT (hanya di-set oleh Playwright) melonggarkan
+    | batas agar tidak 429. Default produksi tetap 5/menit.
+    |
+    */
+
+    'login_max_attempts' => env('E2E_RELAX_LOGIN_LIMIT', false) ? 1000 : 5,
+
+    /*
+    |--------------------------------------------------------------------------
     | Register View Routes
     |--------------------------------------------------------------------------
     |
