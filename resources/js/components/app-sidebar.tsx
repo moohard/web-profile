@@ -1,6 +1,7 @@
 import { Link, usePage } from '@inertiajs/react';
 import { FileText } from 'lucide-react';
-import { useMemo } from 'react';
+import { Fragment, useMemo } from 'react';
+import { AdvancedNavSection } from '@/components/admin/advanced-nav-section';
 import {
     GROUP_LABELS,
     GROUP_ORDER,
@@ -68,20 +69,39 @@ export function AppSidebar() {
         const types = (contentTypes as SharedContentType[] | undefined) ?? [];
         const permissions = userPermissions ?? [];
         const allItems = buildAdminNavItems(types, permissions);
-        const byGroup = new Map<NavGroup, NavItem[]>();
+        const byGroup = new Map<
+            NavGroup,
+            { items: NavItem[]; advancedItems: NavItem[] }
+        >();
 
         for (const item of allItems) {
-            const list = byGroup.get(item.group) ?? [];
-            list.push(toNavMainItem(item));
-            byGroup.set(item.group, list);
+            const entry = byGroup.get(item.group) ?? {
+                items: [],
+                advancedItems: [],
+            };
+
+            if (item.advanced === true) {
+                entry.advancedItems.push(toNavMainItem(item));
+            } else {
+                entry.items.push(toNavMainItem(item));
+            }
+
+            byGroup.set(item.group, entry);
         }
 
-        return GROUP_ORDER.filter(
-            (group) => (byGroup.get(group)?.length ?? 0) > 0,
-        ).map((group) => ({
+        return GROUP_ORDER.filter((group) => {
+            const entry = byGroup.get(group);
+
+            return (
+                (entry?.items.length ?? 0) +
+                    (entry?.advancedItems.length ?? 0) >
+                0
+            );
+        }).map((group) => ({
             group,
             label: GROUP_LABELS[group],
-            items: byGroup.get(group) ?? [],
+            items: byGroup.get(group)?.items ?? [],
+            advancedItems: byGroup.get(group)?.advancedItems ?? [],
         }));
     }, [contentTypes, userPermissions]);
 
@@ -100,8 +120,19 @@ export function AppSidebar() {
             </SidebarHeader>
 
             <SidebarContent role="navigation" aria-label="Navigasi admin">
-                {groupedItems.map(({ group, label, items }) => (
-                    <NavMain key={group} items={items} label={label} />
+                {groupedItems.map(({ group, label, items, advancedItems }) => (
+                    <Fragment key={group}>
+                        {items.length > 0 && (
+                            <NavMain items={items} label={label} />
+                        )}
+                        {advancedItems.length > 0 && (
+                            <AdvancedNavSection
+                                group={group}
+                                label={label}
+                                items={advancedItems}
+                            />
+                        )}
+                    </Fragment>
                 ))}
             </SidebarContent>
 
