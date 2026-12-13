@@ -39,7 +39,7 @@ class PagePolicy
      */
     public function update(User $user, Page $page): bool
     {
-        if ($user->hasRole(UserRole::Admin->value) || $user->hasRole(UserRole::Editor->value)) {
+        if ($user->hasAnyRole([UserRole::Admin->value, UserRole::WebsiteManager->value, UserRole::Editor->value])) {
             return true;
         }
 
@@ -51,7 +51,7 @@ class PagePolicy
      */
     public function delete(User $user, Page $page): bool
     {
-        if ($user->hasRole(UserRole::Admin->value) || $user->hasRole(UserRole::Editor->value)) {
+        if ($user->hasAnyRole([UserRole::Admin->value, UserRole::WebsiteManager->value, UserRole::Editor->value])) {
             return true;
         }
 
@@ -65,13 +65,11 @@ class PagePolicy
 
     public function restore(User $user, Page $page): bool
     {
-        return $user->hasAnyRole([UserRole::Admin->value, UserRole::Editor->value])
-            && $user->can('pages.update');
+        return $user->can('pages.update');
     }
 
     public function forceDelete(User $user, Page $page): bool
     {
-        return $user->hasAnyRole([UserRole::Admin->value, UserRole::Editor->value])
-            && $user->can('pages.delete');
+        return $user->can('pages.delete');
     }
 }

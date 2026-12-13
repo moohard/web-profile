@@ -60,8 +60,19 @@ class ExportController extends Controller
     /**
      * Statistik kunjungan bulanan (bahan laporan keterbukaan informasi).
      */
-    public function visits(): StreamedResponse
+    public function visits(Request $request): StreamedResponse
     {
+        $user = $request->user();
+
+        abort_unless(
+            $user !== null && (
+                $user->can('admin.access-system')
+                || $user->can('admin.access-appearance')
+                || $user->can('contact-messages.viewAny')
+            ),
+            403,
+        );
+
         $rows = DB::table('visit_daily_stats')
             ->orderBy('date')
             ->get(['date', 'views', 'visitors']);

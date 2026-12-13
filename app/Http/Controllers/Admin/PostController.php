@@ -97,10 +97,8 @@ class PostController extends Controller
         $posts = Post::onlyTrashed()
             ->with(['type.translations', 'translations', 'author'])
             ->when(
-                $user !== null
-                    && $user->hasRole(UserRole::Author->value)
-                    && ! $user->hasAnyRole([UserRole::Admin->value, UserRole::Editor->value]),
-                fn ($query) => $query->where('author_id', $user->id),
+                $this->isAuthorScoped($user),
+                fn ($query) => $query->where('author_id', $user?->id),
             )
             ->latest('deleted_at')
             ->paginate(20)
@@ -485,13 +483,11 @@ class PostController extends Controller
     }
 
     /**
-     * Apakah query post harus dibatasi ke milik user (Author tanpa role Admin/Editor).
+     * Apakah query post harus dibatasi ke milik user (Author tanpa hak kelola global).
      */
     private function isAuthorScoped(?User $user): bool
     {
-        return $user !== null
-            && $user->hasRole(UserRole::Author->value)
-            && ! $user->hasAnyRole([UserRole::Admin->value, UserRole::Editor->value]);
+        return UserRole::isAuthorScoped($user);
     }
 
     /**

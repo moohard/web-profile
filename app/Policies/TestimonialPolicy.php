@@ -39,7 +39,7 @@ class TestimonialPolicy
      */
     public function update(User $user, Testimonial $testimonial): bool
     {
-        if ($user->hasRole(UserRole::Admin->value) || $user->hasRole(UserRole::Editor->value)) {
+        if ($user->hasAnyRole([UserRole::Admin->value, UserRole::WebsiteManager->value, UserRole::Editor->value])) {
             return true;
         }
 
@@ -51,7 +51,7 @@ class TestimonialPolicy
      */
     public function delete(User $user, Testimonial $testimonial): bool
     {
-        if ($user->hasRole(UserRole::Admin->value) || $user->hasRole(UserRole::Editor->value)) {
+        if ($user->hasAnyRole([UserRole::Admin->value, UserRole::WebsiteManager->value, UserRole::Editor->value])) {
             return true;
         }
 

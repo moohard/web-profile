@@ -5,14 +5,43 @@ declare(strict_types=1);
 namespace App\Enums;
 
 use App\Enums\Concerns\HasLabel;
+use App\Models\User;
 
 enum UserRole: string
 {
     use HasLabel;
 
     case Admin = 'Admin';
+    case WebsiteManager = 'Website Manager';
     case Editor = 'Editor';
     case Author = 'Author';
+
+    /**
+     * Label peran dalam Bahasa Indonesia untuk antarmuka pengguna.
+     */
+    public function label(): string
+    {
+        return match ($this) {
+            self::Admin => 'Admin Sistem',
+            self::WebsiteManager => 'Pengelola Website',
+            self::Editor => 'Editor',
+            self::Author => 'Penulis',
+        };
+    }
+
+    /**
+     * Apakah akses konten pengguna dibatasi hanya pada konten miliknya sendiri.
+     */
+    public static function isAuthorScoped(?User $user): bool
+    {
+        return $user !== null
+            && ! $user->can('posts.delete')
+            && ! $user->hasAnyRole([
+                self::Admin->value,
+                self::WebsiteManager->value,
+                self::Editor->value,
+            ]);
+    }
 
     /**
      * Resource CMS dengan permission CRUD standar (viewAny/create/update/
@@ -46,6 +75,23 @@ enum UserRole: string
             self::Admin => array_merge(
                 ['access-admin', 'admin.use-page-code-mode', 'admin.access-system', 'admin.access-appearance', 'posts.deleteOwn'],
                 self::crudPermissionsFor(self::crudResources()),
+            ),
+            self::WebsiteManager => array_merge(
+                [
+                    'access-admin',
+                    'admin.access-appearance',
+                    'ai.create',
+                    'ai.update',
+                    'posts.deleteOwn',
+                    'settings.viewAny',
+                    'settings.update',
+                    'writing-styles.viewAny',
+                    'writing-styles.update',
+                ],
+                self::crudPermissionsFor([
+                    'posts', 'pages', 'menus', 'widgets', 'media', 'categories', 'tags',
+                    'contact-messages', 'testimonials', 'ratings', 'galleries',
+                ]),
             ),
             self::Editor => array_merge(
                 ['access-admin', 'ai.create', 'ai.update'],

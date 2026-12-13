@@ -79,18 +79,21 @@ it('menerapkan matrix Policy RatingCriterion untuk setiap peran', function (User
 
 dataset('appearance roles', [
     'Admin' => [UserRole::Admin, true],
+    'Website Manager' => [UserRole::WebsiteManager, true],
     'Editor' => [UserRole::Editor, false],
     'Author' => [UserRole::Author, false],
 ]);
 
 dataset('content roles', [
     'Admin' => [UserRole::Admin, true],
+    'Website Manager' => [UserRole::WebsiteManager, true],
     'Editor' => [UserRole::Editor, true],
     'Author' => [UserRole::Author, false],
 ]);
 
 dataset('admin only roles', [
     'Admin' => [UserRole::Admin, true],
+    'Website Manager' => [UserRole::WebsiteManager, false],
     'Editor' => [UserRole::Editor, false],
     'Author' => [UserRole::Author, false],
 ]);

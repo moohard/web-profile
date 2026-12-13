@@ -42,10 +42,12 @@ type UserFormData = {
 function UserFormDialog({
     user,
     roles,
+    roleLabels,
     onClose,
 }: {
     user?: User;
     roles: string[];
+    roleLabels: Record<string, string>;
     onClose: () => void;
 }) {
     const isEditing = user !== undefined;
@@ -121,7 +123,9 @@ function UserFormDialog({
                             <SelectContent>
                                 {roles.map((role) => (
                                     <SelectItem key={role} value={role}>
-                                        {role}
+                                        {roleLabels[role]
+                                            ? `${roleLabels[role]} (${role})`
+                                            : role}
                                     </SelectItem>
                                 ))}
                             </SelectContent>
@@ -185,9 +189,11 @@ function UserFormDialog({
 export default function UsersIndex({
     users,
     roles,
+    roleLabels = {},
 }: {
     users: User[];
     roles: string[];
+    roleLabels?: Record<string, string>;
 }) {
     const [dialogFor, setDialogFor] = useState<number | 'new' | null>(null);
 
@@ -204,7 +210,12 @@ export default function UsersIndex({
     const columns: DataTableColumn<User>[] = [
         { key: 'name', header: 'Nama', render: (row) => row.name },
         { key: 'email', header: 'Email', render: (row) => row.email },
-        { key: 'role', header: 'Role', render: (row) => row.role ?? '—' },
+        {
+            key: 'role',
+            header: 'Peran',
+            render: (row) =>
+                row.role ? (roleLabels[row.role] ?? row.role) : '—',
+        },
         {
             key: 'actions',
             header: '',
@@ -261,6 +272,7 @@ export default function UsersIndex({
                     key={dialogFor}
                     user={editingUser}
                     roles={roles}
+                    roleLabels={roleLabels}
                     onClose={() => setDialogFor(null)}
                 />
             )}
