@@ -108,7 +108,7 @@ export function RichTextEditor({
     );
 }
 
-/** Tombol "Unggah dari PC" — masukkan gambar langsung ke collection `content` milik Post/Page. */
+/** Tombol "Unggah dari PC" — mendukung unggah baik pada konten tersimpan maupun draf baru. */
 function UploadFromDeviceButton({
     editor,
     uploadContext,
@@ -118,12 +118,10 @@ function UploadFromDeviceButton({
 }) {
     const inputRef = useRef<HTMLInputElement>(null);
     const upload = useHttp<
-        { file: File | null; model_type: string; model_id: number },
+        { file: File | null; model_type?: string; model_id?: number },
         { data: { url: string } }
     >({
         file: null,
-        model_type: uploadContext.modelType,
-        model_id: uploadContext.modelId ?? 0,
     });
 
     function pickFile() {
@@ -134,11 +132,19 @@ function UploadFromDeviceButton({
         const file = event.target.files?.[0] ?? null;
         event.target.value = '';
 
-        if (!file || uploadContext.modelId === null) {
+        if (!file) {
             return;
         }
 
-        upload.transform((data) => ({ ...data, file }));
+        upload.transform(() =>
+            uploadContext.modelId !== null
+                ? {
+                      file,
+                      model_type: uploadContext.modelType,
+                      model_id: uploadContext.modelId,
+                  }
+                : { file },
+        );
         upload
             .post(quickUpload.url(), {
                 onSuccess: (response) => {
@@ -152,7 +158,7 @@ function UploadFromDeviceButton({
             .catch(() => undefined);
     }
 
-    const disabled = uploadContext.modelId === null || upload.processing;
+    const disabled = upload.processing;
 
     return (
         <>
@@ -170,11 +176,7 @@ function UploadFromDeviceButton({
                 disabled={disabled}
                 onPressedChange={pickFile}
                 aria-label="Unggah gambar dari PC"
-                title={
-                    uploadContext.modelId === null
-                        ? 'Simpan sebagai draf dulu untuk mengunggah gambar dari PC'
-                        : 'Unggah gambar dari PC'
-                }
+                title="Unggah gambar langsung dari perangkat"
                 data-testid="editor-upload-from-device"
             >
                 <Upload />

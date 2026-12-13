@@ -4,11 +4,15 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Models\Language;
+use App\Models\MediaLibraryItem;
 use App\Models\Page;
 use App\Models\Post;
 use App\Models\Testimonial;
+use App\Services\Media\MediaUsageFinder;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -21,7 +25,7 @@ use Spatie\MediaLibrary\MediaCollections\Models\Media;
 class MediaController extends Controller
 {
     /**
-     * Koleksi media yang diizinkan per tipe model.
+     * Koleksi media yang diizinkan per tipe model terikat.
      *
      * @var array<string, list<string>>
      */
@@ -31,19 +35,33 @@ class MediaController extends Controller
         'Testimonial' => ['photo'],
     ];
 
+    public function __construct(private readonly MediaUsageFinder $usageFinder) {}
+
     /**
-     * Daftar media terbaru (grid admin).
+     * Daftar pustaka media bersama dengan pencarian, filter jenis berkas, dan pelacakan pemakaian.
      */
-    public function index(): Response
+    public function index(Request $request): Response
     {
-        $media = Media::query()
+        $search = trim($request->string('search')->value());
+        $type = $this->normalizeTypeFilter($request->string('type')->value());
+
+        $paginator = $this->filteredMediaQuery($search, $type)
             ->latest()
             ->paginate(24)
-            ->through($this->serializeMedia(...));
+            ->withQueryString();
+
+        $usageMap = $this->usageFinder->mapFor($paginator->getCollection());
+
+        $media = $paginator->through(
+            fn (Media $item): array => $this->serializeMedia($item, $usageMap[$item->id] ?? []),
+        );
 
         return Inertia::render('admin/media/index', [
             'media' => $media,
-            // Bahasa aktif untuk editor override alt per bahasa.
+            'filters' => [
+                'search' => $search !== '' ? $search : null,
+                'type' => $type,
+            ],
             'locales' => Language::active()
                 ->get(['code', 'name'])
                 ->map(fn (Language $lang): array => [
@@ -55,81 +73,153 @@ class MediaController extends Controller
     }
 
     /**
-     * Data ringkas untuk modal pemilih media tanpa navigasi Inertia.
+     * Data ringkas terpaginasi untuk modal pemilih media tanpa navigasi Inertia.
      */
-    public function picker(): JsonResponse
+    public function picker(Request $request): JsonResponse
     {
-        $media = Media::query()
+        $search = trim($request->string('search')->value());
+        $type = $this->normalizeTypeFilter($request->string('type')->value());
+
+        $paginator = $this->filteredMediaQuery($search, $type)
             ->latest()
-            ->limit(100)
-            ->get()
-            ->map($this->serializeMedia(...))
+            ->paginate(24);
+
+        $usageMap = $this->usageFinder->mapFor($paginator->getCollection());
+        $items = $paginator->getCollection()
+            ->map(fn (Media $item): array => $this->serializeMedia($item, $usageMap[$item->id] ?? []))
             ->values();
 
-        return response()->json(['data' => $media]);
+        return response()->json([
+            'data' => $items,
+            'meta' => [
+                'current_page' => $paginator->currentPage(),
+                'last_page' => $paginator->lastPage(),
+                'total' => $paginator->total(),
+            ],
+        ]);
     }
 
     /**
-     * Upload file ke koleksi media model yang didukung.
+     * Unggah berkas ke Pustaka Media bersama (tanpa ID model/collection)
+     * atau ke koleksi model spesifik bila model_type dikirim.
      */
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request): RedirectResponse|JsonResponse
     {
+        if ($request->filled('model_type')) {
+            $validated = $request->validate([
+                // SVG sengaja ditolak untuk mencegah XSS berbasis file.
+                'file' => ['required', 'file', 'mimes:jpg,jpeg,png,webp', 'max:10240'],
+                'model_type' => ['required', 'in:Post,Page,Testimonial'],
+                'model_id' => ['required', 'integer'],
+                'collection' => [
+                    'required',
+                    'string',
+                    'max:100',
+                    Rule::in(self::COLLECTION_ALLOWLIST[$request->input('model_type')] ?? []),
+                ],
+                'alt' => ['nullable', 'string', 'max:255'],
+            ]);
+
+            $model = $this->resolveModel($validated['model_type'], (int) $validated['model_id']);
+            $this->authorize('update', $model);
+            $file = $request->file('file');
+
+            abort_unless($file instanceof UploadedFile, 422, 'Berkas unggahan tidak valid.');
+
+            $media = $model
+                ->addMedia($file)
+                ->withCustomProperties(['alt' => $validated['alt'] ?? ''])
+                ->toMediaCollection($validated['collection']);
+
+            return back()->with('success', 'Berkas berhasil diunggah: '.$media->file_name);
+        }
+
+        // Alur sederhana Pustaka Media bersama: mendukung gambar & dokumen PDF publikasi instansi.
         $validated = $request->validate([
-            // SVG sengaja ditolak: format ini dapat membawa script/foreignObject
-            // bila disajikan kembali sebagai file publik.
-            'file' => ['required', 'file', 'mimes:jpg,jpeg,png,webp', 'max:10240'],
-            'model_type' => ['required', 'in:Post,Page,Testimonial'],
-            'model_id' => ['required', 'integer'],
-            'collection' => [
-                'required',
-                'string',
-                'max:100',
-                Rule::in(self::COLLECTION_ALLOWLIST[$request->input('model_type')] ?? []),
-            ],
+            'file' => ['required', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:20480'],
             'alt' => ['nullable', 'string', 'max:255'],
+            'title' => ['nullable', 'string', 'max:255'],
         ]);
 
-        $model = $this->resolveModel($validated['model_type'], (int) $validated['model_id']);
-        $this->authorize('update', $model);
         $file = $request->file('file');
+        abort_unless($file instanceof UploadedFile, 422, 'Berkas unggahan tidak valid.');
 
-        abort_unless($file instanceof UploadedFile, 422, 'File upload tidak valid.');
+        $isPdf = strtolower((string) $file->getClientMimeType()) === 'application/pdf'
+            || strtolower($file->getClientOriginalExtension()) === 'pdf';
 
-        $media = $model
+        // Batas gambar tetap 10 MB; PDF diizinkan hingga 20 MB.
+        if (! $isPdf && $file->getSize() > 10 * 1024 * 1024) {
+            return back()->withErrors(['file' => 'Ukuran gambar maksimal 10 MB.']);
+        }
+
+        $container = MediaLibraryItem::query()->create([
+            'uploaded_by' => $request->user()?->id,
+            'title' => $validated['title'] ?? ($validated['alt'] ?? null),
+            'is_temporary' => false,
+        ]);
+
+        $collection = $isPdf ? 'documents' : 'library';
+        $media = $container
             ->addMedia($file)
             ->withCustomProperties(['alt' => $validated['alt'] ?? ''])
-            ->toMediaCollection($validated['collection']);
+            ->toMediaCollection($collection);
 
-        return back()->with('success', 'Media uploaded: '.$media->file_name);
+        if ($request->expectsJson()) {
+            return response()->json(['data' => $this->serializeMedia($media)], 201);
+        }
+
+        return back()->with('success', 'Berkas berhasil diunggah ke pustaka: '.$media->file_name);
     }
 
     /**
-     * Upload gambar inline langsung dari editor Tiptap ("Unggah dari PC") —
-     * selalu balas JSON (dipakai via useHttp, bukan visit Inertia biasa).
-     * Hanya untuk Post/Page yang SUDAH tersimpan (model_id ada).
+     * Unggah cepat dari editor Tiptap atau modal pemilih media (selalu JSON).
+     * Mendukung baik Post/Page yang sudah tersimpan maupun draf baru (tanpa model_id).
      */
     public function quickUpload(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'file' => ['required', 'file', 'mimes:jpg,jpeg,png,webp', 'max:10240'],
-            'model_type' => ['required', 'in:Post,Page'],
-            'model_id' => ['required', 'integer'],
+            'file' => ['required', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:20480'],
+            'model_type' => ['nullable', 'in:Post,Page'],
+            'model_id' => ['nullable', 'integer'],
+            'alt' => ['nullable', 'string', 'max:255'],
         ]);
 
-        $model = $this->resolveModel($validated['model_type'], (int) $validated['model_id']);
-        $this->authorize('update', $model);
         $file = $request->file('file');
+        abort_unless($file instanceof UploadedFile, 422, 'Berkas unggahan tidak valid.');
 
-        abort_unless($file instanceof UploadedFile, 422, 'File upload tidak valid.');
+        $isPdf = strtolower((string) $file->getClientMimeType()) === 'application/pdf'
+            || strtolower($file->getClientOriginalExtension()) === 'pdf';
 
-        $media = $model->addMedia($file)->toMediaCollection('content');
+        if (! empty($validated['model_type']) && ! empty($validated['model_id'])) {
+            abort_if($isPdf, 422, 'Gambar sisipan artikel harus berformat JPG, PNG, atau WebP.');
+
+            $model = $this->resolveModel($validated['model_type'], (int) $validated['model_id']);
+            $this->authorize('update', $model);
+
+            $media = $model
+                ->addMedia($file)
+                ->withCustomProperties(['alt' => $validated['alt'] ?? ''])
+                ->toMediaCollection('content');
+
+            return response()->json(['data' => $this->serializeMedia($media)]);
+        }
+
+        $container = MediaLibraryItem::query()->create([
+            'uploaded_by' => $request->user()?->id,
+            'title' => $validated['alt'] ?? null,
+            'is_temporary' => true,
+        ]);
+
+        $media = $container
+            ->addMedia($file)
+            ->withCustomProperties(['alt' => $validated['alt'] ?? ''])
+            ->toMediaCollection($isPdf ? 'documents' : 'library');
 
         return response()->json(['data' => $this->serializeMedia($media)]);
     }
 
     /**
-     * Perbarui alt-text media: satu alt default + override opsional per bahasa
-     * (baseline ramping PRD Lampiran A.2). Otorisasi via model induk.
+     * Perbarui teks penjelasan gambar (alt text) beserta override per bahasa.
      */
     public function update(Request $request, Media $media): RedirectResponse
     {
@@ -139,15 +229,8 @@ class MediaController extends Controller
             'alt_overrides.*' => ['nullable', 'string', 'max:255'],
         ]);
 
-        $parent = $media->model;
+        $this->authorizeMediaMutation($request, $media);
 
-        if ($parent instanceof Post || $parent instanceof Page || $parent instanceof Testimonial) {
-            $this->authorize('update', $parent);
-        } elseif ($parent !== null) {
-            abort(403);
-        }
-
-        // Buang override kosong agar fallback ke alt default.
         $overrides = array_filter(
             $validated['alt_overrides'] ?? [],
             fn (?string $value): bool => $value !== null && $value !== '',
@@ -157,25 +240,75 @@ class MediaController extends Controller
         $media->setCustomProperty('alt_overrides', $overrides);
         $media->save();
 
-        return back()->with('success', 'Alt text diperbarui.');
+        return back()->with('success', 'Deskripsi gambar (alt text) diperbarui.');
     }
 
     /**
-     * Hapus item media dari library.
+     * Hapus berkas media dari pustaka.
      */
-    public function destroy(Media $media): RedirectResponse
+    public function destroy(Request $request, Media $media): RedirectResponse
+    {
+        $this->authorizeMediaMutation($request, $media);
+        $parent = $media->model;
+
+        $media->delete();
+
+        if ($parent instanceof MediaLibraryItem && $parent->media()->count() === 0) {
+            $parent->delete();
+        }
+
+        return back()->with('success', 'Berkas media berhasil dihapus.');
+    }
+
+    /**
+     * Otorisasi perubahan/penghapusan media berdasarkan model induk atau pemilik unggahan.
+     */
+    private function authorizeMediaMutation(Request $request, Media $media): void
     {
         $parent = $media->model;
 
         if ($parent instanceof Post || $parent instanceof Page || $parent instanceof Testimonial) {
             $this->authorize('update', $parent);
-        } elseif ($parent !== null) {
-            abort(403);
+
+            return;
         }
 
-        $media->delete();
+        if ($parent instanceof MediaLibraryItem) {
+            $user = $request->user();
 
-        return back()->with('success', 'Media deleted.');
+            if (UserRole::isAuthorScoped($user)) {
+                abort_unless($user !== null && $parent->uploaded_by === $user->id, 403);
+            }
+
+            return;
+        }
+
+        if ($parent !== null) {
+            abort(403);
+        }
+    }
+
+    private function normalizeTypeFilter(string $raw): string
+    {
+        return in_array($raw, ['image', 'pdf'], true) ? $raw : 'all';
+    }
+
+    /**
+     * @return Builder<Media>
+     */
+    private function filteredMediaQuery(string $search, string $type): Builder
+    {
+        return Media::query()
+            ->when($type === 'image', fn (Builder $query) => $query->where('mime_type', 'like', 'image/%'))
+            ->when($type === 'pdf', fn (Builder $query) => $query->where('mime_type', 'application/pdf'))
+            ->when($search !== '', function (Builder $query) use ($search): void {
+                $needle = '%'.mb_strtolower($search).'%';
+                $query->where(function (Builder $sub) use ($needle): void {
+                    $sub->whereRaw('LOWER(file_name) LIKE ?', [$needle])
+                        ->orWhereRaw('LOWER(name) LIKE ?', [$needle])
+                        ->orWhereRaw('LOWER(CAST(custom_properties AS TEXT)) LIKE ?', [$needle]);
+                });
+            });
     }
 
     /**
@@ -194,10 +327,12 @@ class MediaController extends Controller
     }
 
     /**
+     * @param  list<array{type: string, label: string, url: ?string}>  $usages
      * @return array{
      *     id: int,
      *     file_name: string,
      *     mime_type: string,
+     *     is_pdf: bool,
      *     size: int,
      *     collection_name: string,
      *     model_type: string,
@@ -205,27 +340,33 @@ class MediaController extends Controller
      *     url: string,
      *     thumb_url: string,
      *     alt: string,
-     *     alt_overrides: array<mixed>
+     *     alt_overrides: array<mixed>,
+     *     usages: list<array{type: string, label: string, url: ?string}>,
+     *     usage_count: int
      * }
      */
-    private function serializeMedia(Media $media): array
+    private function serializeMedia(Media $media, array $usages = []): array
     {
         $url = $media->getUrl();
+        $isPdf = $media->mime_type === 'application/pdf';
 
         return [
             'id' => $media->id,
             'file_name' => $media->file_name,
             'mime_type' => $media->mime_type,
+            'is_pdf' => $isPdf,
             'size' => $media->size,
             'collection_name' => $media->collection_name,
             'model_type' => class_basename((string) $media->model_type),
             'model_id' => $media->model_id,
             'url' => $url,
-            'thumb_url' => $media->hasGeneratedConversion('thumb')
+            'thumb_url' => (! $isPdf && $media->hasGeneratedConversion('thumb'))
                 ? $media->getUrl('thumb')
                 : $url,
             'alt' => (string) ($media->getCustomProperty('alt') ?? ''),
             'alt_overrides' => (array) ($media->getCustomProperty('alt_overrides') ?? []),
+            'usages' => $usages,
+            'usage_count' => count($usages),
         ];
     }
 }

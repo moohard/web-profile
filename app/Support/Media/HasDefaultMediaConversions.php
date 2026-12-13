@@ -9,14 +9,19 @@ use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 /**
  * Konversi media default: WebP multi-ukuran + responsive images.
- * SVG dikecualikan (file asli disimpan tanpa konversi).
+ * SVG dan berkas non-gambar (mis. dokumen PDF) dikecualikan agar file asli
+ * tersimpan utuh tanpa memicu image driver.
  */
 trait HasDefaultMediaConversions
 {
     public function registerMediaConversions(?Media $media = null): void
     {
-        // SVG di-skip: tidak ada konversi, file asli disimpan
-        if ($media?->mime_type === 'image/svg+xml') {
+        if (
+            $media !== null && (
+                $media->mime_type === 'image/svg+xml'
+                || ! str_starts_with((string) $media->mime_type, 'image/')
+            )
+        ) {
             return;
         }
 
