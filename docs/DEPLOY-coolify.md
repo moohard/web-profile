@@ -134,6 +134,12 @@ curl http://<app-domain>/up
 
 Buka domain aplikasi di browser → harus muncul halaman portal publik.
 
+### Urutan wajib saat update: migrasi dulu, baru kode baru melayani trafik
+
+Rilis yang menambah kolom baru (mis. `lock_version` untuk optimistic locking artikel/halaman) **wajib** menjalankan migrasi sebelum kode baru live. Di Coolify urutan ini otomatis karena `start.sh` menjalankan `php artisan migrate --force --isolated` saat container boot, sebelum web server menerima trafik. Untuk deploy manual di luar alur ini, jalankan `php artisan migrate --force` **terlebih dahulu**.
+
+Tab editor yang dibuka sebelum deploy memakai form lama tanpa token `lock_version`, sehingga penyimpanan pertamanya akan ditolak dengan pesan konflik. **Instruksikan editor menyalin dulu pekerjaan yang belum tersimpan sebelum reload**; form dan draft autosave tetap utuh sampai halaman dimuat ulang.
+
 ---
 
 ## 8. Setup Pasca-Deploy
