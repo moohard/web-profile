@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Admin;
 
+use App\Rules\SafeMapsEmbed;
 use App\Rules\SafeUrl;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -49,7 +50,7 @@ class SiteSettingsSectionRequest extends FormRequest
                 'email' => ['nullable', 'email', 'max:255'],
                 'social_links' => ['nullable', 'array'],
                 'social_links.*' => ['nullable', 'string', 'max:2048', new SafeUrl(allowRelative: false)],
-                'maps_embed' => ['nullable', 'string', 'max:10000'],
+                'maps_embed' => ['nullable', 'string', 'max:10000', new SafeMapsEmbed],
                 'contact_notification_email' => ['nullable', 'email', 'max:255'],
                 'whatsapp_number' => ['nullable', 'string', 'max:32'],
                 'whatsapp_enabled' => ['required', 'boolean'],

@@ -33,6 +33,8 @@ type PageSummary = {
     updated_at: string;
     editUrl: string;
     publicUrl?: string | null;
+    canEdit?: boolean;
+    canDuplicate?: boolean;
 };
 
 type Paginated<T> = {
@@ -263,19 +265,25 @@ export default function PagesIndex({
                             </a>
                         </Button>
                     )}
-                    <Button size="sm" variant="outline" asChild>
-                        <Link href={pagesRoutes.edit.url(row.id)}>Ubah</Link>
-                    </Button>
-                    <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        onClick={() => duplicateAsDraft(row)}
-                        title="Duplikat sebagai draf baru"
-                    >
-                        <Copy className="size-3.5" aria-hidden="true" />
-                        Duplikat
-                    </Button>
+                    {row.canEdit !== false && (
+                        <Button size="sm" variant="outline" asChild>
+                            <Link href={pagesRoutes.edit.url(row.id)}>
+                                Ubah
+                            </Link>
+                        </Button>
+                    )}
+                    {row.canDuplicate !== false && (
+                        <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={() => duplicateAsDraft(row)}
+                            title="Duplikat sebagai draf baru"
+                        >
+                            <Copy className="size-3.5" aria-hidden="true" />
+                            Duplikat
+                        </Button>
+                    )}
                     <Button
                         type="button"
                         size="sm"

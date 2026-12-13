@@ -177,7 +177,7 @@ export default function WidgetsIndex({
         setEditingId(widget.id);
         setAdvancedOpen(
             widget.placements.length > 1 ||
-                widget.placements.some((p) => p.scope === 'Exclude'),
+                widget.placements.some((p) => p.scope === 'Except'),
         );
         form.setData({
             type: widget.type,
@@ -642,21 +642,33 @@ export default function WidgetsIndex({
                                         type="button"
                                         size="sm"
                                         variant={
-                                            primaryPlacement.scope === 'Include'
+                                            primaryPlacement.scope === 'Only'
                                                 ? 'default'
                                                 : 'outline'
                                         }
                                         onClick={() =>
-                                            updatePlacement(
-                                                0,
-                                                'scope',
-                                                'Include',
-                                            )
+                                            updatePlacement(0, 'scope', 'Only')
                                         }
                                     >
                                         Hanya halaman tertentu
                                     </Button>
                                 </div>
+                                <InputError
+                                    message={
+                                        (
+                                            form.errors as Record<
+                                                string,
+                                                string | undefined
+                                            >
+                                        )['placements.0.scope'] ??
+                                        (
+                                            form.errors as Record<
+                                                string,
+                                                string | undefined
+                                            >
+                                        )['placements.0.targets']
+                                    }
+                                />
 
                                 {primaryPlacement.scope !== 'All' && (
                                     <div className="space-y-2 pt-2">

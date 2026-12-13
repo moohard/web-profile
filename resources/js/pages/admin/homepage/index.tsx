@@ -1,5 +1,5 @@
 import { Head, Link, useForm } from '@inertiajs/react';
-import { ExternalLink, Info, Save } from 'lucide-react';
+import { ExternalLink, Info, Plus, Save, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import type { LanguageOption } from '@/components/admin/language-tabs';
 import { UnsavedChangesDialog } from '@/components/admin/unsaved-changes-dialog';
@@ -97,40 +97,87 @@ function buildHeadingInitial(
     );
 }
 
-/**
- * Editor judul & subjudul satu bagian beranda per bahasa (dipakai bagian daftar modul).
- */
+function HeadingInputs({
+    idPrefix,
+    activeLangId,
+    headings,
+    onChange,
+}: {
+    idPrefix: string;
+    activeLangId: number;
+    headings: Record<number, SectionHeadingFields>;
+    onChange: (field: keyof SectionHeadingFields, value: string) => void;
+}) {
+    const current = headings[activeLangId] ?? {
+        eyebrow: '',
+        title: '',
+        subtitle: '',
+    };
+
+    return (
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+            <div className="space-y-1">
+                <Label htmlFor={`${idPrefix}-eyebrow-${activeLangId}`}>
+                    Label kecil di atas judul
+                </Label>
+                <Input
+                    id={`${idPrefix}-eyebrow-${activeLangId}`}
+                    value={current.eyebrow}
+                    onChange={(e) => onChange('eyebrow', e.target.value)}
+                    placeholder="Kosongkan untuk teks bawaan"
+                />
+            </div>
+            <div className="space-y-1">
+                <Label htmlFor={`${idPrefix}-title-${activeLangId}`}>
+                    Judul bagian
+                </Label>
+                <Input
+                    id={`${idPrefix}-title-${activeLangId}`}
+                    value={current.title}
+                    onChange={(e) => onChange('title', e.target.value)}
+                    placeholder="Kosongkan untuk judul bawaan"
+                />
+            </div>
+            <div className="space-y-1">
+                <Label htmlFor={`${idPrefix}-subtitle-${activeLangId}`}>
+                    Penjelasan singkat bagian
+                </Label>
+                <Input
+                    id={`${idPrefix}-subtitle-${activeLangId}`}
+                    value={current.subtitle}
+                    onChange={(e) => onChange('subtitle', e.target.value)}
+                    placeholder="Kosongkan untuk subjudul bawaan"
+                />
+            </div>
+        </div>
+    );
+}
+
 function SectionHeadingCard({
     section,
+    activeLangId,
     languages,
     translations,
     onDirtyChange,
 }: {
     section: SectionMeta;
+    activeLangId: number;
     languages: LanguageOption[];
     translations: HomepageTranslationsData;
     onDirtyChange: (key: string, dirty: boolean) => void;
 }) {
-    const [activeLangId, setActiveLangId] = useState<number>(
-        languages[0]?.id ?? 0,
-    );
     const form = useForm({
         headings: buildHeadingInitial(section.key, languages, translations),
     });
 
-    function updateField(
-        langId: number,
-        field: keyof SectionHeadingFields,
-        value: string,
-    ) {
-        const next = {
+    function updateField(field: keyof SectionHeadingFields, value: string) {
+        form.setData('headings', {
             ...form.data.headings,
-            [langId]: {
-                ...form.data.headings[langId],
+            [activeLangId]: {
+                ...form.data.headings[activeLangId],
                 [field]: value,
             },
-        };
-        form.setData('headings', next);
+        });
         onDirtyChange(section.key, true);
     }
 
@@ -149,12 +196,6 @@ function SectionHeadingCard({
             onSuccess: () => onDirtyChange(section.key, false),
         });
     }
-
-    const current = form.data.headings[activeLangId] ?? {
-        eyebrow: '',
-        title: '',
-        subtitle: '',
-    };
 
     return (
         <Card data-testid={`homepage-section-${section.key}`}>
@@ -181,84 +222,12 @@ function SectionHeadingCard({
             </CardHeader>
             <CardContent>
                 <form onSubmit={submit} className="space-y-3">
-                    {languages.length > 1 && (
-                        <div className="flex gap-1.5">
-                            {languages.map((lang) => (
-                                <Button
-                                    key={lang.id}
-                                    type="button"
-                                    size="sm"
-                                    variant={
-                                        activeLangId === lang.id
-                                            ? 'default'
-                                            : 'outline'
-                                    }
-                                    onClick={() => setActiveLangId(lang.id)}
-                                >
-                                    {lang.name} ({lang.code.toUpperCase()})
-                                </Button>
-                            ))}
-                        </div>
-                    )}
-                    <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-                        <div className="space-y-1">
-                            <Label
-                                htmlFor={`${section.key}-eyebrow-${activeLangId}`}
-                            >
-                                Label kecil di atas judul
-                            </Label>
-                            <Input
-                                id={`${section.key}-eyebrow-${activeLangId}`}
-                                value={current.eyebrow}
-                                onChange={(e) =>
-                                    updateField(
-                                        activeLangId,
-                                        'eyebrow',
-                                        e.target.value,
-                                    )
-                                }
-                                placeholder="Kosongkan untuk teks bawaan"
-                            />
-                        </div>
-                        <div className="space-y-1">
-                            <Label
-                                htmlFor={`${section.key}-title-${activeLangId}`}
-                            >
-                                Judul bagian
-                            </Label>
-                            <Input
-                                id={`${section.key}-title-${activeLangId}`}
-                                value={current.title}
-                                onChange={(e) =>
-                                    updateField(
-                                        activeLangId,
-                                        'title',
-                                        e.target.value,
-                                    )
-                                }
-                                placeholder="Kosongkan untuk judul bawaan"
-                            />
-                        </div>
-                        <div className="space-y-1">
-                            <Label
-                                htmlFor={`${section.key}-subtitle-${activeLangId}`}
-                            >
-                                Penjelasan singkat bagian
-                            </Label>
-                            <Input
-                                id={`${section.key}-subtitle-${activeLangId}`}
-                                value={current.subtitle}
-                                onChange={(e) =>
-                                    updateField(
-                                        activeLangId,
-                                        'subtitle',
-                                        e.target.value,
-                                    )
-                                }
-                                placeholder="Kosongkan untuk subjudul bawaan"
-                            />
-                        </div>
-                    </div>
+                    <HeadingInputs
+                        idPrefix={section.key}
+                        activeLangId={activeLangId}
+                        headings={form.data.headings}
+                        onChange={updateField}
+                    />
                     <div className="flex justify-end">
                         <Button
                             type="submit"
@@ -294,6 +263,7 @@ export default function HomepageManagerIndex({
     const [activeLangId, setActiveLangId] = useState<number>(
         languages[0]?.id ?? 0,
     );
+    const activeLanguage = languages.find((l) => l.id === activeLangId);
 
     function markDirty(key: string, dirty: boolean) {
         setDirtySections((prev) => ({ ...prev, [key]: dirty }));
@@ -327,21 +297,15 @@ export default function HomepageManagerIndex({
         headings: buildHeadingInitial('stats', languages, translations),
     });
 
+    // Jangan menyuntikkan baris dummy Bahasa Indonesia ke bahasa lain yang masih kosong.
     const hoursForm = useForm({
         service_hours_note: { ...translations.service_hours_note },
         service_hours: Object.fromEntries(
             languages.map((lang) => [
                 lang.id,
-                translations.service_hours[lang.id]?.length
-                    ? translations.service_hours[lang.id]
-                    : [
-                          {
-                              label: 'Senin – Kamis',
-                              hours: '08.00 – 16.30',
-                              note: 'Istirahat 12.00–13.00',
-                              closed: false,
-                          },
-                      ],
+                (translations.service_hours[lang.id] ?? []).map((row) => ({
+                    ...row,
+                })),
             ]),
         ),
         headings: buildHeadingInitial('hours_agenda', languages, translations),
@@ -387,6 +351,38 @@ export default function HomepageManagerIndex({
         isDirty: anyDirty,
         isProcessing: anyProcessing,
     });
+
+    function updateHoursRow(
+        index: number,
+        patch: Partial<ServiceHourRow>,
+    ): void {
+        const currentRows = hoursForm.data.service_hours[activeLangId] ?? [];
+        hoursForm.setData('service_hours', {
+            ...hoursForm.data.service_hours,
+            [activeLangId]: currentRows.map((row, idx) =>
+                idx === index ? { ...row, ...patch } : row,
+            ),
+        });
+    }
+
+    function addHoursRow(): void {
+        const currentRows = hoursForm.data.service_hours[activeLangId] ?? [];
+        hoursForm.setData('service_hours', {
+            ...hoursForm.data.service_hours,
+            [activeLangId]: [
+                ...currentRows,
+                { label: '', hours: '', note: null, closed: false },
+            ],
+        });
+    }
+
+    function removeHoursRow(index: number): void {
+        const currentRows = hoursForm.data.service_hours[activeLangId] ?? [];
+        hoursForm.setData('service_hours', {
+            ...hoursForm.data.service_hours,
+            [activeLangId]: currentRows.filter((_, idx) => idx !== index),
+        });
+    }
 
     function submitHero(e: React.FormEvent) {
         e.preventDefault();
@@ -550,8 +546,8 @@ export default function HomepageManagerIndex({
                                 <p className="mt-0.5">
                                     <strong>Hero Global</strong> di bawah ini
                                     mengatur apakah area spanduk atas beranda
-                                    ditampilkan serta menyediakan teks & gambar
-                                    utama cadangan. Jika Anda menambahkan
+                                    ditampilkan serta menyediakan teks &amp;
+                                    media utama cadangan. Jika Anda menambahkan
                                     minimal satu{' '}
                                     <strong>Slide Banner aktif</strong> melalui
                                     tombol <em>Kelola Slide Banner</em>, maka
@@ -562,53 +558,55 @@ export default function HomepageManagerIndex({
                         </div>
 
                         <form onSubmit={submitHero} className="space-y-4">
-                            <div className="flex items-center gap-2">
-                                <Checkbox
-                                    id="hp-hero-enabled"
-                                    checked={heroForm.data.hero_enabled}
-                                    onCheckedChange={(checked) =>
-                                        heroForm.setData(
-                                            'hero_enabled',
-                                            checked === true,
-                                        )
-                                    }
-                                />
-                                <Label
-                                    htmlFor="hp-hero-enabled"
-                                    className="font-normal"
-                                >
-                                    Tampilkan area Hero di bagian paling atas
-                                    beranda
-                                </Label>
-                            </div>
-
-                            {languages.length > 1 && (
-                                <div className="flex gap-1.5">
-                                    {languages.map((lang) => (
-                                        <Button
-                                            key={lang.id}
-                                            type="button"
-                                            size="sm"
-                                            variant={
-                                                activeLangId === lang.id
-                                                    ? 'default'
-                                                    : 'outline'
-                                            }
-                                            onClick={() =>
-                                                setActiveLangId(lang.id)
-                                            }
-                                        >
-                                            {lang.name} (
-                                            {lang.code.toUpperCase()})
-                                        </Button>
-                                    ))}
+                            <div className="flex flex-wrap items-center gap-4">
+                                <div className="flex items-center gap-2">
+                                    <Checkbox
+                                        id="hp-hero-enabled"
+                                        checked={heroForm.data.hero_enabled}
+                                        onCheckedChange={(checked) =>
+                                            heroForm.setData(
+                                                'hero_enabled',
+                                                checked === true,
+                                            )
+                                        }
+                                    />
+                                    <Label
+                                        htmlFor="hp-hero-enabled"
+                                        className="font-normal"
+                                    >
+                                        Tampilkan area Hero di bagian paling
+                                        atas beranda
+                                    </Label>
                                 </div>
-                            )}
+
+                                <div className="flex items-center gap-2 text-sm">
+                                    <Label htmlFor="hp-hero-media-type">
+                                        Jenis media latar:
+                                    </Label>
+                                    <select
+                                        id="hp-hero-media-type"
+                                        value={heroForm.data.hero_media_type}
+                                        onChange={(e) =>
+                                            heroForm.setData(
+                                                'hero_media_type',
+                                                e.target.value === 'video'
+                                                    ? 'video'
+                                                    : 'image',
+                                            )
+                                        }
+                                        className="rounded-md border border-input bg-background px-2.5 py-1 text-sm"
+                                    >
+                                        <option value="image">Gambar</option>
+                                        <option value="video">Video</option>
+                                    </select>
+                                </div>
+                            </div>
 
                             <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                                 <div className="space-y-1">
                                     <Label htmlFor="hp-hero-heading">
-                                        Judul utama hero
+                                        Judul utama hero (
+                                        {activeLanguage?.code.toUpperCase()})
                                     </Label>
                                     <Input
                                         id="hp-hero-heading"
@@ -627,7 +625,8 @@ export default function HomepageManagerIndex({
                                 </div>
                                 <div className="space-y-1">
                                     <Label htmlFor="hp-hero-subheading">
-                                        Subjudul hero
+                                        Subjudul hero (
+                                        {activeLanguage?.code.toUpperCase()})
                                     </Label>
                                     <Input
                                         id="hp-hero-subheading"
@@ -651,7 +650,7 @@ export default function HomepageManagerIndex({
                                 </div>
                                 <div className="space-y-1">
                                     <Label htmlFor="hp-hero-media-path">
-                                        Gambar latar cadangan
+                                        Path media latar cadangan
                                     </Label>
                                     <div className="flex gap-2">
                                         <Input
@@ -790,7 +789,8 @@ export default function HomepageManagerIndex({
                         <form onSubmit={submitTicker} className="space-y-3">
                             <div className="space-y-1">
                                 <Label htmlFor="hp-ticker">
-                                    Teks pengumuman singkat di bar paling atas
+                                    Teks pengumuman singkat di bar paling atas (
+                                    {activeLanguage?.code.toUpperCase()})
                                 </Label>
                                 <Input
                                     id="hp-ticker"
@@ -814,8 +814,8 @@ export default function HomepageManagerIndex({
                             </div>
                             <div className="space-y-1">
                                 <Label htmlFor="hp-marquee">
-                                    Daftar istilah pita layanan (satu layanan
-                                    per baris)
+                                    Daftar istilah pita layanan — satu per baris
+                                    ({activeLanguage?.code.toUpperCase()})
                                 </Label>
                                 <textarea
                                     id="hp-marquee"
@@ -875,7 +875,23 @@ export default function HomepageManagerIndex({
                         <CardDescription>{section.summary}</CardDescription>
                     </CardHeader>
                     <CardContent>
-                        <form onSubmit={submitStats} className="space-y-3">
+                        <form onSubmit={submitStats} className="space-y-4">
+                            <HeadingInputs
+                                idPrefix="stats"
+                                activeLangId={activeLangId}
+                                headings={statsForm.data.headings}
+                                onChange={(field, value) =>
+                                    statsForm.setData('headings', {
+                                        ...statsForm.data.headings,
+                                        [activeLangId]: {
+                                            ...statsForm.data.headings[
+                                                activeLangId
+                                            ],
+                                            [field]: value,
+                                        },
+                                    })
+                                }
+                            />
                             <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
                                 <div className="space-y-1">
                                     <Label htmlFor="hp-stats-masuk">
@@ -980,6 +996,9 @@ export default function HomepageManagerIndex({
         }
 
         if (section.key === 'hours_agenda') {
+            const activeHoursRows =
+                hoursForm.data.service_hours[activeLangId] ?? [];
+
             return (
                 <Card
                     key={section.key}
@@ -1011,11 +1030,134 @@ export default function HomepageManagerIndex({
                         )}
                     </CardHeader>
                     <CardContent>
-                        <form onSubmit={submitHours} className="space-y-3">
+                        <form onSubmit={submitHours} className="space-y-4">
+                            <HeadingInputs
+                                idPrefix="hours_agenda"
+                                activeLangId={activeLangId}
+                                headings={hoursForm.data.headings}
+                                onChange={(field, value) =>
+                                    hoursForm.setData('headings', {
+                                        ...hoursForm.data.headings,
+                                        [activeLangId]: {
+                                            ...hoursForm.data.headings[
+                                                activeLangId
+                                            ],
+                                            [field]: value,
+                                        },
+                                    })
+                                }
+                            />
+
+                            <div className="space-y-2">
+                                <div className="flex items-center justify-between">
+                                    <Label>
+                                        Jadwal jam pelayanan (
+                                        {activeLanguage?.code.toUpperCase()})
+                                    </Label>
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={addHoursRow}
+                                    >
+                                        <Plus
+                                            className="size-3.5"
+                                            aria-hidden="true"
+                                        />
+                                        Tambah baris hari
+                                    </Button>
+                                </div>
+
+                                {activeHoursRows.length === 0 ? (
+                                    <p className="text-xs text-muted-foreground">
+                                        Menggunakan jadwal bawaan sistem. Klik
+                                        "Tambah baris hari" jika ingin mengatur
+                                        jadwal khusus.
+                                    </p>
+                                ) : (
+                                    <div className="space-y-2">
+                                        {activeHoursRows.map((row, rIdx) => (
+                                            <div
+                                                key={rIdx}
+                                                className="grid gap-2 rounded-md border p-2.5 md:grid-cols-[1fr_1fr_1fr_auto_auto]"
+                                            >
+                                                <Input
+                                                    value={row.label}
+                                                    onChange={(e) =>
+                                                        updateHoursRow(rIdx, {
+                                                            label: e.target
+                                                                .value,
+                                                        })
+                                                    }
+                                                    placeholder="Hari (mis. Senin – Kamis)"
+                                                    aria-label="Hari pelayanan"
+                                                />
+                                                <Input
+                                                    value={row.hours}
+                                                    onChange={(e) =>
+                                                        updateHoursRow(rIdx, {
+                                                            hours: e.target
+                                                                .value,
+                                                        })
+                                                    }
+                                                    placeholder="Jam (mis. 08.00 – 16.30)"
+                                                    aria-label="Jam operasional"
+                                                />
+                                                <Input
+                                                    value={row.note ?? ''}
+                                                    onChange={(e) =>
+                                                        updateHoursRow(rIdx, {
+                                                            note:
+                                                                e.target
+                                                                    .value ||
+                                                                null,
+                                                        })
+                                                    }
+                                                    placeholder="Catatan istirahat (opsional)"
+                                                    aria-label="Catatan jam"
+                                                />
+                                                <label className="flex items-center gap-1.5 px-2 text-xs">
+                                                    <Checkbox
+                                                        checked={row.closed}
+                                                        onCheckedChange={(
+                                                            checked,
+                                                        ) =>
+                                                            updateHoursRow(
+                                                                rIdx,
+                                                                {
+                                                                    closed:
+                                                                        checked ===
+                                                                        true,
+                                                                },
+                                                            )
+                                                        }
+                                                    />
+                                                    Libur
+                                                </label>
+                                                <Button
+                                                    type="button"
+                                                    variant="ghost"
+                                                    size="sm"
+                                                    onClick={() =>
+                                                        removeHoursRow(rIdx)
+                                                    }
+                                                    aria-label="Hapus baris hari"
+                                                >
+                                                    <Trash2
+                                                        className="size-3.5"
+                                                        aria-hidden="true"
+                                                    />
+                                                </Button>
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
+                            </div>
+
                             <div className="space-y-1">
                                 <Label htmlFor="hp-hours-note">
-                                    Catatan jam pelayanan (mis. ketentuan hari
-                                    libur nasional)
+                                    Catatan tambahan jam pelayanan (
+                                    {activeLanguage?.code.toUpperCase()})
                                 </Label>
                                 <Input
                                     id="hp-hours-note"
@@ -1084,7 +1226,8 @@ export default function HomepageManagerIndex({
                             <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                                 <div className="space-y-1">
                                     <Label htmlFor="hp-cta-title">
-                                        Judul ajakan Direktori Putusan
+                                        Judul ajakan Direktori Putusan (
+                                        {activeLanguage?.code.toUpperCase()})
                                     </Label>
                                     <Input
                                         id="hp-cta-title"
@@ -1108,6 +1251,57 @@ export default function HomepageManagerIndex({
                                     />
                                 </div>
                                 <div className="space-y-1">
+                                    <Label htmlFor="hp-cta-label">
+                                        Label tombol Direktori Putusan (
+                                        {activeLanguage?.code.toUpperCase()})
+                                    </Label>
+                                    <Input
+                                        id="hp-cta-label"
+                                        value={
+                                            ctaForm.data.direktori_putusan_cta[
+                                                activeLangId
+                                            ] ?? ''
+                                        }
+                                        onChange={(e) =>
+                                            ctaForm.setData(
+                                                'direktori_putusan_cta',
+                                                {
+                                                    ...ctaForm.data
+                                                        .direktori_putusan_cta,
+                                                    [activeLangId]:
+                                                        e.target.value,
+                                                },
+                                            )
+                                        }
+                                    />
+                                </div>
+                                <div className="space-y-1 md:col-span-2">
+                                    <Label htmlFor="hp-cta-desc">
+                                        Deskripsi singkat Direktori Putusan (
+                                        {activeLanguage?.code.toUpperCase()})
+                                    </Label>
+                                    <Input
+                                        id="hp-cta-desc"
+                                        value={
+                                            ctaForm.data
+                                                .direktori_putusan_description[
+                                                activeLangId
+                                            ] ?? ''
+                                        }
+                                        onChange={(e) =>
+                                            ctaForm.setData(
+                                                'direktori_putusan_description',
+                                                {
+                                                    ...ctaForm.data
+                                                        .direktori_putusan_description,
+                                                    [activeLangId]:
+                                                        e.target.value,
+                                                },
+                                            )
+                                        }
+                                    />
+                                </div>
+                                <div className="space-y-1 md:col-span-2">
                                     <Label htmlFor="hp-cta-url">
                                         Tautan Direktori Putusan (wajib
                                         https://)
@@ -1173,7 +1367,23 @@ export default function HomepageManagerIndex({
                         <CardDescription>{section.summary}</CardDescription>
                     </CardHeader>
                     <CardContent>
-                        <form onSubmit={submitSurvey} className="space-y-3">
+                        <form onSubmit={submitSurvey} className="space-y-4">
+                            <HeadingInputs
+                                idPrefix="survey"
+                                activeLangId={activeLangId}
+                                headings={surveyForm.data.headings}
+                                onChange={(field, value) =>
+                                    surveyForm.setData('headings', {
+                                        ...surveyForm.data.headings,
+                                        [activeLangId]: {
+                                            ...surveyForm.data.headings[
+                                                activeLangId
+                                            ],
+                                            [field]: value,
+                                        },
+                                    })
+                                }
+                            />
                             <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
                                 <div className="space-y-1">
                                     <Label htmlFor="hp-survey-skm">
@@ -1311,6 +1521,7 @@ export default function HomepageManagerIndex({
             <SectionHeadingCard
                 key={section.key}
                 section={section}
+                activeLangId={activeLangId}
                 languages={languages}
                 translations={translations}
                 onDirtyChange={markDirty}
@@ -1334,15 +1545,44 @@ export default function HomepageManagerIndex({
                             menimpa.
                         </p>
                     </div>
-                    <Button variant="outline" asChild>
-                        <a href="/" target="_blank" rel="noopener noreferrer">
-                            <ExternalLink
-                                className="size-4"
-                                aria-hidden="true"
-                            />
-                            Pratinjau Beranda Publik
-                        </a>
-                    </Button>
+                    <div className="flex flex-wrap items-center gap-2">
+                        {languages.length > 1 && (
+                            <div
+                                role="tablist"
+                                aria-label="Bahasa teks beranda"
+                                className="flex gap-1 rounded-lg border p-1"
+                            >
+                                {languages.map((lang) => (
+                                    <Button
+                                        key={lang.id}
+                                        type="button"
+                                        size="sm"
+                                        variant={
+                                            activeLangId === lang.id
+                                                ? 'default'
+                                                : 'ghost'
+                                        }
+                                        onClick={() => setActiveLangId(lang.id)}
+                                    >
+                                        {lang.name} ({lang.code.toUpperCase()})
+                                    </Button>
+                                ))}
+                            </div>
+                        )}
+                        <Button variant="outline" asChild>
+                            <a
+                                href="/"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                            >
+                                <ExternalLink
+                                    className="size-4"
+                                    aria-hidden="true"
+                                />
+                                Pratinjau Beranda Publik
+                            </a>
+                        </Button>
+                    </div>
                 </div>
 
                 <div className="space-y-4">

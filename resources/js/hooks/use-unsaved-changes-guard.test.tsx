@@ -110,11 +110,26 @@ describe('useUnsavedChangesGuard', () => {
         });
 
         expect(result.current.pendingUrl).toBeNull();
-        expect(visitSpy).toHaveBeenCalledWith('http://localhost/admin');
+        expect(visitSpy).toHaveBeenCalledWith(
+            'http://localhost/admin',
+            expect.objectContaining({ onFinish: expect.any(Function) }),
+        );
 
         // Saat router.visit berjalan dengan bypass aktif, visit tidak dicegat lagi.
         const secondOutcome = triggerBeforeVisit('http://localhost/admin');
         expect(secondOutcome.prevented).toBe(false);
+
+        // Begitu visit selesai (onFinish), bypass di-reset sehingga komponen yang di-reuse tetap terlindungi.
+        const visitOptions = visitSpy.mock.calls[0]?.[1] as
+            { onFinish?: () => void } | undefined;
+        act(() => {
+            visitOptions?.onFinish?.();
+        });
+
+        const afterFinishOutcome = triggerBeforeVisit(
+            'http://localhost/admin/media',
+        );
+        expect(afterFinishOutcome.prevented).toBe(true);
     });
 
     it('tidak mencegat prefetch hover, submit POST/PUT, logout, atau form yang bersih', () => {

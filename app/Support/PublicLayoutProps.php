@@ -25,6 +25,7 @@ use App\Models\RatingCriterionTranslation;
 use App\Models\Widget;
 use App\Models\WidgetPlacement;
 use App\Models\WidgetPlacementTarget;
+use App\Rules\SafeMapsEmbed;
 use App\Services\Html\Sanitizer;
 use App\Settings\SiteSettings;
 use App\Settings\WhatsappSettings;
@@ -109,7 +110,7 @@ class PublicLayoutProps
                     'phone' => $site->phone,
                     'email' => $site->email,
                     'social_links' => $site->social_links,
-                    'maps_embed' => $site->maps_embed,
+                    'maps_embed' => SafeMapsEmbed::extractHttpsSrc($site->maps_embed),
                     'service_hours' => ServiceHoursParser::forFooter(
                         ServiceHoursParser::normalize(
                             setting_translated_json(SettingTranslationKeys::SERVICE_HOURS),

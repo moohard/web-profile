@@ -79,14 +79,22 @@ class MenuController extends Controller
             ->values()
             ->all();
 
-        $validPageIds = array_fill_keys(array_column($pageOptions, 'id'), true);
+        $publishedPageIds = Page::query()
+            ->whereHas('translations', fn ($q) => $q->where('status', 'Published'))
+            ->pluck('id')
+            ->flip()
+            ->all();
         $validTypeIds = array_fill_keys(array_column($contentTypeOptions, 'id'), true);
-        $validPostIds = Post::query()->pluck('id')->flip()->all();
+        $publishedPostIds = Post::query()
+            ->whereHas('translations', fn ($q) => $q->where('status', 'Published'))
+            ->pluck('id')
+            ->flip()
+            ->all();
 
         $lookup = [
-            'pages' => $validPageIds,
+            'pages' => $publishedPageIds,
             'types' => $validTypeIds,
-            'posts' => $validPostIds,
+            'posts' => $publishedPostIds,
         ];
 
         return Inertia::render('admin/menus/index', [
@@ -143,7 +151,7 @@ class MenuController extends Controller
     }
 
     /**
-     * @param  array{pages: array<int, bool>, types: array<int, bool>, posts: array<int|string, int>}  $lookup
+     * @param  array{pages: array<int|string, int>, types: array<int, bool>, posts: array<int|string, int>}  $lookup
      * @return array<string, mixed>
      */
     private function menuData(Menu $menu, array $lookup): array
@@ -157,7 +165,7 @@ class MenuController extends Controller
     }
 
     /**
-     * @param  array{pages: array<int, bool>, types: array<int, bool>, posts: array<int|string, int>}  $lookup
+     * @param  array{pages: array<int|string, int>, types: array<int, bool>, posts: array<int|string, int>}  $lookup
      * @return array<string, mixed>
      */
     private function itemData(MenuItem $item, array $lookup): array
@@ -167,7 +175,7 @@ class MenuController extends Controller
             : null;
 
         $isBroken = match ($item->link_type) {
-            LinkType::Page => $refId === null || ! isset($lookup['pages'][$refId]),
+            LinkType::Page => $refId === null || ! array_key_exists($refId, $lookup['pages']),
             LinkType::ContentArchive => $refId === null || ! isset($lookup['types'][$refId]),
             LinkType::ContentSingle => $refId === null || ! array_key_exists($refId, $lookup['posts']),
             LinkType::Url => trim((string) $item->url) === '',

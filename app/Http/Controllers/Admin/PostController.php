@@ -25,6 +25,7 @@ use App\Support\LocaleUrl;
 use App\Support\OptimisticLock;
 use App\Support\Posts\PostFeaturedImage;
 use App\Support\PublicLayoutProps;
+use App\Support\SqlLike;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -51,8 +52,9 @@ class PostController extends Controller
         $searchFilter = trim($request->string('search')->value()) ?: null;
         $categoryFilter = $request->filled('category_id') ? (int) $request->input('category_id') : null;
         $translationFilter = $request->string('translation')->value() ?: null;
-        $dateFromFilter = $request->string('date_from')->value() ?: null;
-        $dateToFilter = $request->string('date_to')->value() ?: null;
+        $dateFromFilter = $this->parseValidDate($request->string('date_from')->value());
+        $dateToFilter = $this->parseValidDate($request->string('date_to')->value());
+        $activeLanguageIds = $languages->pluck('id')->all();
 
         $posts = Post::query()
             ->with(['type.translations', 'translations', 'author'])
@@ -71,7 +73,7 @@ class PostController extends Controller
                 $searchFilter !== null,
                 fn ($query) => $query->whereHas(
                     'translations',
-                    fn ($q) => $q->whereRaw('LOWER(title) LIKE ?', ['%'.mb_strtolower($searchFilter).'%']),
+                    fn ($q) => $q->whereRaw("LOWER(title) LIKE ? ESCAPE '\\'", [SqlLike::contains($searchFilter)]),
                 ),
             )
             ->when(
@@ -79,8 +81,13 @@ class PostController extends Controller
                 fn ($query) => $query->where('category_id', $categoryFilter),
             )
             ->when(
-                $translationFilter === 'incomplete' && $languages->count() > 1,
-                fn ($query) => $query->has('translations', '<', $languages->count()),
+                $translationFilter === 'incomplete' && count($activeLanguageIds) > 1,
+                fn ($query) => $query->whereHas(
+                    'translations',
+                    fn ($q) => $q->whereIn('language_id', $activeLanguageIds),
+                    '<',
+                    count($activeLanguageIds),
+                ),
             )
             ->when(
                 $dateFromFilter !== null,
@@ -644,6 +651,22 @@ class PostController extends Controller
     private function isAuthorScoped(?User $user): bool
     {
         return UserRole::isAuthorScoped($user);
+    }
+
+    /**
+     * Validasi format tanggal YYYY-MM-DD agar aman di SQLite maupun PostgreSQL.
+     */
+    private function parseValidDate(string $raw): ?string
+    {
+        $trimmed = trim($raw);
+
+        if (! preg_match('/^\d{4}-\d{2}-\d{2}$/', $trimmed)) {
+            return null;
+        }
+
+        [$year, $month, $day] = array_map('intval', explode('-', $trimmed));
+
+        return checkdate($month, $day, $year) ? $trimmed : null;
     }
 
     /**

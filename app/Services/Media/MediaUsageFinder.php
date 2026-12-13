@@ -4,30 +4,40 @@ declare(strict_types=1);
 
 namespace App\Services\Media;
 
+use App\Enums\UserRole;
 use App\Models\Award;
 use App\Models\Banner;
+use App\Models\GalleryImage;
 use App\Models\HomepageLink;
+use App\Models\Innovation;
 use App\Models\IntegrityZone;
 use App\Models\Language;
+use App\Models\MenuItem;
 use App\Models\Page;
 use App\Models\PageTranslation;
 use App\Models\Post;
 use App\Models\PostTranslation;
 use App\Models\Testimonial;
+use App\Models\User;
+use App\Models\WidgetTranslation;
 use App\Settings\SeoSettings;
 use App\Settings\SiteSettings;
+use App\Support\SqlLike;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 class MediaUsageFinder
 {
     /**
-     * Petakan lokasi pemakaian setiap item media secara batch agar bebas N+1.
+     * Petakan lokasi pemakaian setiap item media secara batch (termasuk Galeri, Menu,
+     * Widget, Inovasi, Beranda, Post, Halaman, Testimoni, dan Pengaturan).
+     * Bila $viewer diberikan, label & URL disamarkan untuk bagian yang tidak berhak diakses $viewer.
      *
      * @param  Collection<int, Media>  $mediaItems
      * @return array<int, list<array{type: string, label: string, url: ?string}>>
      */
-    public function mapFor(Collection $mediaItems): array
+    public function mapFor(Collection $mediaItems, ?User $viewer = null): array
     {
         if ($mediaItems->isEmpty()) {
             return [];
@@ -35,6 +45,23 @@ class MediaUsageFinder
 
         $langId = Language::query()->where('is_default', true)->value('id')
             ?? Language::query()->value('id');
+
+        // Kumpulkan seluruh path & URL kandidat untuk filter query database yang hemat memori.
+        $needlesByMediaId = [];
+        $allPathNeedles = [];
+
+        foreach ($mediaItems as $media) {
+            $fullUrl = $media->getUrl();
+            $pathUrl = (string) (parse_url($fullUrl, PHP_URL_PATH) ?: $fullUrl);
+            $pair = array_values(array_unique(array_filter([$fullUrl, $pathUrl])));
+            $needlesByMediaId[$media->id] = $pair;
+
+            if ($pathUrl !== '') {
+                $allPathNeedles[] = $pathUrl;
+            }
+        }
+
+        $uniquePathNeedles = array_values(array_unique($allPathNeedles));
 
         $postIds = $mediaItems
             ->filter(fn (Media $m): bool => $m->model_type === Post::class)
@@ -85,83 +112,161 @@ class MediaUsageFinder
             ->get(['id', 'author_name', 'photo_media_id'])
             ->groupBy('photo_media_id');
 
-        // Muat korpus referensi URL sekali untuk batch halaman ini.
-        $postBodies = PostTranslation::query()
-            ->whereNotNull('body')
-            ->where('body', 'like', '%/%')
-            ->get(['post_id', 'language_id', 'title', 'body']);
+        // Hanya tarik baris yang nyata mengandung salah satu path media pada batch halaman ini.
+        $postBodies = $uniquePathNeedles === []
+            ? collect()
+            : PostTranslation::query()
+                ->with(['post' => fn ($q) => $q->withTrashed()])
+                ->whereNotNull('body')
+                ->where(function (Builder $query) use ($uniquePathNeedles): void {
+                    foreach ($uniquePathNeedles as $needle) {
+                        $query->orWhereRaw("LOWER(body) LIKE ? ESCAPE '\\'", [SqlLike::contains($needle)]);
+                    }
+                })
+                ->get(['post_id', 'language_id', 'title', 'body']);
 
-        $pageTranslations = PageTranslation::query()
-            ->get(['page_id', 'language_id', 'title', 'content']);
+        $pageTranslations = $uniquePathNeedles === []
+            ? collect()
+            : PageTranslation::query()
+                ->where(function (Builder $query) use ($uniquePathNeedles): void {
+                    foreach ($uniquePathNeedles as $needle) {
+                        $query->orWhereRaw("LOWER(CAST(content AS TEXT)) LIKE ? ESCAPE '\\'", [SqlLike::contains($needle)]);
+                    }
+                })
+                ->get(['page_id', 'language_id', 'title', 'content']);
 
-        $pagesWithHero = Page::query()
-            ->with('translations')
-            ->whereNotNull('hero_image')
-            ->where('hero_image', '!=', '')
-            ->get(['id', 'hero_image']);
+        $pagesWithHero = $uniquePathNeedles === []
+            ? collect()
+            : $this->whereMatchesNeedles(
+                Page::query()->with('translations')->whereNotNull('hero_image'),
+                "LOWER(hero_image) LIKE ? ESCAPE '\\'",
+                $uniquePathNeedles,
+            )->get(['id', 'hero_image']);
 
-        $banners = Banner::query()
-            ->whereNotNull('image_path')
-            ->get(['id', 'title', 'image_path']);
+        $galleryImages = $uniquePathNeedles === []
+            ? collect()
+            : $this->whereMatchesNeedles(
+                GalleryImage::query()->with('gallery.translations'),
+                "LOWER(path) LIKE ? ESCAPE '\\'",
+                $uniquePathNeedles,
+            )->get(['id', 'gallery_id', 'path']);
 
-        $awards = Award::query()
-            ->whereNotNull('image_path')
-            ->get(['id', 'title', 'image_path']);
+        $widgetTranslations = $uniquePathNeedles === []
+            ? collect()
+            : $this->whereMatchesNeedles(
+                WidgetTranslation::query()->whereNotNull('content'),
+                "LOWER(content) LIKE ? ESCAPE '\\'",
+                $uniquePathNeedles,
+            )->get(['id', 'widget_id', 'title', 'content']);
 
-        $zones = IntegrityZone::query()
-            ->whereNotNull('image_path')
-            ->get(['id', 'title', 'image_path']);
+        $menuItems = $uniquePathNeedles === []
+            ? collect()
+            : $this->whereMatchesNeedles(
+                MenuItem::query()->with('translations')->whereNotNull('url'),
+                "LOWER(url) LIKE ? ESCAPE '\\'",
+                $uniquePathNeedles,
+            )->get(['id', 'menu_id', 'url']);
 
-        $homepageLinks = HomepageLink::query()
-            ->whereNotNull('url')
-            ->get(['id', 'title', 'url']);
+        $banners = $uniquePathNeedles === []
+            ? collect()
+            : $this->whereMatchesNeedles(
+                Banner::query()->whereNotNull('image_path'),
+                "LOWER(image_path) LIKE ? ESCAPE '\\'",
+                $uniquePathNeedles,
+            )->get(['id', 'title', 'image_path']);
+
+        $awards = $uniquePathNeedles === []
+            ? collect()
+            : $this->whereMatchesNeedles(
+                Award::query()->whereNotNull('image_path'),
+                "LOWER(image_path) LIKE ? ESCAPE '\\'",
+                $uniquePathNeedles,
+            )->get(['id', 'title', 'image_path']);
+
+        $zones = $uniquePathNeedles === []
+            ? collect()
+            : $this->whereMatchesNeedles(
+                IntegrityZone::query()->whereNotNull('image_path'),
+                "LOWER(image_path) LIKE ? ESCAPE '\\'",
+                $uniquePathNeedles,
+            )->get(['id', 'title', 'image_path']);
+
+        $innovations = $uniquePathNeedles === []
+            ? collect()
+            : $this->whereMatchesNeedles(
+                Innovation::query()->whereNotNull('link'),
+                "LOWER(link) LIKE ? ESCAPE '\\'",
+                $uniquePathNeedles,
+            )->get(['id', 'title', 'link']);
+
+        $homepageLinks = $uniquePathNeedles === []
+            ? collect()
+            : $this->whereMatchesNeedles(
+                HomepageLink::query()->whereNotNull('url'),
+                "LOWER(url) LIKE ? ESCAPE '\\'",
+                $uniquePathNeedles,
+            )->get(['id', 'title', 'url']);
 
         $site = app(SiteSettings::class);
         $seo = app(SeoSettings::class);
+
+        $viewerAuthorScoped = UserRole::isAuthorScoped($viewer);
+        $canViewPages = $viewer === null || $viewer->can('pages.viewAny');
+        $canViewTestimonials = $viewer === null || $viewer->can('testimonials.viewAny');
+        $canViewGalleries = $viewer === null || $viewer->can('galleries.viewAny');
+        $canViewAppearance = $viewer === null || $viewer->can('admin.access-appearance');
+        $canViewSettings = $viewer === null || $viewer->can('settings.viewAny') || $viewer->can('admin.access-system');
 
         $result = [];
 
         foreach ($mediaItems as $media) {
             $usages = [];
             $seenKeys = [];
-            $addUsage = static function (string $key, string $type, string $label, ?string $url) use (&$usages, &$seenKeys): void {
+            $needles = $needlesByMediaId[$media->id] ?? [];
+
+            $addUsage = static function (
+                string $key,
+                string $type,
+                string $label,
+                ?string $url,
+                bool $allowed = true,
+            ) use (&$usages, &$seenKeys): void {
                 if (isset($seenKeys[$key])) {
                     return;
                 }
 
                 $seenKeys[$key] = true;
-                $usages[] = [
-                    'type' => $type,
-                    'label' => $label,
-                    'url' => $url,
-                ];
+                $usages[] = $allowed
+                    ? ['type' => $type, 'label' => $label, 'url' => $url]
+                    : ['type' => 'Restricted', 'label' => 'Digunakan pada bagian lain website', 'url' => null];
             };
 
-            // 1. Keterkaitan model langsung (mis. gambar unggulan artikel)
+            // 1. Keterkaitan model langsung
             if ($media->model_type === Post::class) {
-                /** @var ?Post $post */
                 $post = $postsById->get((int) $media->model_id);
 
-                if ($post !== null && $media->collection_name === 'featured') {
+                if ($post instanceof Post && $media->collection_name === 'featured') {
+                    $allowed = ! $viewerAuthorScoped || ($viewer !== null && $post->author_id === $viewer->id);
                     $title = $this->postTitle($post, $langId);
                     $addUsage(
                         "post:{$post->id}",
                         'Post',
                         "Konten: {$title}",
-                        route('admin.posts.edit', $post->id),
+                        $post->trashed() ? null : route('admin.posts.edit', $post->id),
+                        $allowed,
                     );
                 }
             } elseif ($media->model_type === Page::class) {
-                /** @var ?Page $page */
                 $page = $pagesById->get((int) $media->model_id);
 
-                if ($page !== null && $media->collection_name === 'hero_image') {
+                if ($page instanceof Page && $media->collection_name === 'hero_image') {
                     $title = $this->pageTitle($page, $langId);
                     $addUsage(
                         "page:{$page->id}",
                         'Page',
                         "Halaman: {$title}",
-                        route('admin.pages.edit', $page->id),
+                        $page->trashed() ? null : route('admin.pages.edit', $page->id),
+                        $canViewPages,
                     );
                 }
             } elseif ($media->model_type === Testimonial::class) {
@@ -173,6 +278,7 @@ class MediaUsageFinder
                         'Testimonial',
                         "Testimoni: {$testimonial->author_name}",
                         route('admin.testimonials.index'),
+                        $canViewTestimonials,
                     );
                 }
             }
@@ -183,22 +289,22 @@ class MediaUsageFinder
                     'Testimonial',
                     "Testimoni: {$testimonial->author_name}",
                     route('admin.testimonials.index'),
+                    $canViewTestimonials,
                 );
             }
 
-            // 2. Pencocokan URL/path media pada isi HTML & pengaturan
-            $fullUrl = $media->getUrl();
-            $pathUrl = (string) (parse_url($fullUrl, PHP_URL_PATH) ?: $fullUrl);
-            $needles = array_values(array_unique(array_filter([$fullUrl, $pathUrl])));
-
+            // 2. Pencocokan URL/path media pada seluruh entitas konten & tampilan
             foreach ($postBodies as $tr) {
                 if ($this->containsAny((string) $tr->body, $needles)) {
+                    $ownerId = $tr->post?->author_id;
+                    $allowed = ! $viewerAuthorScoped || ($viewer !== null && $ownerId === $viewer->id);
                     $title = $tr->title !== '' ? $tr->title : "Artikel #{$tr->post_id}";
                     $addUsage(
                         "post:{$tr->post_id}",
                         'Post',
                         "Konten: {$title}",
-                        route('admin.posts.edit', $tr->post_id),
+                        ($tr->post !== null && $tr->post->trashed()) ? null : route('admin.posts.edit', $tr->post_id),
+                        $allowed,
                     );
                 }
             }
@@ -213,6 +319,7 @@ class MediaUsageFinder
                         'Page',
                         "Halaman: {$title}",
                         route('admin.pages.edit', $tr->page_id),
+                        $canViewPages,
                     );
                 }
             }
@@ -225,6 +332,52 @@ class MediaUsageFinder
                         'Page',
                         "Halaman: {$title}",
                         route('admin.pages.edit', $page->id),
+                        $canViewPages,
+                    );
+                }
+            }
+
+            foreach ($galleryImages as $galleryImage) {
+                if ($this->containsAny((string) $galleryImage->path, $needles)) {
+                    $galleryTr = $galleryImage->gallery !== null
+                        ? ($galleryImage->gallery->translations->firstWhere('language_id', $langId)
+                            ?? $galleryImage->gallery->translations->first())
+                        : null;
+                    $galleryTitle = $galleryTr !== null ? $galleryTr->title : "Galeri #{$galleryImage->gallery_id}";
+                    $addUsage(
+                        "gallery:{$galleryImage->gallery_id}",
+                        'Gallery',
+                        "Galeri: {$galleryTitle}",
+                        route('admin.galleries.edit', $galleryImage->gallery_id),
+                        $canViewGalleries,
+                    );
+                }
+            }
+
+            foreach ($widgetTranslations as $wt) {
+                if ($this->containsAny((string) $wt->content, $needles)) {
+                    $wTitle = ($wt->title ?? '') !== '' ? $wt->title : "Widget #{$wt->widget_id}";
+                    $addUsage(
+                        "widget:{$wt->widget_id}",
+                        'Widget',
+                        "Widget: {$wTitle}",
+                        route('admin.widgets.index'),
+                        $canViewAppearance,
+                    );
+                }
+            }
+
+            foreach ($menuItems as $mi) {
+                if ($this->containsAny((string) $mi->url, $needles)) {
+                    $menuTr = $mi->translations->firstWhere('language_id', $langId)
+                        ?? $mi->translations->first();
+                    $mLabel = $menuTr !== null ? $menuTr->label : "Item Menu #{$mi->id}";
+                    $addUsage(
+                        "menu_item:{$mi->id}",
+                        'MenuItem',
+                        "Menu: {$mLabel}",
+                        route('admin.menus.index'),
+                        $canViewAppearance,
                     );
                 }
             }
@@ -236,6 +389,7 @@ class MediaUsageFinder
                         'Banner',
                         "Banner: {$banner->title}",
                         route('admin.banners.edit', $banner->id),
+                        $canViewAppearance,
                     );
                 }
             }
@@ -247,6 +401,7 @@ class MediaUsageFinder
                         'Award',
                         "Penghargaan: {$award->title}",
                         route('admin.awards.edit', $award->id),
+                        $canViewAppearance,
                     );
                 }
             }
@@ -258,6 +413,19 @@ class MediaUsageFinder
                         'IntegrityZone',
                         "Zona Integritas: {$zone->title}",
                         route('admin.integrity-zones.edit', $zone->id),
+                        $canViewAppearance,
+                    );
+                }
+            }
+
+            foreach ($innovations as $innovation) {
+                if ($this->containsAny((string) $innovation->link, $needles)) {
+                    $addUsage(
+                        "innovation:{$innovation->id}",
+                        'Innovation',
+                        "Inovasi: {$innovation->title}",
+                        route('admin.innovations.edit', $innovation->id),
+                        $canViewAppearance,
                     );
                 }
             }
@@ -269,6 +437,7 @@ class MediaUsageFinder
                         'HomepageLink',
                         "Tautan Beranda: {$link->title}",
                         route('admin.homepage-links.edit', $link->id),
+                        $canViewAppearance,
                     );
                 }
             }
@@ -285,6 +454,7 @@ class MediaUsageFinder
                         'Setting',
                         "Pengaturan: {$settingLabel}",
                         null,
+                        $canViewSettings,
                     );
                 }
             }
@@ -293,6 +463,23 @@ class MediaUsageFinder
         }
 
         return $result;
+    }
+
+    /**
+     * @template TModel of \Illuminate\Database\Eloquent\Model
+     *
+     * @param  Builder<TModel>  $query
+     * @param  literal-string  $sqlCondition
+     * @param  list<string>  $needles
+     * @return Builder<TModel>
+     */
+    private function whereMatchesNeedles(Builder $query, string $sqlCondition, array $needles): Builder
+    {
+        return $query->where(function ($sub) use ($sqlCondition, $needles): void {
+            foreach ($needles as $needle) {
+                $sub->orWhereRaw($sqlCondition, [SqlLike::contains($needle)]);
+            }
+        });
     }
 
     /**

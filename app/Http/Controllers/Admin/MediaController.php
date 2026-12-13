@@ -12,12 +12,14 @@ use App\Models\Page;
 use App\Models\Post;
 use App\Models\Testimonial;
 use App\Services\Media\MediaUsageFinder;
+use App\Support\SqlLike;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
@@ -42,6 +44,8 @@ class MediaController extends Controller
      */
     public function index(Request $request): Response
     {
+        abort_unless($request->user()?->can('media.viewAny') ?? false, 403);
+
         $search = trim($request->string('search')->value());
         $type = $this->normalizeTypeFilter($request->string('type')->value());
 
@@ -50,7 +54,7 @@ class MediaController extends Controller
             ->paginate(24)
             ->withQueryString();
 
-        $usageMap = $this->usageFinder->mapFor($paginator->getCollection());
+        $usageMap = $this->usageFinder->mapFor($paginator->getCollection(), $request->user());
 
         $media = $paginator->through(
             fn (Media $item): array => $this->serializeMedia($item, $usageMap[$item->id] ?? []),
@@ -84,9 +88,8 @@ class MediaController extends Controller
             ->latest()
             ->paginate(24);
 
-        $usageMap = $this->usageFinder->mapFor($paginator->getCollection());
         $items = $paginator->getCollection()
-            ->map(fn (Media $item): array => $this->serializeMedia($item, $usageMap[$item->id] ?? []))
+            ->map(fn (Media $item): array => $this->serializeMedia($item))
             ->values();
 
         return response()->json([
@@ -144,12 +147,13 @@ class MediaController extends Controller
         $file = $request->file('file');
         abort_unless($file instanceof UploadedFile, 422, 'Berkas unggahan tidak valid.');
 
-        $isPdf = strtolower((string) $file->getClientMimeType()) === 'application/pdf'
-            || strtolower($file->getClientOriginalExtension()) === 'pdf';
+        $isPdf = $file->getMimeType() === 'application/pdf';
 
-        // Batas gambar tetap 10 MB; PDF diizinkan hingga 20 MB.
+        // Batas gambar tetap 10 MB berdasarkan deteksi magic bytes server; PDF diizinkan hingga 20 MB.
         if (! $isPdf && $file->getSize() > 10 * 1024 * 1024) {
-            return back()->withErrors(['file' => 'Ukuran gambar maksimal 10 MB.']);
+            throw ValidationException::withMessages([
+                'file' => 'Ukuran gambar maksimal 10 MB.',
+            ]);
         }
 
         $container = MediaLibraryItem::query()->create([
@@ -182,13 +186,19 @@ class MediaController extends Controller
             'model_type' => ['nullable', 'in:Post,Page'],
             'model_id' => ['nullable', 'integer'],
             'alt' => ['nullable', 'string', 'max:255'],
+            'temporary' => ['nullable', 'boolean'],
         ]);
 
         $file = $request->file('file');
         abort_unless($file instanceof UploadedFile, 422, 'Berkas unggahan tidak valid.');
 
-        $isPdf = strtolower((string) $file->getClientMimeType()) === 'application/pdf'
-            || strtolower($file->getClientOriginalExtension()) === 'pdf';
+        $isPdf = $file->getMimeType() === 'application/pdf';
+
+        if (! $isPdf && $file->getSize() > 10 * 1024 * 1024) {
+            throw ValidationException::withMessages([
+                'file' => 'Ukuran gambar maksimal 10 MB.',
+            ]);
+        }
 
         if (! empty($validated['model_type']) && ! empty($validated['model_id'])) {
             abort_if($isPdf, 422, 'Gambar sisipan artikel harus berformat JPG, PNG, atau WebP.');
@@ -204,10 +214,14 @@ class MediaController extends Controller
             return response()->json(['data' => $this->serializeMedia($media)]);
         }
 
+        $isTemporary = array_key_exists('temporary', $validated)
+            ? (bool) $validated['temporary']
+            : true;
+
         $container = MediaLibraryItem::query()->create([
             'uploaded_by' => $request->user()?->id,
             'title' => $validated['alt'] ?? null,
-            'is_temporary' => true,
+            'is_temporary' => $isTemporary,
         ]);
 
         $media = $container
@@ -249,7 +263,7 @@ class MediaController extends Controller
     public function destroy(Request $request, Media $media): RedirectResponse
     {
         $this->authorizeMediaMutation($request, $media);
-        $parent = $media->model;
+        $parent = $this->resolveMediaParentWithTrashed($media);
 
         $media->delete();
 
@@ -261,11 +275,12 @@ class MediaController extends Controller
     }
 
     /**
-     * Otorisasi perubahan/penghapusan media berdasarkan model induk atau pemilik unggahan.
+     * Otorisasi perubahan/penghapusan media (termasuk model induk yang berada di Sampah).
+     * Fail-closed apabila model induk tidak dikenali atau sudah hilang.
      */
     private function authorizeMediaMutation(Request $request, Media $media): void
     {
-        $parent = $media->model;
+        $parent = $this->resolveMediaParentWithTrashed($media);
 
         if ($parent instanceof Post || $parent instanceof Page || $parent instanceof Testimonial) {
             $this->authorize('update', $parent);
@@ -283,9 +298,18 @@ class MediaController extends Controller
             return;
         }
 
-        if ($parent !== null) {
-            abort(403);
-        }
+        abort(403);
+    }
+
+    private function resolveMediaParentWithTrashed(Media $media): Post|Page|Testimonial|MediaLibraryItem|null
+    {
+        return match ($media->model_type) {
+            Post::class => Post::withTrashed()->find($media->model_id),
+            Page::class => Page::withTrashed()->find($media->model_id),
+            Testimonial::class => Testimonial::query()->find($media->model_id),
+            MediaLibraryItem::class => MediaLibraryItem::query()->find($media->model_id),
+            default => null,
+        };
     }
 
     private function normalizeTypeFilter(string $raw): string
@@ -302,11 +326,11 @@ class MediaController extends Controller
             ->when($type === 'image', fn (Builder $query) => $query->where('mime_type', 'like', 'image/%'))
             ->when($type === 'pdf', fn (Builder $query) => $query->where('mime_type', 'application/pdf'))
             ->when($search !== '', function (Builder $query) use ($search): void {
-                $needle = '%'.mb_strtolower($search).'%';
+                $needle = SqlLike::contains($search);
                 $query->where(function (Builder $sub) use ($needle): void {
-                    $sub->whereRaw('LOWER(file_name) LIKE ?', [$needle])
-                        ->orWhereRaw('LOWER(name) LIKE ?', [$needle])
-                        ->orWhereRaw('LOWER(CAST(custom_properties AS TEXT)) LIKE ?', [$needle]);
+                    $sub->whereRaw("LOWER(file_name) LIKE ? ESCAPE '\\'", [$needle])
+                        ->orWhereRaw("LOWER(name) LIKE ? ESCAPE '\\'", [$needle])
+                        ->orWhereRaw("LOWER(CAST(custom_properties AS TEXT)) LIKE ? ESCAPE '\\'", [$needle]);
                 });
             });
     }

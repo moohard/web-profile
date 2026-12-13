@@ -99,7 +99,11 @@ export function useUnsavedChangesGuard({
         onBeforeLeaveRef.current?.();
         bypassRef.current = true;
         setPendingUrl(null);
-        router.visit(targetUrl);
+        router.visit(targetUrl, {
+            onFinish: () => {
+                bypassRef.current = false;
+            },
+        });
     }, [pendingUrl]);
 
     return {

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin;
 
 use App\Actions\Pages\PermanentlyDeletePage;
+use App\Enums\PageMode;
 use App\Exceptions\StaleRecordException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\PageRequest;
@@ -18,6 +19,7 @@ use App\Support\LocaleUrl;
 use App\Support\OptimisticLock;
 use App\Support\Pages\PageTemplateRegistry;
 use App\Support\PublicLayoutProps;
+use App\Support\SqlLike;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -42,6 +44,8 @@ class PageController extends Controller
         $statusFilter = $request->string('status')->value() ?: null;
         $searchFilter = trim($request->string('search')->value()) ?: null;
         $translationFilter = $request->string('translation')->value() ?: null;
+        $activeLanguageIds = $languages->pluck('id')->all();
+        $canUseCodeMode = Gate::allows('use-page-code-mode');
 
         $pages = Page::query()
             ->with('translations')
@@ -56,17 +60,22 @@ class PageController extends Controller
                 $searchFilter !== null,
                 fn ($query) => $query->whereHas(
                     'translations',
-                    fn ($q) => $q->whereRaw('LOWER(title) LIKE ?', ['%'.mb_strtolower($searchFilter).'%']),
+                    fn ($q) => $q->whereRaw("LOWER(title) LIKE ? ESCAPE '\\'", [SqlLike::contains($searchFilter)]),
                 ),
             )
             ->when(
-                $translationFilter === 'incomplete' && $languages->count() > 1,
-                fn ($query) => $query->has('translations', '<', $languages->count()),
+                $translationFilter === 'incomplete' && count($activeLanguageIds) > 1,
+                fn ($query) => $query->whereHas(
+                    'translations',
+                    fn ($q) => $q->whereIn('language_id', $activeLanguageIds),
+                    '<',
+                    count($activeLanguageIds),
+                ),
             )
             ->latest('updated_at')
             ->paginate(20)
             ->withQueryString()
-            ->through(fn (Page $page): array => $this->toSummary($page, $currentLanguageId, $languages));
+            ->through(fn (Page $page): array => $this->toSummary($page, $currentLanguageId, $languages, $canUseCodeMode));
 
         return Inertia::render('admin/pages/index', [
             'pages' => $pages,
@@ -242,6 +251,10 @@ class PageController extends Controller
         $this->authorize('create', Page::class);
         $this->authorize('update', $page);
 
+        if ($page->mode === PageMode::Code) {
+            abort_unless(Gate::allows('use-page-code-mode'), 403);
+        }
+
         $page->load('translations');
 
         $copy = DB::transaction(function () use ($page): Page {
@@ -367,9 +380,9 @@ class PageController extends Controller
 
     /**
      * @param  Collection<int, Language>  $languages
-     * @return array{id: int, title: string, mode: string, template_key: string, status: ?string, statuses: array<int, array{code: string, name: string, status: ?string}>, updated_at: string, editUrl: string, publicUrl: ?string}
+     * @return array{id: int, title: string, mode: string, template_key: string, status: ?string, statuses: array<int, array{code: string, name: string, status: ?string}>, updated_at: string, editUrl: string, publicUrl: ?string, canEdit: bool, canDuplicate: bool}
      */
-    private function toSummary(Page $page, int $currentLanguageId, Collection $languages): array
+    private function toSummary(Page $page, int $currentLanguageId, Collection $languages, bool $canUseCodeMode = false): array
     {
         $translation = $page->translations->firstWhere('language_id', $currentLanguageId)
             ?? $page->translations->first();
@@ -387,6 +400,8 @@ class PageController extends Controller
             $langCode = $matchedLanguage !== null ? $matchedLanguage->code : app()->getLocale();
             $publicUrl = LocaleUrl::for($langCode, '/'.$liveTranslation->slug);
         }
+
+        $allowedForMode = $page->mode !== PageMode::Code || $canUseCodeMode;
 
         return [
             'id' => $page->id,
@@ -409,6 +424,8 @@ class PageController extends Controller
             'updated_at' => $page->updated_at?->toIso8601String() ?? '',
             'editUrl' => route('admin.pages.edit', $page->id),
             'publicUrl' => $publicUrl,
+            'canEdit' => $allowedForMode,
+            'canDuplicate' => $allowedForMode,
         ];
     }
 

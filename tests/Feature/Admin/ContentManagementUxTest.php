@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Enums\PageMode;
 use App\Enums\PostStatus;
 use App\Enums\UserRole;
 use App\Models\Category;
@@ -219,4 +220,35 @@ it('menjalankan aksi massal pindahkan ke sampah secara atomik dan menolak bila a
         ->assertRedirect();
 
     expect($page1->fresh()?->trashed())->toBeTrue();
+});
+
+it('mengabaikan filter tanggal tidak valid tanpa error SQL dan menolak duplikasi halaman Code oleh non-Admin', function () {
+    $manager = User::factory()->create()->assignRole(UserRole::WebsiteManager->value);
+    $editor = User::factory()->create()->assignRole(UserRole::Editor->value);
+
+    // Filter tanggal tidak valid tidak boleh melempar SQL exception (baik SQLite maupun PostgreSQL)
+    $this->actingAs($editor)
+        ->get('/admin/posts?date_from=bukan-tanggal&date_to=2026-02-31')
+        ->assertSuccessful()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('filters.date_from', null)
+            ->where('filters.date_to', null)
+        );
+
+    // Halaman bermode Code tidak boleh diduplikat oleh WebsiteManager maupun Editor
+    $codePage = Page::factory()->create(['mode' => PageMode::Code]);
+    PageTranslation::factory()->for($codePage)->create([
+        'language_id' => $this->idLang,
+        'title' => 'Halaman Kode Kustom',
+        'slug' => 'halaman-kode-kustom',
+        'status' => 'Published',
+    ]);
+
+    $this->actingAs($manager)
+        ->post("/admin/pages/{$codePage->id}/duplicate")
+        ->assertForbidden();
+
+    $this->actingAs($editor)
+        ->post("/admin/pages/{$codePage->id}/duplicate")
+        ->assertForbidden();
 });

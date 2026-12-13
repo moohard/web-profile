@@ -66,8 +66,12 @@ export function MediaPicker({
         MediaPickerResponse
     >({});
 
-    const uploader = useHttp<{ file: File | null }, QuickUploadResponse>({
+    const uploader = useHttp<
+        { file: File | null; temporary?: boolean },
+        QuickUploadResponse
+    >({
         file: null,
+        temporary: false,
     });
 
     function buildPickerUrl(pageNumber: number, search: string): string {
@@ -125,7 +129,7 @@ export function MediaPicker({
         }
 
         setError(null);
-        uploader.transform(() => ({ file }));
+        uploader.transform(() => ({ file, temporary: false }));
         uploader
             .post(quickUpload.url(), {
                 onSuccess: (response) => {

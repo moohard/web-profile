@@ -5,6 +5,8 @@ declare(strict_types=1);
 use App\Enums\PostStatus;
 use App\Enums\UserRole;
 use App\Models\ContentType;
+use App\Models\Gallery;
+use App\Models\GalleryImage;
 use App\Models\Language;
 use App\Models\Post;
 use App\Models\PostTranslation;
@@ -189,4 +191,72 @@ it('melacak lokasi penggunaan media dan membersihkan upload sementara yatim tanp
 
     expect(Media::query()->find($orphanMedia->id))->toBeNull()
         ->and(Media::query()->find($usedMedia->id))->not->toBeNull();
+});
+
+it('menutup celah IDOR media pada post di sampah, menyamarkan label pemakaian lintas-peran, melindungi foto Galeri dari prune, & menolak tanpa media.viewAny', function () {
+    $editor = User::factory()->create()->assignRole(UserRole::Editor->value);
+    $author = User::factory()->create()->assignRole(UserRole::Author->value);
+    $noMediaUser = User::factory()->create()->givePermissionTo('access-admin');
+    $type = ContentType::query()->where('slug', 'berita')->firstOrFail();
+    $langId = Language::current()->id;
+
+    // 1. User tanpa media.viewAny ditolak di GET /admin/media
+    $this->actingAs($noMediaUser)->get('/admin/media')->assertForbidden();
+
+    // 2. Post milik Editor yang dipindahkan ke Sampah tetap terlindungi dari mutasi/hapus media oleh Author
+    $editorPost = Post::factory()->create(['type_id' => $type->id, 'author_id' => $editor->id]);
+    PostTranslation::query()->create([
+        'post_id' => $editorPost->id,
+        'language_id' => $langId,
+        'title' => 'Investigasi Internal Rahasia Editor',
+        'slug' => 'investigasi-internal-rahasia-editor',
+        'body' => '<p>Rahasia</p>',
+        'status' => PostStatus::Draft,
+    ]);
+    $trashedMedia = $editorPost->addMedia(UploadedFile::fake()->image('bukti-sampah.jpg', 300, 300))
+        ->toMediaCollection('featured');
+    $editorPost->delete();
+
+    $this->actingAs($author)
+        ->patch("/admin/media/{$trashedMedia->id}", ['alt' => 'Diubah Author'])
+        ->assertForbidden();
+
+    $this->actingAs($author)
+        ->delete("/admin/media/{$trashedMedia->id}")
+        ->assertForbidden();
+
+    expect(Media::query()->find($trashedMedia->id))->not->toBeNull();
+
+    // 3. Author tidak boleh melihat judul draf rahasia milik Editor pada daftar usages
+    $respAuthor = $this->actingAs($author)
+        ->get('/admin/media?search=bukti-sampah')
+        ->assertSuccessful();
+
+    expect((string) $respAuthor->getContent())
+        ->not->toContain('Investigasi Internal Rahasia Editor');
+
+    $respAuthor->assertInertia(fn (Assert $page) => $page
+        ->where('media.data.0.usage_count', 1)
+        ->where('media.data.0.usages.0.url', null)
+    );
+
+    // 4. Foto yang dipakai di GalleryImage tidak boleh dihapus oleh media:prune-orphans
+    $galleryResp = $this->actingAs($editor)->postJson('/admin/media/quick-upload', [
+        'file' => UploadedFile::fake()->image('foto-galeri-resmi.jpg', 400, 300),
+    ])->assertSuccessful();
+    $galleryMedia = Media::query()->findOrFail((int) $galleryResp->json('data.id'));
+
+    $gallery = Gallery::query()->create([
+        'slug' => 'galeri-sidang',
+        'is_active' => true,
+    ]);
+    GalleryImage::query()->create([
+        'gallery_id' => $gallery->id,
+        'path' => $galleryMedia->getUrl(),
+        'sort_order' => 1,
+    ]);
+    $galleryMedia->model()->update(['created_at' => now()->subDays(15)]);
+
+    $this->artisan('media:prune-orphans', ['--days' => 7])->assertSuccessful();
+    expect(Media::query()->find($galleryMedia->id))->not->toBeNull();
 });

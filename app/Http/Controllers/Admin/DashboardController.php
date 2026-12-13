@@ -31,7 +31,8 @@ class DashboardController extends Controller
     {
         $user = $request->user();
         $langId = Language::current()->id;
-        $activeLanguageCount = max(1, Language::active()->count());
+        $activeLanguageIds = Language::active()->pluck('id')->all();
+        $activeLanguageCount = max(1, count($activeLanguageIds));
 
         $authorScoped = UserRole::isAuthorScoped($user);
         $canViewPages = $user !== null && $user->can('pages.viewAny');
@@ -118,7 +119,12 @@ class DashboardController extends Controller
 
         $incompleteTranslationsCount = $activeLanguageCount > 1
             ? (clone $scopedPostsQuery)
-                ->has('translations', '<', $activeLanguageCount)
+                ->whereHas(
+                    'translations',
+                    fn ($query) => $query->whereIn('language_id', $activeLanguageIds),
+                    '<',
+                    $activeLanguageCount,
+                )
                 ->count()
             : 0;
 

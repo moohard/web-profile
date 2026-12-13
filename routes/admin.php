@@ -209,7 +209,9 @@ Route::prefix('/rating-criteria')->name('rating-criteria.')->group(function (): 
 Route::get('/templates', [TemplateRegistryController::class, 'index'])
     ->middleware('permission:admin.access-system')
     ->name('templates.index');
-Route::get('/media', [MediaController::class, 'index'])->name('media.index');
+Route::get('/media', [MediaController::class, 'index'])
+    ->middleware('permission:media.viewAny')
+    ->name('media.index');
 Route::get('/media/picker', [MediaController::class, 'picker'])
     ->middleware('permission:media.viewAny')
     ->name('media.picker');

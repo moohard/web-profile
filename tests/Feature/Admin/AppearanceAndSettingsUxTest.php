@@ -243,3 +243,67 @@ it('menyusun sidebar ke dalam 7 kelompok utama, menyediakan tombol Lihat website
     expect($headerSource)->toContain('Lihat website');
     expect($pageFormSource)->toContain('template-card-');
 });
+
+it('menolak XSS pada maps_embed, mendeteksi tautan menu ke halaman Draft, serta memakai enum Only/Except pada UI Widget', function () {
+    $manager = User::factory()->create()->assignRole(UserRole::WebsiteManager->value);
+
+    // 1. Tolak skema javascript: dan data: pada maps_embed
+    foreach (['javascript:alert(1)', 'data:text/html,<script>alert(1)</script>', '<iframe src="javascript:alert(1)"></iframe>'] as $malicious) {
+        $this->actingAs($manager)
+            ->from('/admin/website-settings')
+            ->patch('/admin/settings/section/contact', [
+                'phone' => '0542',
+                'maps_embed' => $malicious,
+                'whatsapp_enabled' => false,
+            ])
+            ->assertRedirect('/admin/website-settings')
+            ->assertSessionHasErrors('maps_embed');
+    }
+
+    // Terima URL peta HTTPS maupun snippet iframe HTTPS
+    $this->actingAs($manager)
+        ->patch('/admin/settings/section/contact', [
+            'phone' => '0542',
+            'maps_embed' => '<iframe src="https://www.google.com/maps/embed?pb=!1m18"></iframe>',
+            'whatsapp_enabled' => false,
+        ])
+        ->assertRedirect()
+        ->assertSessionHasNoErrors();
+
+    // 2. Menu menuju halaman yang hanya berstatus Draft ditandai isBrokenLink = true
+    $draftPage = Page::factory()->create();
+    PageTranslation::factory()->for($draftPage)->create([
+        'language_id' => $this->idLang,
+        'title' => 'Halaman Masih Draf',
+        'slug' => 'halaman-masih-draf',
+        'status' => 'Draft',
+    ]);
+    $menu = Menu::query()->create(['name' => 'Menu Cek Draf', 'location' => MenuLocation::Footer]);
+    $draftItem = MenuItem::query()->create([
+        'menu_id' => $menu->id,
+        'link_type' => LinkType::Page,
+        'link_ref' => (string) $draftPage->id,
+        'sort_order' => 1,
+    ]);
+    $draftItem->translations()->create(['language_id' => $this->idLang, 'label' => 'Ke Draf']);
+
+    $this->actingAs($manager)
+        ->get('/admin/menus')
+        ->assertSuccessful()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('menus', function ($menus) use ($menu, $draftItem): bool {
+                $targetMenu = collect($menus)->firstWhere('id', $menu->id);
+                $item = collect($targetMenu['items'] ?? [])->firstWhere('id', $draftItem->id);
+
+                return ($item['isBrokenLink'] ?? null) === true;
+            })
+        );
+
+    // 3. UI Widget memakai nilai enum PlacementScope yang sah ('Only' dan 'Except')
+    $widgetSource = (string) file_get_contents(resource_path('js/pages/admin/widgets/index.tsx'));
+    expect($widgetSource)
+        ->toContain("'Only'")
+        ->toContain("'Except'")
+        ->not->toContain("'Include'")
+        ->not->toContain("'Exclude'");
+});
