@@ -67,38 +67,101 @@ export function buildLogoutKey(userId: number): string {
     return `autosave:logout:user:${userId}`;
 }
 
+/** Pembeda antar-sinyal dalam tab yang sama — tetap unik walau jam dan Math.random beku. */
+let logoutSignalSequence = 0;
+
+/**
+ * Terbitkan sinyal logout akun — tab editor lain berhenti menulis begitu
+ * sinyal muncul atau berubah (lihat hasLoggedOutSince). Bukan timestamp saja:
+ * dua logout dalam milidetik yang sama akan menghasilkan nilai identik,
+ * sehingga perubahannya (tanda "logout terjadi") tak terdeteksi.
+ */
+function publishLogoutSignal(userId: number): void {
+    logoutSignalSequence += 1;
+
+    const random =
+        typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+            ? crypto.randomUUID()
+            : Math.random().toString(36).slice(2);
+    const signal = `${Date.now().toString(36)}-${logoutSignalSequence.toString(36)}-${random}`;
+
+    window.localStorage.setItem(buildLogoutKey(userId), signal);
+}
+
+/**
+ * Terbitkan sinyal logout; false bila storage menolak (quota penuh atau
+ * diblokir). removeItem biasanya tetap bisa saat setItem gagal, jadi
+ * kegagalan di sini tak boleh membatalkan pembersihan draft.
+ */
+function tryPublishLogoutSignal(userId: number): boolean {
+    try {
+        publishLogoutSignal(userId);
+
+        return true;
+    } catch {
+        return false;
+    }
+}
+
+/** Hapus draft sebisanya; tak pernah melempar agar logout tak gagal. */
+function tryRemoveDraftsForUser(userId: number): void {
+    try {
+        removeDraftsForUser(userId);
+    } catch {
+        // Penyimpanan diblokir: abaikan, sesi server tetap berakhir normal.
+    }
+}
+
+/** Hapus seluruh key draft milik pengguna; sinyal logout dibiarkan. */
+function removeDraftsForUser(userId: number): void {
+    const prefix = `:user:${userId}:`;
+    const doomed: string[] = [];
+
+    for (let i = 0; i < window.localStorage.length; i++) {
+        const name = window.localStorage.key(i);
+
+        if (
+            name !== null &&
+            name.startsWith('autosave:') &&
+            name.includes(prefix)
+        ) {
+            doomed.push(name);
+        }
+    }
+
+    doomed.forEach((name) => window.localStorage.removeItem(name));
+}
+
 /**
  * Hapus seluruh draft milik pengguna — panggil saat logout agar akun
  * berikutnya di browser bersama tak ditawari draft akun sebelumnya.
- * Menulis sinyal logout agar tab editor lain berhenti menulis draft.
+ *
+ * Sinyal logout diterbitkan SEBELUM pembersihan. localStorage bukan
+ * transaksi lintas tab: tab editor yang baru resume bisa lolos pemeriksaan
+ * sinyal lalu menulis snapshot di sela pembersihan, dan snapshot itu tak
+ * pernah dibersihkan. Dengan urutan ini penulisan tersebut melihat sinyal
+ * baru saat memeriksa ulang setelah tulis (lihat writeSnapshot) dan
+ * menghapus snapshot-nya sendiri.
+ *
+ * Penerbitan dan pembersihan ditangani terpisah: bila sinyal gagal
+ * (mis. QuotaExceededError saat storage penuh), pembersihan tetap dicoba
+ * karena removeItem biasanya tetap bisa. Pembersihan membebaskan ruang,
+ * jadi sinyal dicoba lagi; bila berhasil, pembersihan diulang sekali untuk
+ * menutup celah tulisan yang mendarat di sela kegagalan dan retry. Bila
+ * storage benar-benar diblokir, semuanya best effort dan tak pernah
+ * menggagalkan logout server.
  */
 export function clearAutosaveForUser(userId: number): void {
     if (typeof window === 'undefined') {
         return;
     }
 
-    try {
-        const prefix = `:user:${userId}:`;
-        const doomed: string[] = [];
+    const published = tryPublishLogoutSignal(userId);
 
-        for (let i = 0; i < window.localStorage.length; i++) {
-            const name = window.localStorage.key(i);
+    tryRemoveDraftsForUser(userId);
 
-            if (
-                name !== null &&
-                name.startsWith('autosave:') &&
-                name.includes(prefix)
-            ) {
-                doomed.push(name);
-            }
-        }
-
-        doomed.forEach((name) => window.localStorage.removeItem(name));
-
-        // Sinyal lintas tab (event storage hanya fire antar-tab).
-        window.localStorage.setItem(buildLogoutKey(userId), String(Date.now()));
-    } catch {
-        // Penyimpanan diblokir: abaikan, sesi server tetap berakhir normal.
+    if (!published && tryPublishLogoutSignal(userId)) {
+        tryRemoveDraftsForUser(userId);
     }
 }
 
@@ -113,6 +176,37 @@ function userIdFromKey(key: string): number | null {
     const id = Number(match[1]);
 
     return Number.isInteger(id) ? id : null;
+}
+
+/** Kunci sinyal logout milik pemilik draft; null bila key tak dikenal. */
+function logoutKeyFor(key: string): string | null {
+    const ownerId = userIdFromKey(key);
+
+    return ownerId === null ? null : buildLogoutKey(ownerId);
+}
+
+/** Nilai sinyal logout kini (null bila belum pernah logout / storage diblokir). */
+function readLogoutSignal(logoutKey: string | null): string | null {
+    if (typeof window === 'undefined' || logoutKey === null) {
+        return null;
+    }
+
+    try {
+        return window.localStorage.getItem(logoutKey);
+    } catch {
+        return null;
+    }
+}
+
+/**
+ * True bila sinyal logout akun sendiri muncul atau berubah sejak sesi dimulai.
+ * Tab yang tertidur bisa menerima event storage lebih lambat dari timer yang
+ * tertunggak, jadi penulisan snapshot tak boleh hanya mengandalkan event.
+ */
+function hasLoggedOutSince(startSignal: string | null, key: string): boolean {
+    const current = readLogoutSignal(logoutKeyFor(key));
+
+    return current !== null && current !== startSignal;
 }
 
 /** Urai ISO server ke epoch; null bila kosong/tak valid. */
@@ -280,6 +374,10 @@ export function useLocalAutosave<T>(
     // True bila key dihapus dari tab lain (logout lintas tab) — hentikan
     // tulis permanen agar draft tak bangkit lagi di tab ini.
     const killedRef = useRef(false);
+    // Nilai sinyal logout saat sesi dimulai. Hanya sinyal yang muncul atau
+    // berubah SETELAH titik ini yang berarti akun keluar selama sesi ini;
+    // sinyal sisa logout dari sesi sebelumnya diabaikan.
+    const logoutSignalAtStartRef = useRef<string | null>(null);
     // Epoch serverUpdatedAt saat sesi dimulai — dasar versi draft ini.
     const baseEpochRef = useRef<number | null>(parseEpoch(serverUpdatedAt));
     // Token server saat sesi dimulai — dasar token draft ini. 0 valid.
@@ -322,6 +420,7 @@ export function useLocalAutosave<T>(
     useEffect(() => {
         lastWrittenRef.current = null;
         killedRef.current = false;
+        logoutSignalAtStartRef.current = readLogoutSignal(logoutKeyFor(key));
         baseEpochRef.current = serverEpochRef.current;
         baseLockRef.current = serverLockRef.current;
         setRestored(false);
@@ -343,8 +442,15 @@ export function useLocalAutosave<T>(
             return;
         }
 
-        // Key dihapus dari tab lain (logout lintas tab): berhenti menulis.
-        if (killedRef.current) {
+        // Logout lintas tab: berhenti menulis. Selain event storage — yang bisa
+        // tiba terlambat pada tab yang tertidur — periksa sinyal langsung dari
+        // storage agar draft tak bangkit lagi di tab ini.
+        if (
+            killedRef.current ||
+            hasLoggedOutSince(logoutSignalAtStartRef.current, key)
+        ) {
+            killedRef.current = true;
+
             return;
         }
 
@@ -357,16 +463,32 @@ export function useLocalAutosave<T>(
             }
 
             const savedAt = Date.now();
-            window.localStorage.setItem(
-                key,
-                JSON.stringify({
-                    version: AUTOSAVE_SCHEMA_VERSION,
-                    data: dataRef.current,
-                    savedAt,
-                    baseVersion: baseEpochRef.current,
-                    baseLockVersion: baseLockRef.current,
-                }),
-            );
+            const written = JSON.stringify({
+                version: AUTOSAVE_SCHEMA_VERSION,
+                data: dataRef.current,
+                savedAt,
+                baseVersion: baseEpochRef.current,
+                baseLockVersion: baseLockRef.current,
+            });
+
+            window.localStorage.setItem(key, written);
+
+            // Periksa ulang SETELAH tulis: logout bisa terjadi di sela
+            // pemeriksaan di atas dan penulisan ini, sehingga snapshot
+            // tercatat sesudah pembersihan draft. Hapus hanya bila isinya
+            // masih persis tulisan ini — snapshot milik sesi baru (ditulis
+            // tab lain setelah logout) tak boleh ikut terhapus. Ini best
+            // effort lintas tab, bukan penghapusan atomik.
+            if (hasLoggedOutSince(logoutSignalAtStartRef.current, key)) {
+                killedRef.current = true;
+
+                if (window.localStorage.getItem(key) === written) {
+                    window.localStorage.removeItem(key);
+                }
+
+                return;
+            }
+
             // Tandai SETELAH tulis sukses agar kegagalan bisa dicoba lagi.
             lastWrittenRef.current = serialized;
             setLastSavedAt(savedAt);
@@ -387,11 +509,7 @@ export function useLocalAutosave<T>(
         // Event storage hanya fire antar-tab. Hanya sinyal logout akun
         // sendiri yang mematikan autosave — penghapusan draft biasa
         // (simpan/buang tab lain) tidak.
-        const logoutKey = (() => {
-            const ownerId = userIdFromKey(key);
-
-            return ownerId === null ? null : buildLogoutKey(ownerId);
-        })();
+        const logoutKey = logoutKeyFor(key);
 
         function handleStorage(event: StorageEvent) {
             if (

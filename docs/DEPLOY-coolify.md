@@ -138,7 +138,14 @@ Buka domain aplikasi di browser → harus muncul halaman portal publik.
 
 Rilis yang menambah kolom baru (mis. `lock_version` untuk optimistic locking artikel/halaman) **wajib** menjalankan migrasi sebelum kode baru live. Di Coolify urutan ini otomatis karena `start.sh` menjalankan `php artisan migrate --force --isolated` saat container boot, sebelum web server menerima trafik. Untuk deploy manual di luar alur ini, jalankan `php artisan migrate --force` **terlebih dahulu**.
 
-Tab editor yang dibuka sebelum deploy memakai form lama tanpa token `lock_version`, sehingga penyimpanan pertamanya akan ditolak dengan pesan konflik. **Instruksikan editor menyalin dulu pekerjaan yang belum tersimpan sebelum reload**; form dan draft autosave tetap utuh sampai halaman dimuat ulang.
+Tab editor yang dibuka sebelum deploy masih memakai form lama tanpa token `lock_version`, sehingga simpanan pertamanya setelah deploy **ditolak dan data server tidak berubah**. **Sebelum deploy, minta setiap editor menyimpan pekerjaannya dan menutup semua tab editor (artikel dan halaman)** — itu satu-satunya cara menjamin tidak ada ketikan yang hilang.
+
+Bila ada tab yang tertinggal, yang terlihat editornya bergantung pada `ASSET_URL`:
+
+- **`ASSET_URL` diisi** (nilai pada tabel §3): versi aset Inertia dihitung dari `ASSET_URL`, jadi tidak berubah saat deploy dan tab lama **tidak dimuat ulang**. Editor melihat toast error *"…Salin dulu pekerjaan yang belum tersimpan…"* dan isi form lama tetap utuh sampai halaman dimuat ulang secara manual.
+- **`ASSET_URL` kosong**: versi aset mengikuti hash manifest, jadi simpanan pertama memicu reload paksa (409) dan tab lama tidak sempat menampilkan apa pun. Setelah reload, editor baru menampilkan pesan penolakan yang sama dan — bila ada — menawarkan draft autosave terakhir. Snapshot autosave ditulis tiap 30 detik atau saat tab disembunyikan, sehingga **ketikan setelah snapshot terakhir hilang**.
+
+Setelah memuat ulang, draft buatan form lama dipulihkan lewat *Pulihkan*. Draft itu tidak membawa token, jadi penyimpanan tetap ditolak sampai editor memilih *Pertahankan draft saya (timpa versi server)*.
 
 ---
 

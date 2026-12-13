@@ -24,6 +24,7 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { buildAutosaveKey, useLocalAutosave } from '@/hooks/use-local-autosave';
+import { useLockRejection } from '@/hooks/use-lock-rejection';
 import {
     reconcileSnapshotTranslations,
     resolveSnapshotLockVersion,
@@ -186,6 +187,10 @@ export default function PageForm({
     const errorsAt = form.errors as Record<string, string | undefined>;
     const translationsError = errorsAt.translations;
 
+    const { lockError, clearPageLockError } = useLockRejection(
+        form.errors.lock_version,
+    );
+
     function updateTranslation(
         languageId: number,
         patch: Partial<TranslationFormState>,
@@ -200,6 +205,8 @@ export default function PageForm({
 
     function submit(e: FormEvent) {
         e.preventDefault();
+        // Submit baru menggantikan hasil penolakan yang dibawa halaman.
+        clearPageLockError();
 
         form.transform((data) => ({
             ...data,
@@ -337,6 +344,7 @@ export default function PageForm({
 
         form.setData('lock_version', page.lock_version);
         form.clearErrors('lock_version');
+        clearPageLockError();
         autosave.rebase(page.lock_version);
     }
 
@@ -348,7 +356,9 @@ export default function PageForm({
     }
 
     // Penolakan backend (token basi/null) juga membuka jalan keluar walau
-    // hook tak menandai konflik — mis. draft tanpa riwayat restore.
+    // hook tak menandai konflik — mis. draft tanpa riwayat restore. Hanya
+    // penolakan submit sesi ini: error dari props halaman sudah kedaluwarsa
+    // sebagai dasar draft (form kini memegang token server).
     const showRestoreConflict =
         !autosave.backup &&
         (autosave.hasConflict ||
@@ -362,13 +372,13 @@ export default function PageForm({
                 <h1 className="text-2xl font-semibold">
                     {isEditing ? 'Ubah halaman' : 'Tambah halaman'}
                 </h1>
-                {form.errors.lock_version && (
+                {lockError && (
                     <p
                         role="alert"
                         data-testid="lock-conflict"
                         className="rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm dark:border-red-800 dark:bg-red-950"
                     >
-                        {form.errors.lock_version}
+                        {lockError}
                     </p>
                 )}
                 {autosave.backup && (

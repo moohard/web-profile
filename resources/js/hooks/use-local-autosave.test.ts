@@ -56,6 +56,117 @@ describe('clearAutosaveForUser', () => {
             window.localStorage.getItem(buildAutosaveKey(9, 'post', 12)),
         ).not.toBeNull();
     });
+
+    it('menerbitkan sinyal logout sebelum membersihkan draft', () => {
+        // Tab editor yang lolos pemeriksaan sinyal lama lalu menulis di sela
+        // pembersihan hanya tertangkap bila sinyal sudah ada saat ia
+        // memeriksa ulang setelah tulis — jadi sinyal wajib lebih dulu.
+        const signalWhenDraftRemoved: (string | null)[] = [];
+        const removeItem = Storage.prototype.removeItem;
+        const spy = vi
+            .spyOn(Storage.prototype, 'removeItem')
+            .mockImplementation(function (this: Storage, name: string) {
+                signalWhenDraftRemoved.push(
+                    window.localStorage.getItem(buildLogoutKey(7)),
+                );
+
+                return removeItem.call(this, name);
+            });
+        seedBackup(KEY, { version: 1 });
+
+        try {
+            clearAutosaveForUser(7);
+
+            expect(signalWhenDraftRemoved).toEqual([expect.any(String)]);
+        } finally {
+            spy.mockRestore();
+        }
+    });
+
+    it('dua logout dalam milidetik yang sama menghasilkan sinyal berbeda', () => {
+        // Tanpa crypto.randomUUID, jam beku (beforeEach), Math.random beku:
+        // sinyal wajib tetap berbeda — "berubah" = tanda logout terjadi.
+        vi.stubGlobal('crypto', {});
+        vi.spyOn(Math, 'random').mockReturnValue(0.5);
+
+        clearAutosaveForUser(7);
+        const first = window.localStorage.getItem(buildLogoutKey(7));
+
+        clearAutosaveForUser(7);
+        const second = window.localStorage.getItem(buildLogoutKey(7));
+
+        expect(first).not.toBeNull();
+        expect(second).not.toBe(first);
+
+        vi.unstubAllGlobals();
+        vi.restoreAllMocks();
+    });
+
+    it('logout tetap membersihkan draft saat penerbitan marker gagal karena quota', () => {
+        // Storage penuh oleh draft HTML: setItem marker melempar
+        // QuotaExceededError, tetapi removeItem tetap berfungsi.
+        const KEY_9 = buildAutosaveKey(9, 'post', 12);
+        const snapshot = {
+            version: 1,
+            savedAt: Date.now(),
+            data: { judul: 'ketikan lama' },
+        };
+        seedBackup(KEY, snapshot);
+        seedBackup(KEY_9, snapshot);
+
+        const markerKey = buildLogoutKey(7);
+        const setItem = Storage.prototype.setItem;
+        let markerAttempts = 0;
+        Storage.prototype.setItem = function (
+            this: Storage,
+            name: string,
+            value: string,
+        ) {
+            if (name === markerKey) {
+                markerAttempts += 1;
+
+                // Gagal di awal (quota penuh), berhasil setelah pembersihan
+                // membebaskan ruang.
+                if (markerAttempts === 1) {
+                    throw new DOMException(
+                        'Quota exceeded',
+                        'QuotaExceededError',
+                    );
+                }
+            }
+
+            return setItem.call(this, name, value);
+        };
+
+        try {
+            expect(() => clearAutosaveForUser(7)).not.toThrow();
+
+            // Marker dicoba lagi setelah purge, lalu pembersihan diulang
+            // untuk menutup celah tulisan yang mendarat di sela kegagalan
+            // dan penerbitan ulang.
+            expect(markerAttempts).toBe(2);
+            expect(window.localStorage.getItem(markerKey)).not.toBeNull();
+
+            // Draft akun 7 habis, akun 9 utuh.
+            expect(window.localStorage.getItem(KEY)).toBeNull();
+            expect(window.localStorage.getItem(KEY_9)).not.toBeNull();
+
+            // Login baru akun 7 tak ditawari snapshot lama.
+            const { result } = renderHook(() =>
+                useLocalAutosave(
+                    { judul: 'server' },
+                    {
+                        key: KEY,
+                        serverUpdatedAt: '2026-12-12T09:00:00Z',
+                        enabled: false,
+                    },
+                ),
+            );
+            expect(result.current.backup).toBeNull();
+        } finally {
+            Storage.prototype.setItem = setItem;
+        }
+    });
 });
 
 describe('useLocalAutosave', () => {
@@ -369,6 +480,183 @@ describe('useLocalAutosave', () => {
         });
 
         expect(window.localStorage.getItem(KEY)).toBeNull();
+    });
+
+    it('tidak menulis draft walau sinyal logout tiba terlambat (tab tertidur)', () => {
+        renderHook(
+            ({ data }: { data: { judul: string } }) =>
+                useLocalAutosave(data, {
+                    key: KEY,
+                    serverUpdatedAt: null,
+                    enabled: true,
+                }),
+            {
+                initialProps: {
+                    data: { judul: 'ketikan sebelum tab tertidur' },
+                },
+            },
+        );
+
+        // Tab ini tertidur; tab lain logout. Event storage belum sempat sampai
+        // ke tab yang tertidur, sementara timer yang tertunggak sudah jatuh tempo.
+        clearAutosaveForUser(7);
+
+        act(() => {
+            vi.advanceTimersByTime(30000);
+        });
+
+        expect(window.localStorage.getItem(KEY)).toBeNull();
+    });
+
+    it('sinyal logout dari sesi sebelumnya tidak menghentikan autosave', () => {
+        // Sisa logout di sesi sebelumnya masih ada saat sesi baru dimulai.
+        window.localStorage.setItem(buildLogoutKey(7), '1000');
+
+        renderHook(
+            ({ data }: { data: { judul: string } }) =>
+                useLocalAutosave(data, {
+                    key: KEY,
+                    serverUpdatedAt: null,
+                    enabled: true,
+                }),
+            { initialProps: { data: { judul: 'sesi baru' } } },
+        );
+
+        act(() => {
+            vi.advanceTimersByTime(30000);
+        });
+
+        expect(window.localStorage.getItem(KEY)).not.toBeNull();
+    });
+
+    /**
+     * Selingkan "logout di tab lain" di sekitar masuknya snapshot tab ini —
+     * tab ini sudah lolos pemeriksaan sinyal logout.
+     *
+     * 'sebelum': logout (sinyal + pembersihan) lebih dulu, lalu tulisan tab
+     * ini mendarat — sesudah pembersihan. 'sesudah': tulisan tab ini masuk,
+     * lalu logout, lalu afterLogout (tab lain menulis), baru tab ini sempat
+     * memeriksa ulang. restore() wajib dipanggil agar spy tak bocor ke tes lain.
+     */
+    function interleaveLogoutOnWrite(
+        timing: 'sebelum' | 'sesudah',
+        afterLogout?: () => void,
+    ): {
+        loggedOut: () => boolean;
+        restore: () => void;
+    } {
+        const setItem = Storage.prototype.setItem;
+        let loggedOut = false;
+        const logoutTabLain = () => {
+            clearAutosaveForUser(7);
+            afterLogout?.();
+        };
+
+        Storage.prototype.setItem = function (
+            this: Storage,
+            name: string,
+            value: string,
+        ) {
+            // Hanya tulisan pertama tab ini; tulisan sesi baru lewat apa adanya.
+            if (name !== KEY || loggedOut) {
+                return setItem.call(this, name, value);
+            }
+
+            loggedOut = true;
+
+            if (timing === 'sesudah') {
+                setItem.call(this, name, value);
+                logoutTabLain();
+
+                return;
+            }
+
+            logoutTabLain();
+
+            return setItem.call(this, name, value);
+        };
+
+        return {
+            loggedOut: () => loggedOut,
+            restore: () => {
+                Storage.prototype.setItem = setItem;
+            },
+        };
+    }
+
+    it('logout di sela pemeriksaan dan penulisan menghapus snapshot yang baru tertulis', () => {
+        // Tanpa pemeriksaan ulang setelah tulis, snapshot ini tak pernah
+        // dibersihkan: sinyal logout sudah terbit, pembersihan sudah lewat.
+        const { loggedOut, restore } = interleaveLogoutOnWrite('sebelum');
+
+        try {
+            const first = renderHook(() =>
+                useLocalAutosave(
+                    { judul: 'ketikan sesi lama' },
+                    { key: KEY, serverUpdatedAt: null, enabled: true },
+                ),
+            );
+
+            act(() => {
+                vi.advanceTimersByTime(30000);
+            });
+
+            expect(loggedOut()).toBe(true);
+            expect(window.localStorage.getItem(KEY)).toBeNull();
+
+            // Penulisan berikutnya juga berhenti — sesi ini sudah berakhir.
+            act(() => {
+                vi.advanceTimersByTime(30000);
+            });
+            expect(window.localStorage.getItem(KEY)).toBeNull();
+
+            // Login baru di browser yang sama tak ditawari snapshot sesi lama.
+            first.unmount();
+            const second = renderHook(() =>
+                useLocalAutosave(
+                    { judul: 'server' },
+                    { key: KEY, serverUpdatedAt: null, enabled: false },
+                ),
+            );
+
+            expect(second.result.current.backup).toBeNull();
+        } finally {
+            restore();
+        }
+    });
+
+    it('pemeriksaan ulang tak menghapus snapshot milik sesi baru', () => {
+        // Tulisan tab lama masuk, lalu logout, lalu tab sesi baru menulis
+        // snapshot-nya — semuanya sebelum tab lama sempat memeriksa ulang.
+        const snapshotSesiBaru = JSON.stringify({
+            version: AUTOSAVE_SCHEMA_VERSION,
+            savedAt: Date.now(),
+            data: { judul: 'ketikan sesi baru' },
+        });
+        const { loggedOut, restore } = interleaveLogoutOnWrite(
+            'sesudah',
+            () => {
+                window.localStorage.setItem(KEY, snapshotSesiBaru);
+            },
+        );
+
+        try {
+            renderHook(() =>
+                useLocalAutosave(
+                    { judul: 'ketikan sesi lama' },
+                    { key: KEY, serverUpdatedAt: null, enabled: true },
+                ),
+            );
+
+            act(() => {
+                vi.advanceTimersByTime(30000);
+            });
+
+            expect(loggedOut()).toBe(true);
+            expect(window.localStorage.getItem(KEY)).toBe(snapshotSesiBaru);
+        } finally {
+            restore();
+        }
     });
 
     it('tetap menulis saat draft dihapus tab lain (simpan/buang biasa)', () => {
