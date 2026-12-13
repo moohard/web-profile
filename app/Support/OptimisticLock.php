@@ -24,7 +24,7 @@ class OptimisticLock
         $current = (int) $model->getAttribute('lock_version');
 
         if (! is_int($token) && ! (is_string($token) && ctype_digit($token))) {
-            throw new StaleRecordException(self::message());
+            throw new StaleRecordException(self::unknownTokenMessage());
         }
 
         if ((int) $token !== $current) {
@@ -35,5 +35,17 @@ class OptimisticLock
     public static function message(): string
     {
         return 'Data ini baru saja diubah orang lain. Muat ulang halaman dan ulangi perubahan Anda.';
+    }
+
+    /**
+     * Pesan untuk token yang tak diketahui (hilang/null) — bukan karena orang
+     * lain mengubah data. Sumbernya: tab dibuka sebelum locking ada (klien lama
+     * tanpa tombol rebase) atau draft dipulihkan dari cadangan tanpa token.
+     * Pesan ini datang dari server, jadi satu-satunya cara menyampaikan
+     * instruksi ke tab lama: salin pekerjaan dulu, jangan langsung muat ulang.
+     */
+    public static function unknownTokenMessage(): string
+    {
+        return 'Perubahan belum bisa disimpan karena versi data form ini tidak diketahui. Salin dulu pekerjaan yang belum tersimpan sebelum meninggalkan atau memuat ulang halaman ini.';
     }
 }

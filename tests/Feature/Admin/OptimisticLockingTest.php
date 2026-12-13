@@ -25,6 +25,12 @@ function lockingEditor(): User
     return User::factory()->create()->assignRole(UserRole::Editor->value);
 }
 
+/** Pesan penolakan saat token dasar tak diketahui (tab lama / snapshot lama). */
+function unknownTokenMessage(): string
+{
+    return 'Perubahan belum bisa disimpan karena versi data form ini tidak diketahui. Salin dulu pekerjaan yang belum tersimpan sebelum meninggalkan atau memuat ulang halaman ini.';
+}
+
 it('update artikel dengan lock_version basi ditolak tanpa mengubah data', function () {
     $editor = lockingEditor();
     $post = Post::factory()->withTranslation('id', $this->idLang, [
@@ -126,6 +132,8 @@ it('update artikel tanpa lock_version ditolak tanpa mengubah data', function () 
     ])->create(['type_id' => $this->type->id]);
 
     // Tab lama / klien tanpa token — mis. dibuka sebelum deploy locking.
+    // Pesan wajib menyuruh menyalin pekerjaan dulu: tab lama tidak punya
+    // tombol rebase, dan "muat ulang" tanpa salinan kehilangan data.
     $this->actingAs($editor)->put("/admin/posts/{$post->id}", [
         'type_id' => $this->type->id,
         'translations' => [[
@@ -135,7 +143,7 @@ it('update artikel tanpa lock_version ditolak tanpa mengubah data', function () 
             'status' => 'Draft',
         ]],
     ])->assertRedirect()
-        ->assertSessionHasErrors('lock_version');
+        ->assertSessionHasErrors(['lock_version' => unknownTokenMessage()]);
 
     $post->refresh();
 
@@ -163,7 +171,7 @@ it('update halaman tanpa lock_version ditolak tanpa mengubah data', function () 
             'status' => 'Draft',
         ]],
     ])->assertRedirect()
-        ->assertSessionHasErrors('lock_version');
+        ->assertSessionHasErrors(['lock_version' => unknownTokenMessage()]);
 
     $page->refresh();
 
@@ -172,14 +180,15 @@ it('update halaman tanpa lock_version ditolak tanpa mengubah data', function () 
         ->toBe('Judul Awal');
 });
 
-it('update artikel dengan lock_version null eksplisit ditolak pesan stale', function () {
+it('update artikel dengan lock_version null eksplisit ditolak pesan token tak dikenal', function () {
     $editor = lockingEditor();
     $post = Post::factory()->withTranslation('id', $this->idLang, [
         'title' => 'Judul Awal',
     ])->create(['type_id' => $this->type->id]);
 
     // Restore snapshot lama mengirim null — lolos validasi, ditolak
-    // assertFresh dengan pesan stale (bukan pesan validasi integer).
+    // assertFresh dengan pesan token tak dikenal (bukan pesan validasi
+    // integer, dan bukan pesan "diubah orang lain" yang tidak benar di sini).
     $this->actingAs($editor)->put("/admin/posts/{$post->id}", [
         'lock_version' => null,
         'type_id' => $this->type->id,
@@ -190,9 +199,7 @@ it('update artikel dengan lock_version null eksplisit ditolak pesan stale', func
             'status' => 'Draft',
         ]],
     ])->assertRedirect()
-        ->assertSessionHasErrors([
-            'lock_version' => 'Data ini baru saja diubah orang lain. Muat ulang halaman dan ulangi perubahan Anda.',
-        ]);
+        ->assertSessionHasErrors(['lock_version' => unknownTokenMessage()]);
 
     $post->refresh();
 

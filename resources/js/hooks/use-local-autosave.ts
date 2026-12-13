@@ -115,6 +115,37 @@ function userIdFromKey(key: string): number | null {
     return Number.isInteger(id) ? id : null;
 }
 
+/** Kunci sinyal logout milik pemilik draft; null bila key tak dikenal. */
+function logoutKeyFor(key: string): string | null {
+    const ownerId = userIdFromKey(key);
+
+    return ownerId === null ? null : buildLogoutKey(ownerId);
+}
+
+/** Nilai sinyal logout kini (null bila belum pernah logout / storage diblokir). */
+function readLogoutSignal(logoutKey: string | null): string | null {
+    if (typeof window === 'undefined' || logoutKey === null) {
+        return null;
+    }
+
+    try {
+        return window.localStorage.getItem(logoutKey);
+    } catch {
+        return null;
+    }
+}
+
+/**
+ * True bila sinyal logout akun sendiri muncul atau berubah sejak sesi dimulai.
+ * Tab yang tertidur bisa menerima event storage lebih lambat dari timer yang
+ * tertunggak, jadi penulisan snapshot tak boleh hanya mengandalkan event.
+ */
+function hasLoggedOutSince(startSignal: string | null, key: string): boolean {
+    const current = readLogoutSignal(logoutKeyFor(key));
+
+    return current !== null && current !== startSignal;
+}
+
 /** Urai ISO server ke epoch; null bila kosong/tak valid. */
 function parseEpoch(value: string | null): number | null {
     if (value === null) {
@@ -280,6 +311,10 @@ export function useLocalAutosave<T>(
     // True bila key dihapus dari tab lain (logout lintas tab) — hentikan
     // tulis permanen agar draft tak bangkit lagi di tab ini.
     const killedRef = useRef(false);
+    // Nilai sinyal logout saat sesi dimulai. Hanya sinyal yang muncul atau
+    // berubah SETELAH titik ini yang berarti akun keluar selama sesi ini;
+    // sinyal sisa logout dari sesi sebelumnya diabaikan.
+    const logoutSignalAtStartRef = useRef<string | null>(null);
     // Epoch serverUpdatedAt saat sesi dimulai — dasar versi draft ini.
     const baseEpochRef = useRef<number | null>(parseEpoch(serverUpdatedAt));
     // Token server saat sesi dimulai — dasar token draft ini. 0 valid.
@@ -322,6 +357,7 @@ export function useLocalAutosave<T>(
     useEffect(() => {
         lastWrittenRef.current = null;
         killedRef.current = false;
+        logoutSignalAtStartRef.current = readLogoutSignal(logoutKeyFor(key));
         baseEpochRef.current = serverEpochRef.current;
         baseLockRef.current = serverLockRef.current;
         setRestored(false);
@@ -343,8 +379,15 @@ export function useLocalAutosave<T>(
             return;
         }
 
-        // Key dihapus dari tab lain (logout lintas tab): berhenti menulis.
-        if (killedRef.current) {
+        // Logout lintas tab: berhenti menulis. Selain event storage — yang bisa
+        // tiba terlambat pada tab yang tertidur — periksa sinyal langsung dari
+        // storage agar draft tak bangkit lagi di tab ini.
+        if (
+            killedRef.current ||
+            hasLoggedOutSince(logoutSignalAtStartRef.current, key)
+        ) {
+            killedRef.current = true;
+
             return;
         }
 
@@ -387,11 +430,7 @@ export function useLocalAutosave<T>(
         // Event storage hanya fire antar-tab. Hanya sinyal logout akun
         // sendiri yang mematikan autosave — penghapusan draft biasa
         // (simpan/buang tab lain) tidak.
-        const logoutKey = (() => {
-            const ownerId = userIdFromKey(key);
-
-            return ownerId === null ? null : buildLogoutKey(ownerId);
-        })();
+        const logoutKey = logoutKeyFor(key);
 
         function handleStorage(event: StorageEvent) {
             if (

@@ -371,6 +371,53 @@ describe('useLocalAutosave', () => {
         expect(window.localStorage.getItem(KEY)).toBeNull();
     });
 
+    it('tidak menulis draft walau sinyal logout tiba terlambat (tab tertidur)', () => {
+        renderHook(
+            ({ data }: { data: { judul: string } }) =>
+                useLocalAutosave(data, {
+                    key: KEY,
+                    serverUpdatedAt: null,
+                    enabled: true,
+                }),
+            {
+                initialProps: {
+                    data: { judul: 'ketikan sebelum tab tertidur' },
+                },
+            },
+        );
+
+        // Tab ini tertidur; tab lain logout. Event storage belum sempat sampai
+        // ke tab yang tertidur, sementara timer yang tertunggak sudah jatuh tempo.
+        clearAutosaveForUser(7);
+
+        act(() => {
+            vi.advanceTimersByTime(30000);
+        });
+
+        expect(window.localStorage.getItem(KEY)).toBeNull();
+    });
+
+    it('sinyal logout dari sesi sebelumnya tidak menghentikan autosave', () => {
+        // Sisa logout di sesi sebelumnya masih ada saat sesi baru dimulai.
+        window.localStorage.setItem(buildLogoutKey(7), '1000');
+
+        renderHook(
+            ({ data }: { data: { judul: string } }) =>
+                useLocalAutosave(data, {
+                    key: KEY,
+                    serverUpdatedAt: null,
+                    enabled: true,
+                }),
+            { initialProps: { data: { judul: 'sesi baru' } } },
+        );
+
+        act(() => {
+            vi.advanceTimersByTime(30000);
+        });
+
+        expect(window.localStorage.getItem(KEY)).not.toBeNull();
+    });
+
     it('tetap menulis saat draft dihapus tab lain (simpan/buang biasa)', () => {
         const { rerender } = renderHook(
             ({ data }: { data: { judul: string } }) =>
