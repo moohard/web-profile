@@ -4,12 +4,14 @@ import type { FormEvent } from 'react';
 import { AdvancedPanel } from '@/components/admin/advanced-panel';
 import { AiSuggestButton } from '@/components/admin/ai-suggest-button';
 import { AutosaveBanner } from '@/components/admin/autosave-banner';
+import { EditorSaveStatus } from '@/components/admin/editor-save-status';
 import LanguageTabs from '@/components/admin/language-tabs';
 import type { LanguageOption } from '@/components/admin/language-tabs';
 import { PostPreviewDialog } from '@/components/admin/post-preview-dialog';
 import { PublishBox } from '@/components/admin/publish-box';
 import { RevisionHistoryDialog } from '@/components/admin/revision-history-dialog';
 import { RichTextEditor } from '@/components/admin/rich-text-editor';
+import { UnsavedChangesDialog } from '@/components/admin/unsaved-changes-dialog';
 import InputError from '@/components/input-error';
 import { MediaPicker } from '@/components/media/media-picker';
 import { Button } from '@/components/ui/button';
@@ -25,6 +27,7 @@ import {
 } from '@/components/ui/select';
 import { buildAutosaveKey, useLocalAutosave } from '@/hooks/use-local-autosave';
 import { useLockRejection } from '@/hooks/use-lock-rejection';
+import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
 import {
     reconcileSnapshotTranslations,
     resolveSnapshotLockVersion,
@@ -252,6 +255,11 @@ export default function PostForm({
             enabled: form.isDirty && !form.processing,
         },
     );
+    const unsavedGuard = useUnsavedChangesGuard({
+        isDirty: form.isDirty,
+        isProcessing: form.processing,
+        onBeforeLeave: () => autosave.flush(),
+    });
 
     function restoreAutosave() {
         // Token dasar snapshot dibaca SEBELUM restore menutup tawaran.
@@ -446,9 +454,19 @@ export default function PostForm({
         <>
             <Head title={isEditing ? 'Ubah Post' : 'Tambah Post'} />
             <div className="space-y-6 p-6">
-                <h1 className="text-2xl font-semibold">
-                    {isEditing ? 'Ubah post' : 'Tambah post'}
-                </h1>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                    <h1 className="text-2xl font-semibold">
+                        {isEditing ? 'Ubah post' : 'Tambah post'}
+                    </h1>
+                    <EditorSaveStatus
+                        isDirty={form.isDirty}
+                        isProcessing={form.processing}
+                        lastSavedAt={autosave.lastSavedAt}
+                        hasConflict={
+                            showRestoreConflict || lockError !== undefined
+                        }
+                    />
+                </div>
                 {lockError && (
                     <p
                         role="alert"
@@ -504,6 +522,12 @@ export default function PostForm({
                         Draft otomatis tersimpan.
                     </p>
                 )}
+                <UnsavedChangesDialog
+                    open={unsavedGuard.pendingUrl !== null}
+                    hasLocalAutosave
+                    onStay={unsavedGuard.cancelLeave}
+                    onLeave={unsavedGuard.confirmLeave}
+                />
 
                 <form onSubmit={submit} className="space-y-6">
                     <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">

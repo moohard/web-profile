@@ -22,6 +22,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+    vi.restoreAllMocks();
     vi.useRealTimers();
     window.localStorage.clear();
 });
@@ -1472,5 +1473,182 @@ describe('useLocalAutosave', () => {
 
         expect(result.current.baseUnknown).toBe(false);
         expect(result.current.hasConflict).toBe(false);
+    });
+
+    it('flush menyimpan ketikan terakhir sebelum interval 30 detik dengan provenance lock_version', () => {
+        const { result } = renderHook(() =>
+            useLocalAutosave(
+                { judul: 'ketikan kurang dari 30 detik' },
+                {
+                    key: KEY,
+                    serverUpdatedAt: '2026-12-12T09:00:00Z',
+                    serverLockVersion: 3,
+                    enabled: true,
+                },
+            ),
+        );
+
+        expect(window.localStorage.getItem(KEY)).toBeNull();
+
+        act(() => {
+            result.current.flush();
+        });
+
+        const snapshot = JSON.parse(
+            window.localStorage.getItem(KEY) ?? 'null',
+        ) as {
+            data: { judul: string };
+            baseLockVersion: number | null;
+        } | null;
+
+        expect(snapshot).not.toBeNull();
+        expect(snapshot?.data).toEqual({
+            judul: 'ketikan kurang dari 30 detik',
+        });
+        expect(snapshot?.baseLockVersion).toBe(3);
+    });
+
+    it('unmount saat navigasi internal sebelum 30 detik otomatis mengamankan ketikan terakhir', () => {
+        const { unmount } = renderHook(() =>
+            useLocalAutosave(
+                { judul: 'ketikan terakhir sebelum klik sidebar' },
+                {
+                    key: KEY,
+                    serverUpdatedAt: '2026-12-12T09:00:00Z',
+                    serverLockVersion: 2,
+                    enabled: true,
+                },
+            ),
+        );
+
+        expect(window.localStorage.getItem(KEY)).toBeNull();
+
+        unmount();
+
+        const snapshot = JSON.parse(
+            window.localStorage.getItem(KEY) ?? 'null',
+        ) as {
+            data: { judul: string };
+            baseLockVersion: number | null;
+        } | null;
+
+        expect(snapshot).not.toBeNull();
+        expect(snapshot?.data).toEqual({
+            judul: 'ketikan terakhir sebelum klik sidebar',
+        });
+        expect(snapshot?.baseLockVersion).toBe(2);
+    });
+
+    it('clear setelah simpan sukses mencegah flush atau unmount menghidupkan kembali draft', () => {
+        const { result, unmount } = renderHook(() =>
+            useLocalAutosave(
+                { judul: 'baru disimpan ke server' },
+                {
+                    key: KEY,
+                    serverUpdatedAt: '2026-12-12T09:00:00Z',
+                    serverLockVersion: 1,
+                    enabled: true,
+                },
+            ),
+        );
+
+        act(() => {
+            result.current.flush();
+        });
+        expect(window.localStorage.getItem(KEY)).not.toBeNull();
+
+        // Simpan ke server sukses → onSuccess memanggil clear() sebelum redirect/unmount.
+        act(() => {
+            result.current.clear();
+        });
+        expect(window.localStorage.getItem(KEY)).toBeNull();
+
+        act(() => {
+            result.current.flush();
+        });
+        unmount();
+
+        expect(window.localStorage.getItem(KEY)).toBeNull();
+    });
+
+    it('discard mencegah reload/unmount menulis ulang draft yang dibuang, tetapi ketikan baru tetap disimpan', () => {
+        seedBackup(KEY, {
+            version: 1,
+            savedAt: Date.now(),
+            baseVersion: Date.parse('2026-12-12T09:00:00Z'),
+            baseLockVersion: 0,
+            data: { judul: 'draft konflik lama' },
+        });
+
+        const { result, rerender, unmount } = renderHook(
+            ({ data }: { data: { judul: string } }) =>
+                useLocalAutosave(data, {
+                    key: KEY,
+                    serverUpdatedAt: '2026-12-12T09:00:00Z',
+                    serverLockVersion: 1,
+                    enabled: true,
+                }),
+            {
+                initialProps: { data: { judul: 'draft konflik lama' } },
+            },
+        );
+
+        act(() => {
+            result.current.restore();
+        });
+
+        // Pengguna menekan "Muat versi server (buang draft saya)" → discard lalu reload.
+        act(() => {
+            result.current.discard();
+        });
+        expect(window.localStorage.getItem(KEY)).toBeNull();
+
+        // Event pagehide/beforeunload saat reload tidak boleh menghidupkan draft yang dibuang.
+        window.dispatchEvent(new Event('pagehide'));
+        act(() => {
+            result.current.flush();
+        });
+        expect(window.localStorage.getItem(KEY)).toBeNull();
+
+        // Namun jika pengguna tidak reload dan mengetik isi baru, autosave kembali bekerja.
+        rerender({ data: { judul: 'ketikan baru setelah buang' } });
+        act(() => {
+            result.current.flush();
+        });
+
+        const snapshot = JSON.parse(
+            window.localStorage.getItem(KEY) ?? 'null',
+        ) as { data: { judul: string } } | null;
+        expect(snapshot?.data).toEqual({ judul: 'ketikan baru setelah buang' });
+
+        // Buang lagi lalu unmount → tetap bersih.
+        act(() => {
+            result.current.discard();
+        });
+        unmount();
+        expect(window.localStorage.getItem(KEY)).toBeNull();
+    });
+
+    it('flush dan unmount tidak menghidupkan draft setelah logout akun', () => {
+        const { result, unmount } = renderHook(() =>
+            useLocalAutosave(
+                { judul: 'draft sebelum logout' },
+                {
+                    key: KEY,
+                    serverUpdatedAt: null,
+                    serverLockVersion: 0,
+                    enabled: true,
+                },
+            ),
+        );
+
+        clearAutosaveForUser(7);
+
+        act(() => {
+            result.current.flush();
+        });
+        unmount();
+
+        expect(window.localStorage.getItem(KEY)).toBeNull();
     });
 });

@@ -1,0 +1,167 @@
+import { act, renderHook } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { useUnsavedChangesGuard } from './use-unsaved-changes-guard';
+
+type BeforeListener = (event: {
+    detail: {
+        visit: {
+            url: URL;
+            method: string;
+            prefetch?: boolean;
+        };
+    };
+    preventDefault: () => void;
+}) => boolean | void;
+
+const listeners: { before: BeforeListener[] } = { before: [] };
+const visitSpy = vi.fn();
+
+vi.mock('@inertiajs/react', () => ({
+    router: {
+        on: (event: string, cb: BeforeListener) => {
+            if (event === 'before') {
+                listeners.before.push(cb);
+            }
+
+            return () => {
+                listeners.before = listeners.before.filter(
+                    (item) => item !== cb,
+                );
+            };
+        },
+        visit: (...args: unknown[]) => visitSpy(...args),
+    },
+}));
+
+function triggerBeforeVisit(
+    url: string,
+    method = 'get',
+    prefetch = false,
+): { prevented: boolean; results: (boolean | void)[] } {
+    let prevented = false;
+    const event = {
+        detail: {
+            visit: {
+                url: new URL(url, 'http://localhost'),
+                method,
+                prefetch,
+            },
+        },
+        preventDefault: () => {
+            prevented = true;
+        },
+    };
+
+    let results: (boolean | void)[] = [];
+    act(() => {
+        results = listeners.before.map((cb) => cb(event));
+    });
+
+    return { prevented, results };
+}
+
+describe('useUnsavedChangesGuard', () => {
+    beforeEach(() => {
+        listeners.before = [];
+        visitSpy.mockReset();
+        window.history.replaceState({}, '', '/admin/posts/1/edit');
+    });
+
+    it('mencegat navigasi GET lintas halaman saat dirty, langsung mem-flush autosave, dan membuka dialog konfirmasi', () => {
+        const onBeforeLeave = vi.fn();
+        const { result } = renderHook(() =>
+            useUnsavedChangesGuard({
+                isDirty: true,
+                isProcessing: false,
+                onBeforeLeave,
+            }),
+        );
+
+        const outcome = triggerBeforeVisit('http://localhost/admin/media');
+
+        expect(outcome.prevented).toBe(true);
+        expect(outcome.results).toContain(false);
+        expect(onBeforeLeave).toHaveBeenCalledTimes(1);
+        expect(result.current.pendingUrl).toBe('http://localhost/admin/media');
+
+        // Batal keluar → tetap di halaman editor.
+        act(() => {
+            result.current.cancelLeave();
+        });
+        expect(result.current.pendingUrl).toBeNull();
+        expect(visitSpy).not.toHaveBeenCalled();
+    });
+
+    it('melanjutkan navigasi ketika pengguna mengonfirmasi keluar tanpa terjebak pencegatan ulang', () => {
+        const onBeforeLeave = vi.fn();
+        const { result } = renderHook(() =>
+            useUnsavedChangesGuard({
+                isDirty: true,
+                isProcessing: false,
+                onBeforeLeave,
+            }),
+        );
+
+        triggerBeforeVisit('http://localhost/admin');
+        expect(result.current.pendingUrl).toBe('http://localhost/admin');
+
+        act(() => {
+            result.current.confirmLeave();
+        });
+
+        expect(result.current.pendingUrl).toBeNull();
+        expect(visitSpy).toHaveBeenCalledWith('http://localhost/admin');
+
+        // Saat router.visit berjalan dengan bypass aktif, visit tidak dicegat lagi.
+        const secondOutcome = triggerBeforeVisit('http://localhost/admin');
+        expect(secondOutcome.prevented).toBe(false);
+    });
+
+    it('tidak mencegat prefetch hover, submit POST/PUT, logout, atau form yang bersih', () => {
+        const onBeforeLeave = vi.fn();
+        renderHook(() =>
+            useUnsavedChangesGuard({
+                isDirty: true,
+                isProcessing: false,
+                onBeforeLeave,
+            }),
+        );
+
+        expect(
+            triggerBeforeVisit('http://localhost/admin', 'get', true).prevented,
+        ).toBe(false);
+        expect(
+            triggerBeforeVisit('http://localhost/admin/posts/1', 'put')
+                .prevented,
+        ).toBe(false);
+        expect(
+            triggerBeforeVisit('http://localhost/logout', 'post').prevented,
+        ).toBe(false);
+        expect(onBeforeLeave).not.toHaveBeenCalled();
+    });
+
+    it('memasang peringatan beforeunload dan mem-flush saat tab ditutup dalam kondisi dirty', () => {
+        const onBeforeLeave = vi.fn();
+        const { rerender } = renderHook(
+            ({ isDirty }: { isDirty: boolean }) =>
+                useUnsavedChangesGuard({
+                    isDirty,
+                    isProcessing: false,
+                    onBeforeLeave,
+                }),
+            { initialProps: { isDirty: true } },
+        );
+
+        const dirtyEvent = new Event('beforeunload', { cancelable: true });
+        window.dispatchEvent(dirtyEvent);
+
+        expect(dirtyEvent.defaultPrevented).toBe(true);
+        expect(onBeforeLeave).toHaveBeenCalledTimes(1);
+
+        rerender({ isDirty: false });
+        const cleanEvent = new Event('beforeunload', { cancelable: true });
+        window.dispatchEvent(cleanEvent);
+
+        expect(cleanEvent.defaultPrevented).toBe(false);
+    });
+});

@@ -371,6 +371,10 @@ export function useLocalAutosave<T>(
     const enabledRef = useRef(enabled);
     const backupRef = useRef(backup);
     const lastWrittenRef = useRef<string | null>(null);
+    // Data terakhir yang sengaja dibersihkan (clear setelah simpan sukses atau
+    // discard buang draf). Mencegah flush/pagehide/unmount menghidupkan ulang
+    // draf yang sama, namun otomatis gugur begitu pengguna mengetik isi baru.
+    const suppressedSerializedRef = useRef<string | null>(null);
     // True bila key dihapus dari tab lain (logout lintas tab) — hentikan
     // tulis permanen agar draft tak bangkit lagi di tab ini.
     const killedRef = useRef(false);
@@ -419,6 +423,7 @@ export function useLocalAutosave<T>(
     /* eslint-disable react-hooks/set-state-in-effect -- sinkronisasi localStorage saat key berganti */
     useEffect(() => {
         lastWrittenRef.current = null;
+        suppressedSerializedRef.current = null;
         killedRef.current = false;
         logoutSignalAtStartRef.current = readLogoutSignal(logoutKeyFor(key));
         baseEpochRef.current = serverEpochRef.current;
@@ -431,71 +436,91 @@ export function useLocalAutosave<T>(
     }, [key]);
     /* eslint-enable react-hooks/set-state-in-effect */
 
-    const writeSnapshot = useCallback(() => {
-        if (typeof window === 'undefined' || !enabledRef.current) {
-            return;
-        }
-
-        // Jangan timpa backup yang belum diputuskan pengguna (banner masih
-        // terbuka) — tulis lagi setelah Pulihkan/Buang.
-        if (backupRef.current !== null) {
-            return;
-        }
-
-        // Logout lintas tab: berhenti menulis. Selain event storage — yang bisa
-        // tiba terlambat pada tab yang tertidur — periksa sinyal langsung dari
-        // storage agar draft tak bangkit lagi di tab ini.
-        if (
-            killedRef.current ||
-            hasLoggedOutSince(logoutSignalAtStartRef.current, key)
-        ) {
-            killedRef.current = true;
-
-            return;
-        }
-
-        try {
-            const serialized = JSON.stringify(dataRef.current);
-
-            // Tulis hanya bila berubah agar waktu simpan bermakna.
-            if (serialized === lastWrittenRef.current) {
+    const performWrite = useCallback(
+        (skipStateUpdate: boolean) => {
+            if (typeof window === 'undefined' || !enabledRef.current) {
                 return;
             }
 
-            const savedAt = Date.now();
-            const written = JSON.stringify({
-                version: AUTOSAVE_SCHEMA_VERSION,
-                data: dataRef.current,
-                savedAt,
-                baseVersion: baseEpochRef.current,
-                baseLockVersion: baseLockRef.current,
-            });
+            // Jangan timpa backup yang belum diputuskan pengguna (banner masih
+            // terbuka) — tulis lagi setelah Pulihkan/Buang.
+            if (backupRef.current !== null) {
+                return;
+            }
 
-            window.localStorage.setItem(key, written);
-
-            // Periksa ulang SETELAH tulis: logout bisa terjadi di sela
-            // pemeriksaan di atas dan penulisan ini, sehingga snapshot
-            // tercatat sesudah pembersihan draft. Hapus hanya bila isinya
-            // masih persis tulisan ini — snapshot milik sesi baru (ditulis
-            // tab lain setelah logout) tak boleh ikut terhapus. Ini best
-            // effort lintas tab, bukan penghapusan atomik.
-            if (hasLoggedOutSince(logoutSignalAtStartRef.current, key)) {
+            // Logout lintas tab: berhenti menulis. Selain event storage — yang bisa
+            // tiba terlambat pada tab yang tertidur — periksa sinyal langsung dari
+            // storage agar draft tak bangkit lagi di tab ini.
+            if (
+                killedRef.current ||
+                hasLoggedOutSince(logoutSignalAtStartRef.current, key)
+            ) {
                 killedRef.current = true;
 
-                if (window.localStorage.getItem(key) === written) {
-                    window.localStorage.removeItem(key);
-                }
-
                 return;
             }
 
-            // Tandai SETELAH tulis sukses agar kegagalan bisa dicoba lagi.
-            lastWrittenRef.current = serialized;
-            setLastSavedAt(savedAt);
-        } catch {
-            // Penyimpanan penuh/diblokir: abaikan diam-diam, form tetap jalan.
-        }
-    }, [key]);
+            try {
+                const serialized = JSON.stringify(dataRef.current);
+
+                // Jangan hidupkan ulang data yang baru saja disimpan ke server
+                // atau sengaja dibuang pengguna sampai ada perubahan baru.
+                if (suppressedSerializedRef.current !== null) {
+                    if (serialized === suppressedSerializedRef.current) {
+                        return;
+                    }
+
+                    suppressedSerializedRef.current = null;
+                }
+
+                // Tulis hanya bila berubah agar waktu simpan bermakna.
+                if (serialized === lastWrittenRef.current) {
+                    return;
+                }
+
+                const savedAt = Date.now();
+                const written = JSON.stringify({
+                    version: AUTOSAVE_SCHEMA_VERSION,
+                    data: dataRef.current,
+                    savedAt,
+                    baseVersion: baseEpochRef.current,
+                    baseLockVersion: baseLockRef.current,
+                });
+
+                window.localStorage.setItem(key, written);
+
+                // Periksa ulang SETELAH tulis: logout bisa terjadi di sela
+                // pemeriksaan di atas dan penulisan ini, sehingga snapshot
+                // tercatat sesudah pembersihan draft. Hapus hanya bila isinya
+                // masih persis tulisan ini — snapshot milik sesi baru (ditulis
+                // tab lain setelah logout) tak boleh ikut terhapus. Ini best
+                // effort lintas tab, bukan penghapusan atomik.
+                if (hasLoggedOutSince(logoutSignalAtStartRef.current, key)) {
+                    killedRef.current = true;
+
+                    if (window.localStorage.getItem(key) === written) {
+                        window.localStorage.removeItem(key);
+                    }
+
+                    return;
+                }
+
+                // Tandai SETELAH tulis sukses agar kegagalan bisa dicoba lagi.
+                lastWrittenRef.current = serialized;
+
+                if (!skipStateUpdate) {
+                    setLastSavedAt(savedAt);
+                }
+            } catch {
+                // Penyimpanan penuh/diblokir: abaikan diam-diam, form tetap jalan.
+            }
+        },
+        [key],
+    );
+
+    const writeSnapshot = useCallback(() => {
+        performWrite(false);
+    }, [performWrite]);
 
     useEffect(() => {
         const timer = window.setInterval(writeSnapshot, intervalMs);
@@ -504,6 +529,10 @@ export function useLocalAutosave<T>(
             if (document.visibilityState === 'hidden') {
                 writeSnapshot();
             }
+        }
+
+        function handlePageLeave() {
+            writeSnapshot();
         }
 
         // Event storage hanya fire antar-tab. Hanya sinyal logout akun
@@ -522,16 +551,28 @@ export function useLocalAutosave<T>(
         }
 
         document.addEventListener('visibilitychange', handleHidden);
+        window.addEventListener('pagehide', handlePageLeave);
+        window.addEventListener('popstate', handlePageLeave);
         window.addEventListener('storage', handleStorage);
 
         return () => {
             window.clearInterval(timer);
             document.removeEventListener('visibilitychange', handleHidden);
+            window.removeEventListener('pagehide', handlePageLeave);
+            window.removeEventListener('popstate', handlePageLeave);
             window.removeEventListener('storage', handleStorage);
         };
     }, [writeSnapshot, intervalMs, key]);
 
-    const discard = useCallback(() => {
+    // Amankan ketikan <30 detik terakhir saat editor dilepas (mis. navigasi
+    // Inertia internal), tetap melewati seluruh guard simpan/buang/logout.
+    useEffect(() => {
+        return () => {
+            performWrite(true);
+        };
+    }, [performWrite]);
+
+    const removeStoredSnapshot = useCallback(() => {
         if (typeof window !== 'undefined') {
             try {
                 window.localStorage.removeItem(key);
@@ -540,12 +581,32 @@ export function useLocalAutosave<T>(
             }
         }
 
+        try {
+            suppressedSerializedRef.current = JSON.stringify(dataRef.current);
+        } catch {
+            suppressedSerializedRef.current = null;
+        }
+
         lastWrittenRef.current = null;
+    }, [key]);
+
+    const discard = useCallback(() => {
+        removeStoredSnapshot();
+        setLastSavedAt(null);
         setRestored(false);
         setRestoredBase(null);
         setRestoredLockBase(null);
         setBackup(null);
-    }, [key]);
+    }, [removeStoredSnapshot]);
+
+    const clear = useCallback(() => {
+        removeStoredSnapshot();
+        setLastSavedAt(null);
+        setRestored(false);
+        setRestoredBase(null);
+        setRestoredLockBase(null);
+        setBackup(null);
+    }, [removeStoredSnapshot]);
 
     // Kembalikan data cadangan dan tutup tawaran; isi penyimpanan dibiarkan
     // agar tetap ada bila pengguna keluar tanpa menyimpan. Dasar versi asal
@@ -652,7 +713,9 @@ export function useLocalAutosave<T>(
          * form. Konflik hilang; autosave ulang memakai token baru.
          */
         rebase,
+        /** Simpan paksa snapshot terkini ke penyimpanan lokal dengan seluruh guard. */
+        flush: writeSnapshot,
         /** Hapus cadangan — panggil saat simpan server sukses. */
-        clear: discard,
+        clear,
     };
 }
