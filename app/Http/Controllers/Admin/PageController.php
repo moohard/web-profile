@@ -159,7 +159,7 @@ class PageController extends Controller
                 $fresh->increment('lock_version');
             });
         } catch (StaleRecordException $e) {
-            return back()->withErrors(['lock_version' => $e->getMessage()])->withInput();
+            return OptimisticLock::rejectedUpdateRedirect($e, $data);
         }
         PublicLayoutProps::flushCache();
 

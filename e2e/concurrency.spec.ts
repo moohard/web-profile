@@ -427,4 +427,254 @@ test.describe('Konkurensi editor', () => {
         await expect(page.getByTestId('autosave-banner')).toHaveCount(0);
         await expect(page.locator('#post-title-1')).toHaveValue('');
     });
+    test('tab pra-deploy: simpan tanpa token ditolak, pesan server tampil setelah reload paksa', async ({
+        page,
+    }: {
+        page: Page;
+    }) => {
+        // ASSET_URL kosong di produksi → versi aset mengikuti hash manifest,
+        // sehingga tab pra-deploy yang menyimpan dimuat ulang paksa. Di e2e
+        // versi konstan (ASSET_URL diisi), jadi versi pra-deploy dikirim
+        // eksplisit lewat fetch.
+        test.setTimeout(120000);
+        const stamp = Date.now();
+        const title = `E2E pra-deploy ${stamp}`;
+
+        await login(page, 'editor@e2e.test');
+        await page.goto('/admin/posts/create');
+        await page.locator('#post-title-1').fill(title);
+        await page
+            .getByRole('button', { name: 'Simpan semua perubahan' })
+            .click();
+        await page.waitForURL('**/admin/posts');
+        const editHref = await page
+            .getByRole('row', { name: title })
+            .getByRole('link', { name: 'Ubah' })
+            .getAttribute('href');
+        expect(editHref).not.toBeNull();
+        await page.goto(editHref as string);
+
+        // Ketikan terakhir — setelah reload hanya tersisa di snapshot autosave.
+        await page.locator('#post-title-1').fill(`${title} draft`);
+        await triggerAutosave(page);
+
+        // Snapshot form pra-deploy belum mengenal lock_version: ubah ke
+        // format lama dan kunci penulisan ulang saat halaman dibongkar.
+        await page.evaluate(() => {
+            const setItem = Storage.prototype.setItem;
+
+            for (let i = 0; i < localStorage.length; i++) {
+                const name = localStorage.key(i);
+
+                if (name === null || !name.startsWith('autosave:v')) {
+                    continue;
+                }
+
+                const snapshot = JSON.parse(
+                    localStorage.getItem(name) ?? '{}',
+                ) as {
+                    baseLockVersion?: unknown;
+                    data?: { form?: Record<string, unknown> };
+                };
+
+                delete snapshot.baseLockVersion;
+                delete snapshot.data?.form?.lock_version;
+                setItem.call(localStorage, name, JSON.stringify(snapshot));
+            }
+
+            Storage.prototype.setItem = function (
+                this: Storage,
+                name: string,
+                value: string,
+            ) {
+                if (name.startsWith('autosave:v')) {
+                    return;
+                }
+
+                return setItem.call(this, name, value);
+            };
+        });
+
+        // Tab dibuka sebelum deploy: form lama tanpa lock_version. fetch
+        // mengikuti 303 lalu mengirim ulang header yang sama — persis XHR
+        // klien lama, termasuk versi aset pra-deploy.
+        const outcome = await page.evaluate(async (editUrl) => {
+            const initialPage = JSON.parse(
+                document.querySelector(
+                    'script[data-page="app"][type="application/json"]',
+                )?.textContent ?? '{}',
+            ) as {
+                props: {
+                    post: { type_id: number };
+                    languages: { id: number }[];
+                };
+            };
+            const xsrf = decodeURIComponent(
+                document.cookie
+                    .split('; ')
+                    .find((cookie) => cookie.startsWith('XSRF-TOKEN='))
+                    ?.slice('XSRF-TOKEN='.length) ?? '',
+            );
+            const response = await fetch(editUrl.replace(/\/edit$/, ''), {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Accept: 'text/html, application/xhtml+xml',
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-Inertia': 'true',
+                    'X-Inertia-Version': 'pra-deploy',
+                    'X-XSRF-TOKEN': xsrf,
+                },
+                body: JSON.stringify({
+                    type_id: initialPage.props.post.type_id,
+                    translations: [
+                        {
+                            language_id: initialPage.props.languages[0]?.id,
+                            title: 'Judul dari klien lama',
+                            slug: null,
+                            body: null,
+                            status: 'Draft',
+                            published_at: null,
+                            meta_title: null,
+                            meta_description: null,
+                        },
+                    ],
+                }),
+            });
+
+            return {
+                status: response.status,
+                location: response.headers.get('x-inertia-location'),
+            };
+        }, editHref as string);
+
+        // Redirect back membawa versi aset lama → 409: klien lama tak sempat
+        // merender pesan; satu-satunya jalan keluar adalah full reload.
+        expect(outcome.status).toBe(409);
+        expect(outcome.location).toBe(page.url());
+
+        // Klien Inertia menanggapi 409 + X-Inertia-Location URL sama dengan
+        // window.location.reload().
+        await page.reload();
+
+        // Error sesi bertahan melewati 409: klien baru menampilkan pesan
+        // penolakan dari server ...
+        await expect(page.getByTestId('lock-conflict')).toContainText(
+            /Salin dulu pekerjaan yang belum tersimpan/i,
+        );
+        // ... data server utuh (form lama tak menimpa) ...
+        await expect(page.locator('#post-title-1')).toHaveValue(title);
+        // ... dan draft format lama masih ditawarkan, dengan dasar tak dikenal.
+        await expect(page.getByTestId('autosave-banner')).toContainText(
+            /versi dasar draft ini tidak diketahui/i,
+        );
+
+        // Pemulihan: draft lama tak membawa token, jadi penyimpanan tetap
+        // ditolak sampai editor memilih rebase secara eksplisit.
+        await page.getByRole('button', { name: 'Pulihkan' }).click();
+        await expect(page.locator('#post-title-1')).toHaveValue(
+            `${title} draft`,
+        );
+        await expect(page.getByTestId('autosave-conflict')).toBeVisible();
+        await page
+            .getByRole('button', { name: 'Simpan semua perubahan' })
+            .click();
+        await expect(page.getByTestId('lock-conflict')).toContainText(
+            /Salin dulu pekerjaan yang belum tersimpan/i,
+        );
+        expect(page.url()).toContain('/edit');
+
+        await page
+            .getByRole('button', {
+                name: 'Pertahankan draft saya (timpa versi server)',
+            })
+            .click();
+        await page
+            .getByRole('button', { name: 'Simpan semua perubahan' })
+            .click();
+        await page.waitForURL('**/admin/posts');
+        await expect(page.getByText(`${title} draft`).first()).toBeVisible();
+    });
+
+    test('tab pra-deploy tanpa reload: penolakan tampil sebagai toast, isi form tetap utuh', async ({
+        page,
+    }: {
+        page: Page;
+    }) => {
+        // ASSET_URL diisi di e2e (playwright.config.ts), sehingga versi aset
+        // Inertia konstan: tab pra-deploy TIDAK dimuat ulang dan memproses
+        // redirect back dengan JavaScript lamanya. Form lama tak merender
+        // error lock_version — satu-satunya jalur UI yang dikenalnya adalah
+        // toast flash (useFlashToast, tak berubah sejak pra-locking).
+        test.setTimeout(120000);
+        const stamp = Date.now();
+        const title = `E2E pra-deploy toast ${stamp}`;
+
+        await login(page, 'editor@e2e.test');
+        await page.goto('/admin/posts/create');
+        await page.locator('#post-title-1').fill(title);
+        await page
+            .getByRole('button', { name: 'Simpan semua perubahan' })
+            .click();
+        await page.waitForURL('**/admin/posts');
+        const editHref = await page
+            .getByRole('row', { name: title })
+            .getByRole('link', { name: 'Ubah' })
+            .getAttribute('href');
+        expect(editHref).not.toBeNull();
+        await page.goto(editHref as string);
+        const postId = Number(
+            /\/posts\/(\d+)\/edit$/.exec(editHref as string)?.[1],
+        );
+        expect(Number.isInteger(postId)).toBe(true);
+
+        // Form lama tak mengenal lock_version: buang field itu dari submit
+        // nyata. Permintaan tetap diproses klien Inertia (header, redirect,
+        // toast) — hanya payloadnya yang meniru form pra-deploy.
+        const updateUrl = new RegExp(`/admin/posts/${postId}(?:\\?.*)?$`);
+        await page.route(updateUrl, async (route) => {
+            if (route.request().method() !== 'PUT') {
+                await route.continue();
+
+                return;
+            }
+
+            const body = route.request().postDataJSON() as Record<
+                string,
+                unknown
+            >;
+
+            delete body.lock_version;
+            await route.continue({ postData: JSON.stringify(body) });
+        });
+
+        // Penanda di window: hilang bila halaman sempat dimuat ulang.
+        await page.evaluate(() => {
+            (window as { pr6HalamanSama?: boolean }).pr6HalamanSama = true;
+        });
+        await page.locator('#post-title-1').fill(`${title} draft`);
+        await page
+            .getByRole('button', { name: 'Simpan semua perubahan' })
+            .click();
+
+        // Toast flash membawa instruksi dari server ...
+        await expect(
+            page.locator('[data-sonner-toast][data-type="error"]'),
+        ).toContainText(/Salin dulu pekerjaan yang belum tersimpan/i);
+        // ... halaman tidak dimuat ulang dan ketika tetap di form ...
+        expect(
+            await page.evaluate(
+                () => (window as { pr6HalamanSama?: boolean }).pr6HalamanSama,
+            ),
+        ).toBe(true);
+        await expect(page.locator('#post-title-1')).toHaveValue(
+            `${title} draft`,
+        );
+        expect(page.url()).toContain('/edit');
+
+        // ... dan data server utuh.
+        await page.unroute(updateUrl);
+        await page.reload();
+        await expect(page.locator('#post-title-1')).toHaveValue(title);
+    });
 });
