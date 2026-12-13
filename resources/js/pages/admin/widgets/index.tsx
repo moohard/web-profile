@@ -1,12 +1,25 @@
 import { Head, router, useForm } from '@inertiajs/react';
+import { ChevronDown } from 'lucide-react';
 import { useState } from 'react';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+    Card,
+    CardContent,
+    CardDescription,
+    CardHeader,
+    CardTitle,
+} from '@/components/ui/card';
+import {
+    Collapsible,
+    CollapsibleContent,
+    CollapsibleTrigger,
+} from '@/components/ui/collapsible';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import widgetsRoutes from '@/routes/admin/widgets';
+import { dashboard } from '@/routes/admin';
+import widgetsRoutes, { index as widgetsIndex } from '@/routes/admin/widgets';
 
 type Translation = {
     language_id: number;
@@ -55,8 +68,9 @@ type Option = {
 };
 
 type TypeOption = Option & { usesHtmlContent: boolean };
-
 type ContentTypeOption = { id: number; name: string };
+type PageTargetOption = { id: string; title: string };
+type PostTargetOption = { id: string; title: string; typeName: string };
 
 type WidgetForm = {
     type: string;
@@ -64,6 +78,18 @@ type WidgetForm = {
     is_active: boolean;
     translations: Translation[];
     placements: Placement[];
+};
+
+const TARGET_TYPE_LABELS: Record<string, string> = {
+    Page: 'Halaman Profil',
+    ContentArchive: 'Daftar Jenis Konten',
+    ContentSingle: 'Satu Berita / Artikel',
+};
+
+const POSITION_HINTS: Record<string, string> = {
+    Sidebar: 'Kolom samping pada halaman profil yang mengaktifkan sidebar.',
+    Footer: 'Bagian bawah website pada seluruh atau sebagian halaman.',
+    Header: 'Area atas halaman publik.',
 };
 
 function emptyForm(
@@ -100,6 +126,8 @@ export default function WidgetsIndex({
     targetTypes,
     types,
     contentTypes,
+    pageTargets = [],
+    postTargets = [],
 }: {
     widgets: WidgetItem[];
     languages: Language[];
@@ -108,8 +136,11 @@ export default function WidgetsIndex({
     targetTypes: string[];
     types: TypeOption[];
     contentTypes: ContentTypeOption[];
+    pageTargets?: PageTargetOption[];
+    postTargets?: PostTargetOption[];
 }) {
     const [editingId, setEditingId] = useState<number | null>(null);
+    const [advancedOpen, setAdvancedOpen] = useState(false);
     const defaultType = types[0]?.value ?? 'HtmlWidget';
     const form = useForm<WidgetForm>(
         emptyForm(
@@ -121,9 +152,16 @@ export default function WidgetsIndex({
     );
     const selectedType = types.find((type) => type.value === form.data.type);
     const usesHtmlContent = selectedType?.usesHtmlContent ?? true;
+    const primaryPlacement = form.data.placements[0] ?? {
+        position: positions[0]?.value ?? 'Sidebar',
+        scope: 'All',
+        sort_order: 0,
+        targets: [],
+    };
 
     function resetForm() {
         setEditingId(null);
+        setAdvancedOpen(false);
         form.setData(
             emptyForm(
                 languages,
@@ -137,6 +175,10 @@ export default function WidgetsIndex({
 
     function edit(widget: WidgetItem) {
         setEditingId(widget.id);
+        setAdvancedOpen(
+            widget.placements.length > 1 ||
+                widget.placements.some((p) => p.scope === 'Exclude'),
+        );
         form.setData({
             type: widget.type,
             config: widget.config ?? {},
@@ -152,14 +194,24 @@ export default function WidgetsIndex({
                     content: translation?.content ?? '',
                 };
             }),
-            placements: widget.placements.map(
-                ({ position, scope, sort_order, targets }) => ({
-                    position,
-                    scope,
-                    sort_order,
-                    targets: targets.map((target) => ({ ...target })),
-                }),
-            ),
+            placements:
+                widget.placements.length > 0
+                    ? widget.placements.map(
+                          ({ position, scope, sort_order, targets }) => ({
+                              position,
+                              scope,
+                              sort_order,
+                              targets: targets.map((target) => ({ ...target })),
+                          }),
+                      )
+                    : [
+                          {
+                              position: positions[0]?.value ?? 'Sidebar',
+                              scope: 'All',
+                              sort_order: 0,
+                              targets: [],
+                          },
+                      ],
         });
         form.clearErrors();
     }
@@ -206,6 +258,21 @@ export default function WidgetsIndex({
                           ...placement,
                           [field]:
                               field === 'sort_order' ? Number(value) : value,
+                          targets:
+                              field === 'scope' && value === 'All'
+                                  ? []
+                                  : field === 'scope' &&
+                                      value !== 'All' &&
+                                      placement.targets.length === 0
+                                    ? [
+                                          {
+                                              target_type:
+                                                  targetTypes[0] ?? 'Page',
+                                              target_ref:
+                                                  pageTargets[0]?.id ?? '',
+                                          },
+                                      ]
+                                    : placement.targets,
                       }
                     : placement,
             ),
@@ -225,6 +292,10 @@ export default function WidgetsIndex({
     }
 
     function removePlacement(index: number) {
+        if (form.data.placements.length <= 1) {
+            return;
+        }
+
         form.setData(
             'placements',
             form.data.placements.filter(
@@ -244,7 +315,7 @@ export default function WidgetsIndex({
                               ...placement.targets,
                               {
                                   target_type: targetTypes[0] ?? 'Page',
-                                  target_ref: '',
+                                  target_ref: pageTargets[0]?.id ?? '',
                               },
                           ],
                       }
@@ -265,11 +336,27 @@ export default function WidgetsIndex({
                 index === placementIndex
                     ? {
                           ...placement,
-                          targets: placement.targets.map((target, index) =>
-                              index === targetIndex
-                                  ? { ...target, [field]: value }
-                                  : target,
-                          ),
+                          targets: placement.targets.map((target, tIdx) => {
+                              if (tIdx !== targetIndex) {
+                                  return target;
+                              }
+
+                              if (field === 'target_type') {
+                                  const firstRef =
+                                      value === 'Page'
+                                          ? (pageTargets[0]?.id ?? '')
+                                          : value === 'ContentArchive'
+                                            ? String(contentTypes[0]?.id ?? '')
+                                            : (postTargets[0]?.id ?? '');
+
+                                  return {
+                                      target_type: value,
+                                      target_ref: firstRef,
+                                  };
+                              }
+
+                              return { ...target, [field]: value };
+                          }),
                       }
                     : placement,
             ),
@@ -284,7 +371,7 @@ export default function WidgetsIndex({
                     ? {
                           ...placement,
                           targets: placement.targets.filter(
-                              (_, index) => index !== targetIndex,
+                              (_, idx) => idx !== targetIndex,
                           ),
                       }
                     : placement,
@@ -292,10 +379,33 @@ export default function WidgetsIndex({
         );
     }
 
+    function optionsForTargetType(
+        targetType: string,
+    ): { value: string; label: string }[] {
+        if (targetType === 'Page') {
+            return pageTargets.map((p) => ({
+                value: p.id,
+                label: p.title,
+            }));
+        }
+
+        if (targetType === 'ContentArchive') {
+            return contentTypes.map((c) => ({
+                value: String(c.id),
+                label: c.name,
+            }));
+        }
+
+        return postTargets.map((p) => ({
+            value: p.id,
+            label: p.typeName ? `${p.title} (${p.typeName})` : p.title,
+        }));
+    }
+
     function destroy(widget: WidgetItem) {
         if (
             !window.confirm(
-                'Hapus widget ini? Tindakan ini tidak dapat dibatalkan.',
+                'Hapus blok widget ini? Tindakan ini tidak dapat dibatalkan.',
             )
         ) {
             return;
@@ -308,13 +418,16 @@ export default function WidgetsIndex({
 
     return (
         <>
-            <Head title="Widget" />
+            <Head title="Tata Letak & Widget" />
             <div className="space-y-6 p-6">
                 <div>
-                    <h1 className="text-2xl font-semibold">Widget</h1>
+                    <h1 className="text-2xl font-semibold">
+                        Tata Letak & Widget
+                    </h1>
                     <p className="text-sm text-muted-foreground">
-                        Kelola widget (HTML, menu, konten terbaru, info kontak,
-                        media sosial) dan penempatannya pada halaman publik.
+                        Tambahkan blok informasi tambahan (seperti kontak,
+                        berita terbaru, atau tautan sosial) pada kolom samping
+                        maupun bagian bawah website.
                     </p>
                 </div>
 
@@ -322,15 +435,21 @@ export default function WidgetsIndex({
                     <CardHeader>
                         <CardTitle>
                             {editingId === null
-                                ? 'Tambah widget'
-                                : 'Ubah widget'}
+                                ? 'Tambah blok widget'
+                                : 'Ubah blok widget'}
                         </CardTitle>
+                        <CardDescription>
+                            Pilih jenis blok, lokasi tampil, dan halaman yang
+                            dituju tanpa perlu memasukkan ID database.
+                        </CardDescription>
                     </CardHeader>
                     <CardContent>
                         <form onSubmit={submit} className="space-y-6">
                             <div className="grid gap-4 md:grid-cols-2">
                                 <label className="space-y-1 text-sm">
-                                    <span>Tipe widget</span>
+                                    <span className="font-medium">
+                                        1. Pilih jenis blok
+                                    </span>
                                     <select
                                         data-testid="widget-type-select"
                                         value={form.data.type}
@@ -357,7 +476,9 @@ export default function WidgetsIndex({
 
                                 {form.data.type === 'MenuWidget' && (
                                     <label className="space-y-1 text-sm">
-                                        <span>Sumber menu</span>
+                                        <span className="font-medium">
+                                            Sumber menu yang ditampilkan
+                                        </span>
                                         <select
                                             data-testid="widget-menu-location"
                                             value={
@@ -374,10 +495,10 @@ export default function WidgetsIndex({
                                             className="w-full rounded-md border border-input bg-background px-3 py-2"
                                         >
                                             <option value="Header">
-                                                Menu header
+                                                Navigasi Atas (Header)
                                             </option>
                                             <option value="Footer">
-                                                Menu footer
+                                                Navigasi Bawah (Footer)
                                             </option>
                                         </select>
                                     </label>
@@ -386,7 +507,9 @@ export default function WidgetsIndex({
                                 {form.data.type === 'LatestPostsWidget' && (
                                     <>
                                         <label className="space-y-1 text-sm">
-                                            <span>Jenis konten</span>
+                                            <span className="font-medium">
+                                                Jenis konten yang ditampilkan
+                                            </span>
                                             <select
                                                 data-testid="widget-content-type"
                                                 value={
@@ -427,7 +550,9 @@ export default function WidgetsIndex({
                                             </select>
                                         </label>
                                         <label className="space-y-1 text-sm">
-                                            <span>Jumlah item</span>
+                                            <span className="font-medium">
+                                                Jumlah item maksimal
+                                            </span>
                                             <Input
                                                 type="number"
                                                 min="1"
@@ -450,38 +575,224 @@ export default function WidgetsIndex({
                                 )}
                             </div>
 
-                            <div className="flex items-center gap-3">
-                                <input
-                                    id="widget-active"
-                                    type="checkbox"
-                                    checked={form.data.is_active}
-                                    onChange={(event) =>
-                                        form.setData(
-                                            'is_active',
-                                            event.target.checked,
-                                        )
-                                    }
-                                />
-                                <Label htmlFor="widget-active">
-                                    Aktifkan widget
-                                </Label>
+                            {/* Pilihan lokasi visual sederhana */}
+                            <div className="space-y-2">
+                                <p className="text-sm font-medium">
+                                    2. Pilih lokasi tampil di website
+                                </p>
+                                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                                    {positions.map((pos) => {
+                                        const selected =
+                                            primaryPlacement.position ===
+                                            pos.value;
+
+                                        return (
+                                            <button
+                                                key={pos.value}
+                                                type="button"
+                                                onClick={() =>
+                                                    updatePlacement(
+                                                        0,
+                                                        'position',
+                                                        pos.value,
+                                                    )
+                                                }
+                                                className={`rounded-lg border p-3 text-left transition ${
+                                                    selected
+                                                        ? 'border-primary bg-primary/5 ring-1 ring-primary'
+                                                        : 'hover:border-foreground/30'
+                                                }`}
+                                            >
+                                                <p className="text-sm font-semibold">
+                                                    {pos.label}
+                                                </p>
+                                                <p className="mt-0.5 text-xs text-muted-foreground">
+                                                    {POSITION_HINTS[
+                                                        pos.value
+                                                    ] ??
+                                                        `Tampilkan blok pada area ${pos.label}`}
+                                                </p>
+                                            </button>
+                                        );
+                                    })}
+                                </div>
                             </div>
 
+                            {/* Pilihan halaman tujuan tanpa ID mentah */}
+                            <div className="space-y-3 rounded-lg border p-4">
+                                <p className="text-sm font-medium">
+                                    3. Tampilkan pada halaman mana?
+                                </p>
+                                <div className="flex flex-wrap gap-2">
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        variant={
+                                            primaryPlacement.scope === 'All'
+                                                ? 'default'
+                                                : 'outline'
+                                        }
+                                        onClick={() =>
+                                            updatePlacement(0, 'scope', 'All')
+                                        }
+                                    >
+                                        Semua halaman
+                                    </Button>
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        variant={
+                                            primaryPlacement.scope === 'Include'
+                                                ? 'default'
+                                                : 'outline'
+                                        }
+                                        onClick={() =>
+                                            updatePlacement(
+                                                0,
+                                                'scope',
+                                                'Include',
+                                            )
+                                        }
+                                    >
+                                        Hanya halaman tertentu
+                                    </Button>
+                                </div>
+
+                                {primaryPlacement.scope !== 'All' && (
+                                    <div className="space-y-2 pt-2">
+                                        {primaryPlacement.targets.map(
+                                            (target, targetIndex) => {
+                                                const targetOpts =
+                                                    optionsForTargetType(
+                                                        target.target_type,
+                                                    );
+
+                                                return (
+                                                    <div
+                                                        key={targetIndex}
+                                                        className="grid gap-2 md:grid-cols-[1fr_1.5fr_auto]"
+                                                    >
+                                                        <select
+                                                            aria-label="Jenis halaman tujuan"
+                                                            value={
+                                                                target.target_type
+                                                            }
+                                                            onChange={(e) =>
+                                                                updateTarget(
+                                                                    0,
+                                                                    targetIndex,
+                                                                    'target_type',
+                                                                    e.target
+                                                                        .value,
+                                                                )
+                                                            }
+                                                            className="rounded-md border border-input bg-background px-3 py-2 text-sm"
+                                                        >
+                                                            {targetTypes.map(
+                                                                (tType) => (
+                                                                    <option
+                                                                        key={
+                                                                            tType
+                                                                        }
+                                                                        value={
+                                                                            tType
+                                                                        }
+                                                                    >
+                                                                        {TARGET_TYPE_LABELS[
+                                                                            tType
+                                                                        ] ??
+                                                                            tType}
+                                                                    </option>
+                                                                ),
+                                                            )}
+                                                        </select>
+
+                                                        <select
+                                                            aria-label="Pilih judul halaman atau konten"
+                                                            value={
+                                                                target.target_ref
+                                                            }
+                                                            onChange={(e) =>
+                                                                updateTarget(
+                                                                    0,
+                                                                    targetIndex,
+                                                                    'target_ref',
+                                                                    e.target
+                                                                        .value,
+                                                                )
+                                                            }
+                                                            className="rounded-md border border-input bg-background px-3 py-2 text-sm"
+                                                        >
+                                                            <option value="">
+                                                                -- Pilih judul
+                                                                --
+                                                            </option>
+                                                            {targetOpts.map(
+                                                                (opt) => (
+                                                                    <option
+                                                                        key={
+                                                                            opt.value
+                                                                        }
+                                                                        value={
+                                                                            opt.value
+                                                                        }
+                                                                    >
+                                                                        {
+                                                                            opt.label
+                                                                        }
+                                                                    </option>
+                                                                ),
+                                                            )}
+                                                        </select>
+
+                                                        <Button
+                                                            type="button"
+                                                            variant="outline"
+                                                            size="sm"
+                                                            onClick={() =>
+                                                                removeTarget(
+                                                                    0,
+                                                                    targetIndex,
+                                                                )
+                                                            }
+                                                        >
+                                                            Hapus
+                                                        </Button>
+                                                    </div>
+                                                );
+                                            },
+                                        )}
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            size="sm"
+                                            onClick={() => addTarget(0)}
+                                        >
+                                            + Tambah halaman tujuan lain
+                                        </Button>
+                                    </div>
+                                )}
+                            </div>
+
+                            {/* Judul & konten terjemahan widget */}
                             <div className="space-y-4">
-                                <h2 className="font-medium">Terjemahan</h2>
+                                <h2 className="text-sm font-medium">
+                                    4. Judul & isi blok per bahasa
+                                </h2>
                                 {languages.map((language, index) => (
                                     <div
                                         key={language.id}
                                         className="grid gap-3 rounded-md border p-4"
                                     >
                                         <p className="text-sm font-medium">
-                                            {language.name} ({language.code})
+                                            {language.name} (
+                                            {language.code.toUpperCase()})
                                         </p>
                                         <div className="space-y-1">
                                             <Label
                                                 htmlFor={`widget-title-${language.id}`}
                                             >
-                                                Judul
+                                                Judul blok
                                             </Label>
                                             <Input
                                                 id={`widget-title-${language.id}`}
@@ -501,7 +812,12 @@ export default function WidgetsIndex({
                                             />
                                             <InputError
                                                 message={
-                                                    form.errors[
+                                                    (
+                                                        form.errors as Record<
+                                                            string,
+                                                            string | undefined
+                                                        >
+                                                    )[
                                                         `translations.${index}.title`
                                                     ]
                                                 }
@@ -512,7 +828,7 @@ export default function WidgetsIndex({
                                                 <Label
                                                     htmlFor={`widget-content-${language.id}`}
                                                 >
-                                                    Konten HTML
+                                                    Isi teks / HTML
                                                 </Label>
                                                 <textarea
                                                     id={`widget-content-${language.id}`}
@@ -528,15 +844,8 @@ export default function WidgetsIndex({
                                                             event.target.value,
                                                         )
                                                     }
-                                                    rows={5}
+                                                    rows={4}
                                                     className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-                                                />
-                                                <InputError
-                                                    message={
-                                                        form.errors[
-                                                            `translations.${index}.content`
-                                                        ]
-                                                    }
                                                 />
                                             </div>
                                         )}
@@ -544,239 +853,185 @@ export default function WidgetsIndex({
                                 ))}
                             </div>
 
-                            <div className="space-y-4">
-                                <div className="flex items-center justify-between gap-3">
-                                    <h2 className="font-medium">Penempatan</h2>
+                            <div className="flex items-center gap-3">
+                                <input
+                                    id="widget-active"
+                                    type="checkbox"
+                                    checked={form.data.is_active}
+                                    onChange={(event) =>
+                                        form.setData(
+                                            'is_active',
+                                            event.target.checked,
+                                        )
+                                    }
+                                />
+                                <Label htmlFor="widget-active">
+                                    Tampilkan widget ini di website publik
+                                </Label>
+                            </div>
+
+                            {/* Panel Lanjutan untuk aturan multi-placement & pengecualian */}
+                            <Collapsible
+                                open={advancedOpen}
+                                onOpenChange={setAdvancedOpen}
+                                className="rounded-lg border p-3"
+                            >
+                                <CollapsibleTrigger asChild>
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="sm"
+                                        className="w-full justify-between"
+                                    >
+                                        <span>
+                                            Lanjutan: Aturan urutan,
+                                            multi-lokasi, atau kecualikan
+                                            halaman
+                                        </span>
+                                        <ChevronDown
+                                            className={`size-4 transition-transform ${advancedOpen ? 'rotate-180' : ''}`}
+                                            aria-hidden="true"
+                                        />
+                                    </Button>
+                                </CollapsibleTrigger>
+                                <CollapsibleContent className="space-y-4 pt-3">
+                                    {form.data.placements.map(
+                                        (placement, placementIndex) => (
+                                            <div
+                                                key={placementIndex}
+                                                className="space-y-3 rounded-md border p-3"
+                                            >
+                                                <div className="grid gap-3 md:grid-cols-3">
+                                                    <label className="space-y-1 text-xs">
+                                                        <span>Lokasi</span>
+                                                        <select
+                                                            value={
+                                                                placement.position
+                                                            }
+                                                            onChange={(event) =>
+                                                                updatePlacement(
+                                                                    placementIndex,
+                                                                    'position',
+                                                                    event.target
+                                                                        .value,
+                                                                )
+                                                            }
+                                                            className="w-full rounded-md border border-input bg-background px-2 py-1.5 text-sm"
+                                                        >
+                                                            {positions.map(
+                                                                (pos) => (
+                                                                    <option
+                                                                        key={
+                                                                            pos.value
+                                                                        }
+                                                                        value={
+                                                                            pos.value
+                                                                        }
+                                                                    >
+                                                                        {
+                                                                            pos.label
+                                                                        }
+                                                                    </option>
+                                                                ),
+                                                            )}
+                                                        </select>
+                                                    </label>
+                                                    <label className="space-y-1 text-xs">
+                                                        <span>
+                                                            Aturan cakupan
+                                                        </span>
+                                                        <select
+                                                            value={
+                                                                placement.scope
+                                                            }
+                                                            onChange={(event) =>
+                                                                updatePlacement(
+                                                                    placementIndex,
+                                                                    'scope',
+                                                                    event.target
+                                                                        .value,
+                                                                )
+                                                            }
+                                                            className="w-full rounded-md border border-input bg-background px-2 py-1.5 text-sm"
+                                                        >
+                                                            {scopes.map(
+                                                                (sc) => (
+                                                                    <option
+                                                                        key={
+                                                                            sc.value
+                                                                        }
+                                                                        value={
+                                                                            sc.value
+                                                                        }
+                                                                    >
+                                                                        {
+                                                                            sc.label
+                                                                        }
+                                                                    </option>
+                                                                ),
+                                                            )}
+                                                        </select>
+                                                    </label>
+                                                    <label className="space-y-1 text-xs">
+                                                        <span>
+                                                            Urutan tampil
+                                                        </span>
+                                                        <Input
+                                                            type="number"
+                                                            min="0"
+                                                            value={
+                                                                placement.sort_order
+                                                            }
+                                                            onChange={(event) =>
+                                                                updatePlacement(
+                                                                    placementIndex,
+                                                                    'sort_order',
+                                                                    event.target
+                                                                        .value,
+                                                                )
+                                                            }
+                                                        />
+                                                    </label>
+                                                </div>
+                                                {form.data.placements.length >
+                                                    1 && (
+                                                    <Button
+                                                        type="button"
+                                                        variant="outline"
+                                                        size="sm"
+                                                        onClick={() =>
+                                                            removePlacement(
+                                                                placementIndex,
+                                                            )
+                                                        }
+                                                    >
+                                                        Hapus penempatan ini
+                                                    </Button>
+                                                )}
+                                            </div>
+                                        ),
+                                    )}
                                     <Button
                                         type="button"
                                         variant="outline"
                                         size="sm"
                                         onClick={addPlacement}
                                     >
-                                        Tambah placement
+                                        + Tambah lokasi penempatan tambahan
                                     </Button>
-                                </div>
-                                {form.data.placements.map(
-                                    (placement, placementIndex) => (
-                                        <div
-                                            key={placementIndex}
-                                            className="space-y-4 rounded-md border p-4"
-                                        >
-                                            <div className="grid gap-3 md:grid-cols-3">
-                                                <label className="space-y-1 text-sm">
-                                                    <span>Posisi</span>
-                                                    <select
-                                                        value={
-                                                            placement.position
-                                                        }
-                                                        onChange={(event) =>
-                                                            updatePlacement(
-                                                                placementIndex,
-                                                                'position',
-                                                                event.target
-                                                                    .value,
-                                                            )
-                                                        }
-                                                        className="w-full rounded-md border border-input bg-background px-3 py-2"
-                                                    >
-                                                        {positions.map(
-                                                            (position) => (
-                                                                <option
-                                                                    key={
-                                                                        position.value
-                                                                    }
-                                                                    value={
-                                                                        position.value
-                                                                    }
-                                                                >
-                                                                    {
-                                                                        position.label
-                                                                    }
-                                                                </option>
-                                                            ),
-                                                        )}
-                                                    </select>
-                                                </label>
-                                                <label className="space-y-1 text-sm">
-                                                    <span>Scope</span>
-                                                    <select
-                                                        value={placement.scope}
-                                                        onChange={(event) =>
-                                                            updatePlacement(
-                                                                placementIndex,
-                                                                'scope',
-                                                                event.target
-                                                                    .value,
-                                                            )
-                                                        }
-                                                        className="w-full rounded-md border border-input bg-background px-3 py-2"
-                                                    >
-                                                        {scopes.map((scope) => (
-                                                            <option
-                                                                key={
-                                                                    scope.value
-                                                                }
-                                                                value={
-                                                                    scope.value
-                                                                }
-                                                            >
-                                                                {scope.label}
-                                                            </option>
-                                                        ))}
-                                                    </select>
-                                                </label>
-                                                <label className="space-y-1 text-sm">
-                                                    <span>Urutan</span>
-                                                    <Input
-                                                        type="number"
-                                                        min="0"
-                                                        value={
-                                                            placement.sort_order
-                                                        }
-                                                        onChange={(event) =>
-                                                            updatePlacement(
-                                                                placementIndex,
-                                                                'sort_order',
-                                                                event.target
-                                                                    .value,
-                                                            )
-                                                        }
-                                                    />
-                                                </label>
-                                            </div>
-
-                                            <div className="space-y-2">
-                                                <div className="flex items-center justify-between gap-3">
-                                                    <p className="text-sm font-medium">
-                                                        Target
-                                                    </p>
-                                                    <Button
-                                                        type="button"
-                                                        variant="outline"
-                                                        size="sm"
-                                                        onClick={() =>
-                                                            addTarget(
-                                                                placementIndex,
-                                                            )
-                                                        }
-                                                    >
-                                                        Tambah target
-                                                    </Button>
-                                                </div>
-                                                {placement.targets.map(
-                                                    (target, targetIndex) => (
-                                                        <div
-                                                            key={targetIndex}
-                                                            className="grid gap-2 md:grid-cols-[1fr_1fr_auto]"
-                                                        >
-                                                            <select
-                                                                value={
-                                                                    target.target_type
-                                                                }
-                                                                onChange={(
-                                                                    event,
-                                                                ) =>
-                                                                    updateTarget(
-                                                                        placementIndex,
-                                                                        targetIndex,
-                                                                        'target_type',
-                                                                        event
-                                                                            .target
-                                                                            .value,
-                                                                    )
-                                                                }
-                                                                className="rounded-md border border-input bg-background px-3 py-2 text-sm"
-                                                            >
-                                                                {targetTypes.map(
-                                                                    (
-                                                                        targetType,
-                                                                    ) => (
-                                                                        <option
-                                                                            key={
-                                                                                targetType
-                                                                            }
-                                                                            value={
-                                                                                targetType
-                                                                            }
-                                                                        >
-                                                                            {
-                                                                                targetType
-                                                                            }
-                                                                        </option>
-                                                                    ),
-                                                                )}
-                                                            </select>
-                                                            <Input
-                                                                value={
-                                                                    target.target_ref
-                                                                }
-                                                                onChange={(
-                                                                    event,
-                                                                ) =>
-                                                                    updateTarget(
-                                                                        placementIndex,
-                                                                        targetIndex,
-                                                                        'target_ref',
-                                                                        event
-                                                                            .target
-                                                                            .value,
-                                                                    )
-                                                                }
-                                                                placeholder="ID target"
-                                                            />
-                                                            <Button
-                                                                type="button"
-                                                                variant="destructive"
-                                                                size="sm"
-                                                                onClick={() =>
-                                                                    removeTarget(
-                                                                        placementIndex,
-                                                                        targetIndex,
-                                                                    )
-                                                                }
-                                                            >
-                                                                Hapus
-                                                            </Button>
-                                                        </div>
-                                                    ),
-                                                )}
-                                                <InputError
-                                                    message={
-                                                        form.errors[
-                                                            `placements.${placementIndex}.targets`
-                                                        ]
-                                                    }
-                                                />
-                                            </div>
-
-                                            {form.data.placements.length >
-                                                1 && (
-                                                <Button
-                                                    type="button"
-                                                    variant="destructive"
-                                                    size="sm"
-                                                    onClick={() =>
-                                                        removePlacement(
-                                                            placementIndex,
-                                                        )
-                                                    }
-                                                >
-                                                    Hapus placement
-                                                </Button>
-                                            )}
-                                        </div>
-                                    ),
-                                )}
-                            </div>
+                                </CollapsibleContent>
+                            </Collapsible>
 
                             <div className="flex gap-2">
                                 <Button
                                     type="submit"
                                     disabled={form.processing}
                                 >
-                                    {editingId === null
-                                        ? 'Simpan widget'
-                                        : 'Simpan perubahan'}
+                                    {form.processing
+                                        ? 'Menyimpan…'
+                                        : editingId === null
+                                          ? 'Simpan widget'
+                                          : 'Perbarui widget'}
                                 </Button>
                                 {editingId !== null && (
                                     <Button
@@ -784,7 +1039,7 @@ export default function WidgetsIndex({
                                         variant="outline"
                                         onClick={resetForm}
                                     >
-                                        Batal
+                                        Batal ubah
                                     </Button>
                                 )}
                             </div>
@@ -793,72 +1048,84 @@ export default function WidgetsIndex({
                 </Card>
 
                 <div className="space-y-3">
+                    <h2 className="text-lg font-semibold">
+                        Daftar Widget Tersimpan
+                    </h2>
                     {widgets.length === 0 ? (
-                        <p className="rounded-md border border-dashed p-6 text-center text-sm text-muted-foreground">
-                            Belum ada widget.
+                        <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
+                            Belum ada widget yang dibuat.
                         </p>
                     ) : (
-                        widgets.map((widget) => (
-                            <Card key={widget.id}>
-                                <CardContent className="flex items-start justify-between gap-4 py-4">
-                                    <div className="min-w-0 space-y-2">
-                                        <div className="flex flex-wrap items-center gap-2">
-                                            <h2 className="font-medium">
-                                                {widget.translations[0]
-                                                    ?.title || 'Tanpa judul'}
-                                            </h2>
-                                            <Badge
-                                                variant={
-                                                    widget.is_active
-                                                        ? 'default'
-                                                        : 'secondary'
-                                                }
-                                            >
-                                                {widget.is_active
-                                                    ? 'Aktif'
-                                                    : 'Nonaktif'}
-                                            </Badge>
-                                            <Badge variant="outline">
-                                                {types.find(
-                                                    (type) =>
-                                                        type.value ===
-                                                        widget.type,
-                                                )?.label ?? widget.type}
-                                            </Badge>
-                                        </div>
-                                        <p className="text-sm text-muted-foreground">
-                                            {widget.placements
-                                                .map(
-                                                    (placement) =>
-                                                        `${placement.position} · ${placement.scope}`,
-                                                )
-                                                .join(', ')}
-                                        </p>
-                                    </div>
-                                    <div className="flex shrink-0 gap-2">
-                                        <Button
-                                            type="button"
-                                            variant="outline"
-                                            size="sm"
-                                            onClick={() => edit(widget)}
-                                        >
-                                            Ubah
-                                        </Button>
-                                        <Button
-                                            type="button"
-                                            variant="destructive"
-                                            size="sm"
-                                            onClick={() => destroy(widget)}
-                                        >
-                                            Hapus
-                                        </Button>
-                                    </div>
-                                </CardContent>
-                            </Card>
-                        ))
+                        <div className="grid gap-3 md:grid-cols-2">
+                            {widgets.map((widget) => {
+                                const typeLabel =
+                                    types.find((t) => t.value === widget.type)
+                                        ?.label ?? widget.type;
+
+                                return (
+                                    <Card key={widget.id}>
+                                        <CardContent className="flex items-start justify-between gap-3 p-4">
+                                            <div className="space-y-1">
+                                                <div className="flex items-center gap-2">
+                                                    <p className="font-semibold">
+                                                        {widget.translations[0]
+                                                            ?.title ||
+                                                            '(Tanpa judul)'}
+                                                    </p>
+                                                    <Badge
+                                                        variant={
+                                                            widget.is_active
+                                                                ? 'default'
+                                                                : 'secondary'
+                                                        }
+                                                    >
+                                                        {widget.is_active
+                                                            ? 'Aktif'
+                                                            : 'Nonaktif'}
+                                                    </Badge>
+                                                </div>
+                                                <p className="text-xs text-muted-foreground">
+                                                    Jenis: {typeLabel} · Lokasi:{' '}
+                                                    {widget.placements
+                                                        .map((p) => p.position)
+                                                        .join(', ')}
+                                                </p>
+                                            </div>
+                                            <div className="flex gap-1.5">
+                                                <Button
+                                                    type="button"
+                                                    size="sm"
+                                                    variant="outline"
+                                                    onClick={() => edit(widget)}
+                                                >
+                                                    Ubah
+                                                </Button>
+                                                <Button
+                                                    type="button"
+                                                    size="sm"
+                                                    variant="destructive"
+                                                    onClick={() =>
+                                                        destroy(widget)
+                                                    }
+                                                >
+                                                    Hapus
+                                                </Button>
+                                            </div>
+                                        </CardContent>
+                                    </Card>
+                                );
+                            })}
+                        </div>
                     )}
                 </div>
             </div>
         </>
     );
 }
+
+WidgetsIndex.layout = {
+    breadcrumbs: [
+        { title: 'Admin', href: dashboard() },
+        { title: 'Tata Letak & Widget', href: widgetsIndex() },
+    ],
+};

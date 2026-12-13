@@ -156,6 +156,42 @@ function buildInitialTranslations(
     return values;
 }
 
+const TEMPLATE_DESCRIPTIONS: Record<
+    string,
+    { title: string; description: string; layoutHint: string }
+> = {
+    default: {
+        title: 'Halaman Standar',
+        description:
+            'Tata letak bacaan nyaman untuk Profil, Visi-Misi, dan Struktur Organisasi.',
+        layoutHint: '[ Judul ] [ Kolom Bacaan Nyaman ]',
+    },
+    'full-width': {
+        title: 'Lebar Penuh',
+        description:
+            'Memanfaatkan lebar penuh layar, cocok untuk tabel besar atau bagan alur.',
+        layoutHint: '[ ======== Area Lebar Penuh ======== ]',
+    },
+    landing: {
+        title: 'Halaman Arahan',
+        description:
+            'Menonjolkan pesan pembuka dan tombol ajakan layanan utama.',
+        layoutHint: '[ Spanduk Utama ] [ Blok Layanan ]',
+    },
+    contact: {
+        title: 'Kontak & Peta Lokasi',
+        description:
+            'Menyertakan formulir pengiriman pesan masyarakat dan peta instansi.',
+        layoutHint: '[ Info & Peta ] [ Formulir Pesan ]',
+    },
+    testimonials: {
+        title: 'Testimoni Pengunjung',
+        description:
+            'Menampilkan ulasan masyarakat yang telah dimoderasi beserta formulir ulasan.',
+        layoutHint: '[ Kartu Ulasan ] [ Kirim Testimoni ]',
+    },
+};
+
 export default function PageForm({
     page,
     languages,
@@ -455,73 +491,98 @@ export default function PageForm({
                 <form onSubmit={submit} className="space-y-6">
                     <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
                         <div className="space-y-4 lg:col-span-2">
-                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                                <div className="space-y-1">
-                                    <Label htmlFor="page-mode">Mode</Label>
-                                    <Select
-                                        value={form.data.mode}
-                                        onValueChange={(value) =>
-                                            form.setData(
-                                                'mode',
-                                                value === 'Code'
-                                                    ? 'Code'
-                                                    : 'Template',
-                                            )
-                                        }
-                                    >
-                                        <SelectTrigger
-                                            id="page-mode"
-                                            className="w-full"
-                                        >
-                                            <SelectValue />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            <SelectItem value="Template">
-                                                Template
-                                            </SelectItem>
-                                            {canUseCodeMode && (
-                                                <SelectItem value="Code">
-                                                    Code
-                                                </SelectItem>
-                                            )}
-                                        </SelectContent>
-                                    </Select>
-                                    <InputError message={form.errors.mode} />
-                                </div>
-
-                                {form.data.mode === 'Template' && (
-                                    <div className="space-y-1">
-                                        <Label htmlFor="page-template-key">
-                                            Template
+                            <div className="space-y-4">
+                                {canUseCodeMode && (
+                                    <div className="max-w-xs space-y-1">
+                                        <Label htmlFor="page-mode">
+                                            Mode Editor (Khusus Admin Sistem)
                                         </Label>
                                         <Select
-                                            value={form.data.template_key}
+                                            value={form.data.mode}
                                             onValueChange={(value) =>
                                                 form.setData(
-                                                    'template_key',
-                                                    value,
+                                                    'mode',
+                                                    value === 'Code'
+                                                        ? 'Code'
+                                                        : 'Template',
                                                 )
                                             }
                                         >
                                             <SelectTrigger
-                                                id="page-template-key"
+                                                id="page-mode"
                                                 className="w-full"
                                             >
                                                 <SelectValue />
                                             </SelectTrigger>
                                             <SelectContent>
-                                                {templateOptions.map(
-                                                    (option) => (
-                                                        <SelectItem
-                                                            key={option.key}
-                                                            value={option.key}
-                                                        >
-                                                            {option.label}
-                                                        </SelectItem>
-                                                    ),
-                                                )}
+                                                <SelectItem value="Template">
+                                                    Editor Visual (Template)
+                                                </SelectItem>
+                                                <SelectItem value="Code">
+                                                    Mode Kode HTML (Lanjutan)
+                                                </SelectItem>
                                             </SelectContent>
                                         </Select>
+                                        <InputError
+                                            message={form.errors.mode}
+                                        />
+                                    </div>
+                                )}
+
+                                {form.data.mode === 'Template' && (
+                                    <div className="space-y-2">
+                                        <Label>Pilih Tata Letak Halaman</Label>
+                                        <div
+                                            role="radiogroup"
+                                            aria-label="Pilih tata letak halaman"
+                                            className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3"
+                                        >
+                                            {templateOptions.map((option) => {
+                                                const meta =
+                                                    TEMPLATE_DESCRIPTIONS[
+                                                        option.key
+                                                    ];
+                                                const selected =
+                                                    form.data.template_key ===
+                                                    option.key;
+
+                                                return (
+                                                    <button
+                                                        key={option.key}
+                                                        type="button"
+                                                        role="radio"
+                                                        aria-checked={selected}
+                                                        data-testid={`template-card-${option.key}`}
+                                                        onClick={() =>
+                                                            form.setData(
+                                                                'template_key',
+                                                                option.key,
+                                                            )
+                                                        }
+                                                        className={`flex flex-col justify-between rounded-lg border p-3 text-left transition focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none ${
+                                                            selected
+                                                                ? 'border-primary bg-primary/5 ring-1 ring-primary'
+                                                                : 'hover:border-foreground/30'
+                                                        }`}
+                                                    >
+                                                        <div className="space-y-1.5">
+                                                            <div className="rounded bg-muted px-2 py-1.5 text-center font-mono text-[10px] text-muted-foreground">
+                                                                {meta?.layoutHint ??
+                                                                    `[ ${option.label} ]`}
+                                                            </div>
+                                                            <p className="text-sm font-semibold">
+                                                                {meta?.title ??
+                                                                    option.label}
+                                                            </p>
+                                                            <p className="text-xs text-muted-foreground">
+                                                                {meta?.description ??
+                                                                    `Tata letak ${option.label}`}
+                                                            </p>
+                                                        </div>
+                                                    </button>
+                                                );
+                                            })}
+                                        </div>
                                         <InputError
                                             message={form.errors.template_key}
                                         />

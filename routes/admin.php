@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Admin\ActivityLogController;
+use App\Http\Controllers\Admin\AiAssistantController;
 use App\Http\Controllers\Admin\AiConfigController;
 use App\Http\Controllers\Admin\AiController;
 use App\Http\Controllers\Admin\AwardController;
@@ -138,6 +139,18 @@ Route::prefix('backups')->name('backups.')->middleware('permission:admin.access-
 });
 Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index')->middleware('permission:admin.access-system');
 Route::put('/settings', [SettingsController::class, 'update'])->name('settings.update')->middleware('permission:admin.access-system');
+Route::get('/website-settings', [SettingsController::class, 'websiteSettings'])
+    ->name('website-settings.index')
+    ->middleware('permission:settings.viewAny');
+Route::patch('/settings/section/{section}', [SettingsController::class, 'updateSection'])
+    ->name('settings.update-section')
+    ->middleware('permission:settings.update');
+Route::get('/ai-assistant', [AiAssistantController::class, 'index'])
+    ->name('ai-assistant.index')
+    ->middleware('permission:writing-styles.viewAny');
+Route::put('/ai-assistant/writing-styles/{writingStyle}', [AiAssistantController::class, 'updateWritingStyle'])
+    ->name('ai-assistant.writing-styles.update')
+    ->middleware('permission:writing-styles.update');
 Route::get('/settings/ai', [AiConfigController::class, 'index'])
     ->middleware('permission:admin.access-system')
     ->name('settings.ai');

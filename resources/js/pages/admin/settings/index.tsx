@@ -1,20 +1,16 @@
-import { Head, useForm } from '@inertiajs/react';
+import { Head, Link, useForm } from '@inertiajs/react';
+import { ExternalLink, Home, Languages, Save, Sparkles } from 'lucide-react';
+import { useState } from 'react';
 import type { LanguageOption } from '@/components/admin/language-tabs';
 import { ContactCard } from '@/components/admin/settings/contact-card';
-import { CtaCopyCard } from '@/components/admin/settings/cta-copy-card';
 import { FooterCard } from '@/components/admin/settings/footer-card';
 import { GeneralCard } from '@/components/admin/settings/general-card';
 import {
     normalizeHomepageTranslations,
     transformHomepageTranslationsPayload,
 } from '@/components/admin/settings/helpers';
-import { HeroCard } from '@/components/admin/settings/hero-card';
-import { HomepagePortalCard } from '@/components/admin/settings/homepage-portal-card';
 import { RetentionCard } from '@/components/admin/settings/retention-card';
-import { SectionTextsCard } from '@/components/admin/settings/section-texts-card';
 import { SeoCard } from '@/components/admin/settings/seo-card';
-import { StatsCard } from '@/components/admin/settings/stats-card';
-import { SurveyCard } from '@/components/admin/settings/survey-card';
 import type {
     FooterText,
     HomepageTranslations,
@@ -24,9 +20,26 @@ import type {
     WhatsappSettings,
 } from '@/components/admin/settings/types';
 import { WhatsappCard } from '@/components/admin/settings/whatsapp-card';
+import { UnsavedChangesDialog } from '@/components/admin/unsaved-changes-dialog';
 import { Button } from '@/components/ui/button';
+import {
+    Card,
+    CardContent,
+    CardDescription,
+    CardHeader,
+    CardTitle,
+} from '@/components/ui/card';
+import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
 import { dashboard } from '@/routes/admin';
-import { update } from '@/routes/admin/settings';
+import activityLog from '@/routes/admin/activity-log';
+import aiAssistant from '@/routes/admin/ai-assistant';
+import backups from '@/routes/admin/backups';
+import homepage from '@/routes/admin/homepage';
+import { updateSection } from '@/routes/admin/settings';
+import settingsLanguages from '@/routes/admin/settings/languages';
+
+type SettingsTab =
+    'identity' | 'contact' | 'seo' | 'languages' | 'ai' | 'system';
 
 export default function SiteSettingsIndex({
     site,
@@ -35,6 +48,8 @@ export default function SiteSettingsIndex({
     whatsapp,
     languages,
     translations,
+    canAccessSystem = true,
+    initialTab = 'identity',
 }: {
     site: SiteSettings;
     seo: SeoSettings;
@@ -42,7 +57,19 @@ export default function SiteSettingsIndex({
     whatsapp: WhatsappSettings;
     languages: LanguageOption[];
     translations: HomepageTranslations;
+    canAccessSystem?: boolean;
+    initialTab?: string;
 }) {
+    const allowedTabs: SettingsTab[] = canAccessSystem
+        ? ['identity', 'contact', 'seo', 'languages', 'ai', 'system']
+        : ['identity', 'contact'];
+
+    const [activeTab, setActiveTab] = useState<SettingsTab>(
+        allowedTabs.includes(initialTab as SettingsTab)
+            ? (initialTab as SettingsTab)
+            : 'identity',
+    );
+
     const normalizedTranslations = normalizeHomepageTranslations(
         languages,
         translations,
@@ -55,6 +82,7 @@ export default function SiteSettingsIndex({
             )?.value ?? '',
         ]),
     );
+
     const form = useForm<SiteSettingsForm>({
         ...site,
         ...seo,
@@ -66,6 +94,11 @@ export default function SiteSettingsIndex({
         whatsapp_default_message: whatsapp.default_message,
     });
 
+    const unsavedGuard = useUnsavedChangesGuard({
+        isDirty: form.isDirty,
+        isProcessing: form.processing,
+    });
+
     const footerErrors: Record<number, string | undefined> = {};
     languages.forEach((language, index) => {
         footerErrors[language.id] = (form.errors as Record<string, string>)[
@@ -73,68 +106,332 @@ export default function SiteSettingsIndex({
         ];
     });
 
-    function submit(event: { preventDefault(): void }) {
-        event.preventDefault();
-        form.transform((data) => ({
-            ...data,
-            social_links: Object.fromEntries(
-                Object.entries(data.social_links).filter(([, value]) => value),
-            ),
-            footer_text: languages.map((language) => ({
-                language_id: language.id,
-                value: data.footer_text[language.id] ?? '',
-            })),
-            ...transformHomepageTranslationsPayload(data, languages),
-        }));
-        form.put(update.url(), { preserveScroll: true });
+    function saveSection(section: 'identity' | 'contact' | 'seo' | 'system') {
+        form.transform((data) => {
+            if (section === 'identity') {
+                return {
+                    site_name: data.site_name,
+                    logo_path: data.logo_path || null,
+                    favicon_path: data.favicon_path || null,
+                    footer_text: languages.map((language) => ({
+                        language_id: language.id,
+                        value: data.footer_text[language.id] ?? '',
+                    })),
+                };
+            }
+
+            if (section === 'contact') {
+                const hpPayload = transformHomepageTranslationsPayload(
+                    data,
+                    languages,
+                );
+
+                return {
+                    address: data.address || null,
+                    phone: data.phone || '',
+                    email: data.email || null,
+                    social_links: Object.fromEntries(
+                        Object.entries(data.social_links).filter(
+                            ([, value]) => value,
+                        ),
+                    ),
+                    maps_embed: data.maps_embed || null,
+                    contact_notification_email:
+                        data.contact_notification_email || null,
+                    whatsapp_number: data.whatsapp_number || '',
+                    whatsapp_enabled: data.whatsapp_enabled,
+                    whatsapp_default_message:
+                        data.whatsapp_default_message || '',
+                    ecourt_url: data.ecourt_url || null,
+                    footer_cta_eyebrow: hpPayload.footer_cta_eyebrow,
+                    footer_cta_title: hpPayload.footer_cta_title,
+                    footer_cta_subtitle: hpPayload.footer_cta_subtitle,
+                    footer_cta_ecourt: hpPayload.footer_cta_ecourt,
+                    footer_cta_complaint: hpPayload.footer_cta_complaint,
+                };
+            }
+
+            if (section === 'seo') {
+                return {
+                    default_meta_title: data.default_meta_title || null,
+                    default_meta_description:
+                        data.default_meta_description || null,
+                    og_default_image_path: data.og_default_image_path || null,
+                    default_og_type: data.default_og_type,
+                };
+            }
+
+            return {
+                retention_contact_months: Number(data.retention_contact_months),
+                retention_rating_months: Number(data.retention_rating_months),
+            };
+        });
+
+        form.patch(updateSection.url(section), { preserveScroll: true });
     }
+
+    const tabItems: { key: SettingsTab; label: string }[] = [
+        { key: 'identity', label: 'Identitas Website' },
+        { key: 'contact', label: 'Kontak & Layanan' },
+        ...(canAccessSystem
+            ? ([
+                  { key: 'seo', label: 'SEO & Mesin Pencari' },
+                  { key: 'languages', label: 'Bahasa' },
+                  { key: 'ai', label: 'Asisten AI' },
+                  { key: 'system', label: 'Pemeliharaan Sistem' },
+              ] as const)
+            : []),
+    ];
+
+    const pageTitle = canAccessSystem
+        ? 'Pengaturan Website & Sistem'
+        : 'Identitas & Kontak Website';
 
     return (
         <>
-            <Head title="Pengaturan Situs" />
+            <Head title={pageTitle} />
             <div className="space-y-6 p-6">
-                <div>
-                    <h1 className="text-2xl font-semibold">Pengaturan Situs</h1>
-                    <p className="text-sm text-muted-foreground">
-                        Kelola identitas, SEO, kontak, portal beranda, footer,
-                        dan WhatsApp situs.
-                    </p>
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                        <h1 className="text-2xl font-semibold">{pageTitle}</h1>
+                        <p className="text-sm text-muted-foreground">
+                            Pengaturan dipisahkan per topik agar perubahan mudah
+                            ditemukan dan disimpan secara terpisah tanpa risiko
+                            menimpa pengaturan lain.
+                        </p>
+                    </div>
+                    <Button variant="outline" size="sm" asChild>
+                        <Link href={homepage.index.url()}>
+                            <Home className="size-4" aria-hidden="true" />
+                            Buka Kelola Beranda
+                        </Link>
+                    </Button>
                 </div>
 
-                <form onSubmit={submit} className="space-y-6">
-                    <GeneralCard form={form} />
+                <div
+                    role="tablist"
+                    aria-label="Kategori pengaturan"
+                    className="flex flex-wrap gap-1.5 border-b pb-3"
+                >
+                    {tabItems.map((tab) => (
+                        <Button
+                            key={tab.key}
+                            type="button"
+                            role="tab"
+                            size="sm"
+                            aria-selected={activeTab === tab.key}
+                            variant={
+                                activeTab === tab.key ? 'default' : 'outline'
+                            }
+                            onClick={() => setActiveTab(tab.key)}
+                            data-testid={`settings-tab-${tab.key}`}
+                        >
+                            {tab.label}
+                        </Button>
+                    ))}
+                </div>
 
-                    <SeoCard form={form} />
+                {activeTab === 'identity' && (
+                    <form
+                        onSubmit={(e) => {
+                            e.preventDefault();
+                            saveSection('identity');
+                        }}
+                        className="space-y-6"
+                    >
+                        <GeneralCard form={form} />
+                        <FooterCard
+                            form={form}
+                            languages={languages}
+                            footerErrors={footerErrors}
+                        />
+                        <div className="flex justify-end">
+                            <Button
+                                type="submit"
+                                disabled={form.processing}
+                                data-testid="save-settings-identity"
+                            >
+                                <Save className="size-4" aria-hidden="true" />
+                                {form.processing
+                                    ? 'Menyimpan…'
+                                    : 'Simpan Identitas Website'}
+                            </Button>
+                        </div>
+                    </form>
+                )}
 
-                    <HeroCard form={form} languages={languages} />
+                {activeTab === 'contact' && (
+                    <form
+                        onSubmit={(e) => {
+                            e.preventDefault();
+                            saveSection('contact');
+                        }}
+                        className="space-y-6"
+                    >
+                        <ContactCard form={form} />
+                        <WhatsappCard form={form} />
+                        <div className="flex justify-end">
+                            <Button
+                                type="submit"
+                                disabled={form.processing}
+                                data-testid="save-settings-contact"
+                            >
+                                <Save className="size-4" aria-hidden="true" />
+                                {form.processing
+                                    ? 'Menyimpan…'
+                                    : 'Simpan Kontak & Layanan'}
+                            </Button>
+                        </div>
+                    </form>
+                )}
 
-                    <StatsCard form={form} />
+                {canAccessSystem && activeTab === 'seo' && (
+                    <form
+                        onSubmit={(e) => {
+                            e.preventDefault();
+                            saveSection('seo');
+                        }}
+                        className="space-y-6"
+                    >
+                        <SeoCard form={form} />
+                        <div className="flex justify-end">
+                            <Button
+                                type="submit"
+                                disabled={form.processing}
+                                data-testid="save-settings-seo"
+                            >
+                                <Save className="size-4" aria-hidden="true" />
+                                {form.processing
+                                    ? 'Menyimpan…'
+                                    : 'Simpan Pengaturan SEO'}
+                            </Button>
+                        </div>
+                    </form>
+                )}
 
-                    <HomepagePortalCard form={form} languages={languages} />
+                {canAccessSystem && activeTab === 'languages' && (
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className="flex items-center gap-2">
+                                <Languages
+                                    className="size-5"
+                                    aria-hidden="true"
+                                />
+                                Bahasa Publikasi Website
+                            </CardTitle>
+                            <CardDescription>
+                                Aktifkan bahasa yang tersedia bagi pengunjung
+                                dan tentukan bahasa utama situs.
+                            </CardDescription>
+                        </CardHeader>
+                        <CardContent className="space-y-4">
+                            <p className="text-sm">
+                                Bahasa aktif saat ini:{' '}
+                                <strong>
+                                    {languages
+                                        .map(
+                                            (l) =>
+                                                `${l.name} (${l.code.toUpperCase()})`,
+                                        )
+                                        .join(', ')}
+                                </strong>
+                            </p>
+                            <Button asChild>
+                                <Link href={settingsLanguages.index.url()}>
+                                    Kelola Daftar Bahasa
+                                    <ExternalLink
+                                        className="size-3.5"
+                                        aria-hidden="true"
+                                    />
+                                </Link>
+                            </Button>
+                        </CardContent>
+                    </Card>
+                )}
 
-                    <CtaCopyCard form={form} languages={languages} />
+                {canAccessSystem && activeTab === 'ai' && (
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className="flex items-center gap-2">
+                                <Sparkles
+                                    className="size-5"
+                                    aria-hidden="true"
+                                />
+                                Asisten AI & Gaya Bahasa
+                            </CardTitle>
+                            <CardDescription>
+                                Atur pedoman gaya penulisan berita resmi serta
+                                koneksi provider AI untuk terjemahan, koreksi
+                                teks, dan chatbot FAQ.
+                            </CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                            <Button asChild>
+                                <Link href={aiAssistant.index.url()}>
+                                    Buka Pengaturan Asisten AI
+                                </Link>
+                            </Button>
+                        </CardContent>
+                    </Card>
+                )}
 
-                    <SurveyCard form={form} />
+                {canAccessSystem && activeTab === 'system' && (
+                    <div className="space-y-6">
+                        <form
+                            onSubmit={(e) => {
+                                e.preventDefault();
+                                saveSection('system');
+                            }}
+                            className="space-y-4"
+                        >
+                            <RetentionCard form={form} />
+                            <div className="flex justify-end">
+                                <Button
+                                    type="submit"
+                                    disabled={form.processing}
+                                    data-testid="save-settings-system"
+                                >
+                                    <Save
+                                        className="size-4"
+                                        aria-hidden="true"
+                                    />
+                                    {form.processing
+                                        ? 'Menyimpan…'
+                                        : 'Simpan Retensi Data'}
+                                </Button>
+                            </div>
+                        </form>
 
-                    <SectionTextsCard form={form} languages={languages} />
-
-                    <ContactCard form={form} />
-
-                    <FooterCard
-                        form={form}
-                        languages={languages}
-                        footerErrors={footerErrors}
-                    />
-
-                    <WhatsappCard form={form} />
-
-                    <RetentionCard form={form} />
-
-                    <Button type="submit" disabled={form.processing}>
-                        {form.processing ? 'Menyimpan…' : 'Simpan pengaturan'}
-                    </Button>
-                </form>
+                        <Card>
+                            <CardHeader>
+                                <CardTitle>Pemeliharaan Sistem</CardTitle>
+                                <CardDescription>
+                                    Akses cepat audit aktivitas pengguna dan
+                                    pencadangan basis data.
+                                </CardDescription>
+                            </CardHeader>
+                            <CardContent className="flex flex-wrap gap-3">
+                                <Button variant="outline" asChild>
+                                    <Link href={activityLog.index.url()}>
+                                        Log Aktivitas
+                                    </Link>
+                                </Button>
+                                <Button variant="outline" asChild>
+                                    <Link href={backups.index.url()}>
+                                        Cadangan Sistem
+                                    </Link>
+                                </Button>
+                            </CardContent>
+                        </Card>
+                    </div>
+                )}
             </div>
+
+            <UnsavedChangesDialog
+                open={unsavedGuard.pendingUrl !== null}
+                onStay={unsavedGuard.cancelLeave}
+                onLeave={unsavedGuard.confirmLeave}
+            />
         </>
     );
 }
@@ -142,6 +439,6 @@ export default function SiteSettingsIndex({
 SiteSettingsIndex.layout = {
     breadcrumbs: [
         { title: 'Admin', href: dashboard() },
-        { title: 'Pengaturan Situs', href: '/admin/settings' },
+        { title: 'Pengaturan Website', href: '/admin/settings' },
     ],
 };
