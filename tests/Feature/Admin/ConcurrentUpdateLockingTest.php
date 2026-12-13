@@ -33,9 +33,13 @@ uses(RefreshDatabase::class);
  *
  * Tiga proses PHP dijalankan serentak lewat Concurrency::run():
  *   1. "gerbang" mengunci baris target TANPA mengubahnya (meniru transaksi
- *      editor lain yang sedang berjalan) lalu menghitung request yang berblok;
+ *      editor lain yang sedang berjalan), mengumumkan "tertutup" lewat
+ *      advisory lock, lalu menunggu kedua sinyal tiba sebelum menghitung
+ *      request yang berblok;
  *   2. dua request PUT nyata (middleware → policy → validasi → controller)
- *      menunggu gerbang menutup, masuk, dan tertahan di lockForUpdate().
+ *      menunggu gerbang menutup, memberi sinyal tiba, masuk, dan tertahan
+ *      di lockForUpdate().
+ * Sinyal dibaca lewat pg_locks tanpa diambil agar tak ada sinyal palsu.
  * Begitu keduanya teramati berblok, gerbang commit. Hasilnya harus pasti
  * terlepas dari urutan eksekusi: tepat satu request menang, satu ditolak
  * basi, lock_version naik satu.
@@ -47,6 +51,19 @@ uses(RefreshDatabase::class);
 
 /** Koneksi kembar tanpa transaksi: baris di sini ter-commit agar terlihat di proses lain. */
 const COMMITTED_CONNECTION = 'lock-race-committed';
+
+/**
+ * Namespace advisory lock balapan (kolom classid di pg_locks).
+ *
+ * Sinyal antar-proses memakai advisory dua-kunci pg_advisory_lock(int, int)
+ * dan dibaca LEWAT pg_locks tanpa pernah diambil — pembaca try/unlock bisa
+ * saling mengecoh (try gagal karena requester lain, bukan gerbang) sehingga
+ * request terkirim sebelum row lock dipegang dan tak pernah teramati berblok.
+ *
+ * Konstanta ini hanya ada di proses induk; teruskan sebagai skalar ke closure
+ * anak (proses anak tak memuat berkas tes ini).
+ */
+const RACE_ADVISORY_NS = 20261213;
 
 beforeEach(function () {
     if (DB::connection()->getDriverName() !== 'pgsql') {
@@ -217,29 +234,31 @@ function raceConcurrentUpdates(Model $record, string $table, string $uri, array 
 {
     $recordId = (int) $record->getKey();
     $editorId = (int) $editor->getKey();
-    // Penanda gerbang; unik per record sehingga balapan lain tak ikut.
-    $gateKey = crc32("lock-race:{$table}:{$recordId}");
+    // Basis kunci advisory; unik per record sehingga balapan lain tak ikut.
+    // Muat int4: gerbang memakai +1, sinyal tiba requester +2/+3.
+    $keyBase = (int) (crc32("lock-race:{$table}:{$recordId}") % 200000000) * 10;
     // Nama sesi DB para request — dipakai gerbang untuk menghitung yang berblok.
-    $requesterName = "lock-race-requester-{$gateKey}";
+    $requesterName = "lock-race-requester-{$keyBase}";
 
     return Concurrency::run([
-        'gate' => holdRowLockUntilTwoWait($table, $recordId, $gateKey, $requesterName),
-        'first' => sendUpdateAfterGateCloses($uri, $firstPayload, $editorId, $gateKey, $requesterName),
-        'second' => sendUpdateAfterGateCloses($uri, $secondPayload, $editorId, $gateKey, $requesterName),
+        'gate' => holdRowLockUntilTwoWait($table, $recordId, $keyBase, RACE_ADVISORY_NS, $requesterName),
+        'first' => sendUpdateAfterGateCloses($uri, $firstPayload, $editorId, $keyBase, RACE_ADVISORY_NS, 0, $requesterName),
+        'second' => sendUpdateAfterGateCloses($uri, $secondPayload, $editorId, $keyBase, RACE_ADVISORY_NS, 1, $requesterName),
     ], timeout: 60);
 }
 
 /**
  * Tugas proses "gerbang": pegang row lock baris target tanpa mengubahnya,
- * lalu tunggu dua request berblok menunggu lock ini sebelum commit.
+ * umumkan "gerbang tertutup", tunggu kedua request tiba, lalu tunggu keduanya
+ * berblok menunggu lock ini sebelum commit.
  *
  * Closure dijalankan di proses PHP lain — hanya boleh menangkap nilai skalar.
  *
  * @return array{maxWaiting: int}
  */
-function holdRowLockUntilTwoWait(string $table, int $recordId, int $gateKey, string $requesterName): Closure
+function holdRowLockUntilTwoWait(string $table, int $recordId, int $keyBase, int $advisoryNs, string $requesterName): Closure
 {
-    return function () use ($table, $recordId, $gateKey, $requesterName): array {
+    return function () use ($table, $recordId, $keyBase, $advisoryNs, $requesterName): array {
         DB::beginTransaction();
 
         try {
@@ -247,7 +266,24 @@ function holdRowLockUntilTwoWait(string $table, int $recordId, int $gateKey, str
 
             // Umumkan "gerbang tertutup" (dibaca sendUpdateAfterGateCloses).
             // Lock sesi ini lepas saat proses keluar.
-            DB::select('select pg_advisory_lock(?)', [$gateKey]);
+            DB::select('select pg_advisory_lock(?, ?)', [$advisoryNs, $keyBase + 1]);
+
+            // Tunggu kedua sinyal tiba dulu: batas observasi berblok tak boleh
+            // habis hanya karena boot/requester lambat di runner CI.
+            $arrivalDeadline = microtime(true) + 30;
+
+            do {
+                $arrived = (int) DB::scalar(
+                    "select count(*) from pg_locks where locktype = 'advisory' and granted and classid = ? and objid in (?, ?)",
+                    [$advisoryNs, $keyBase + 2, $keyBase + 3],
+                );
+
+                if ($arrived >= 2) {
+                    break;
+                }
+
+                usleep(20_000);
+            } while (microtime(true) < $arrivalDeadline);
 
             $maxWaiting = 0;
             $deadline = microtime(true) + 15;
@@ -286,19 +322,20 @@ function holdRowLockUntilTwoWait(string $table, int $recordId, int $gateKey, str
  * @param  array<string, mixed>  $payload
  * @return array{status: int, lockError: ?string}
  */
-function sendUpdateAfterGateCloses(string $uri, array $payload, int $editorId, int $gateKey, string $requesterName): Closure
+function sendUpdateAfterGateCloses(string $uri, array $payload, int $editorId, int $keyBase, int $advisoryNs, int $slot, string $requesterName): Closure
 {
-    return function () use ($uri, $payload, $editorId, $gateKey, $requesterName): array {
+    return function () use ($uri, $payload, $editorId, $keyBase, $advisoryNs, $slot, $requesterName): array {
         // Tandai sesi DB agar gerbang bisa menghitung request yang berblok.
         DB::statement('set application_name = '.DB::getPdo()->quote($requesterName));
 
-        $deadline = microtime(true) + 15;
+        $deadline = microtime(true) + 30;
 
-        // try berhasil = gerbang belum menutup (lepas lagi). try gagal =
-        // gerbang memegangnya, artinya row lock sudah dipegang.
-        while ((int) DB::scalar('select case when pg_try_advisory_lock(?) then 1 else 0 end', [$gateKey]) === 1) {
-            DB::select('select pg_advisory_unlock(?)', [$gateKey]);
-
+        // Tunggu "gerbang tertutup" LEWAT pg_locks (baca saja, tanpa mengambil
+        // lock): try/unlock requester lain bisa salah dibaca sebagai gerbang.
+        while ((int) DB::scalar(
+            "select count(*) from pg_locks where locktype = 'advisory' and granted and classid = ? and objid = ?",
+            [$advisoryNs, $keyBase + 1],
+        ) < 1) {
             if (microtime(true) > $deadline) {
                 throw new RuntimeException("Gerbang lock untuk [{$uri}] tidak kunjung menutup.");
             }
@@ -307,6 +344,11 @@ function sendUpdateAfterGateCloses(string $uri, array $payload, int $editorId, i
         }
 
         Auth::guard('web')->setUser(User::query()->findOrFail($editorId));
+
+        // Sinyal tiba (kunci unik per slot) tepat sebelum request dikirim agar
+        // gerbang tahu keduanya sudah jalan sebelum mengamati status berblok.
+        // Lock sesi ini lepas saat proses keluar.
+        DB::select('select pg_advisory_lock(?, ?)', [$advisoryNs, $keyBase + 2 + $slot]);
 
         $response = app(HttpKernel::class)->handle(Request::create($uri, 'PUT', $payload));
         $errors = session()->get('errors');
