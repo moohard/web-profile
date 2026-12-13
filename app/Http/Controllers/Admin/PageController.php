@@ -14,11 +14,13 @@ use App\Models\PageTranslation;
 use App\Models\User;
 use App\Services\Html\Sanitizer;
 use App\Support\ContentSlug;
+use App\Support\LocaleUrl;
 use App\Support\OptimisticLock;
 use App\Support\Pages\PageTemplateRegistry;
 use App\Support\PublicLayoutProps;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
@@ -36,7 +38,10 @@ class PageController extends Controller
         $this->authorize('viewAny', Page::class);
 
         $currentLanguageId = Language::current()->id;
+        $languages = Language::active()->get(['id', 'code', 'name']);
         $statusFilter = $request->string('status')->value() ?: null;
+        $searchFilter = trim($request->string('search')->value()) ?: null;
+        $translationFilter = $request->string('translation')->value() ?: null;
 
         $pages = Page::query()
             ->with('translations')
@@ -47,15 +52,36 @@ class PageController extends Controller
                     fn ($q) => $q->where('language_id', $currentLanguageId)->where('status', $statusFilter),
                 ),
             )
+            ->when(
+                $searchFilter !== null,
+                fn ($query) => $query->whereHas(
+                    'translations',
+                    fn ($q) => $q->whereRaw('LOWER(title) LIKE ?', ['%'.mb_strtolower($searchFilter).'%']),
+                ),
+            )
+            ->when(
+                $translationFilter === 'incomplete' && $languages->count() > 1,
+                fn ($query) => $query->has('translations', '<', $languages->count()),
+            )
             ->latest('updated_at')
             ->paginate(20)
             ->withQueryString()
-            ->through(fn (Page $page): array => $this->toSummary($page, $currentLanguageId));
+            ->through(fn (Page $page): array => $this->toSummary($page, $currentLanguageId, $languages));
 
         return Inertia::render('admin/pages/index', [
             'pages' => $pages,
+            'languages' => $languages
+                ->map(fn (Language $lang): array => [
+                    'id' => $lang->id,
+                    'code' => $lang->code,
+                    'name' => $lang->name,
+                ])
+                ->values()
+                ->all(),
             'filters' => [
                 'status' => $statusFilter,
+                'search' => $searchFilter,
+                'translation' => $translationFilter,
             ],
         ]);
     }
@@ -209,6 +235,91 @@ class PageController extends Controller
     }
 
     /**
+     * Gandakan halaman sebagai draf baru.
+     */
+    public function duplicate(Page $page): RedirectResponse
+    {
+        $this->authorize('create', Page::class);
+        $this->authorize('update', $page);
+
+        $page->load('translations');
+
+        $copy = DB::transaction(function () use ($page): Page {
+            $cloned = Page::query()->create([
+                'mode' => $page->mode,
+                'template_key' => $page->template_key,
+                'hero_enabled' => $page->hero_enabled,
+                'hero_image' => $page->hero_image,
+                'sidebar_enabled' => $page->sidebar_enabled,
+            ]);
+
+            foreach ($page->translations as $tr) {
+                $newTitle = trim($tr->title) !== '' ? "{$tr->title} (Salinan)" : "Halaman #{$cloned->id} (Salinan)";
+                $newSlug = ContentSlug::unique(
+                    PageTranslation::class,
+                    $newTitle,
+                    null,
+                    'slug',
+                    ['language_id' => $tr->language_id],
+                );
+
+                $cloned->translations()->create([
+                    'language_id' => $tr->language_id,
+                    'title' => $newTitle,
+                    'slug' => $newSlug,
+                    'content' => $tr->content,
+                    'hero_heading' => $tr->hero_heading,
+                    'hero_subheading' => $tr->hero_subheading,
+                    'hero_cta_text' => $tr->hero_cta_text,
+                    'hero_cta_link' => $tr->hero_cta_link,
+                    'status' => 'Draft',
+                    'meta_title' => $tr->meta_title,
+                    'meta_description' => $tr->meta_description,
+                ]);
+            }
+
+            return $cloned;
+        });
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Halaman berhasil diduplikat sebagai draf.']);
+
+        return redirect()->route('admin.pages.edit', $copy->id);
+    }
+
+    /**
+     * Aksi massal halaman dengan pemeriksaan otorisasi per baris.
+     */
+    public function bulk(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'action' => ['required', 'string', 'in:trash'],
+            'ids' => ['required', 'array', 'min:1', 'max:100'],
+            'ids.*' => ['integer'],
+        ]);
+
+        $ids = array_values(array_unique(array_map('intval', $validated['ids'])));
+        $targets = Page::query()->whereIn('id', $ids)->get();
+
+        foreach ($targets as $target) {
+            $this->authorize('delete', $target);
+        }
+
+        DB::transaction(function () use ($targets): void {
+            foreach ($targets as $target) {
+                $target->delete();
+            }
+        });
+
+        PublicLayoutProps::flushCache();
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => count($targets).' halaman dipindahkan ke sampah.',
+        ]);
+
+        return back();
+    }
+
+    /**
      * Upsert translation per bahasa untuk halaman — hanya menambah/mengubah,
      * tidak menghapus translation bahasa yang tak disertakan di request.
      * Slug dijaga unik per bahasa (constraint DB: unique(language_id, slug)).
@@ -255,20 +366,49 @@ class PageController extends Controller
     }
 
     /**
-     * @return array{id: int, title: string, mode: string, status: ?string, updated_at: string, editUrl: string}
+     * @param  Collection<int, Language>  $languages
+     * @return array{id: int, title: string, mode: string, template_key: string, status: ?string, statuses: array<int, array{code: string, name: string, status: ?string}>, updated_at: string, editUrl: string, publicUrl: ?string}
      */
-    private function toSummary(Page $page, int $currentLanguageId): array
+    private function toSummary(Page $page, int $currentLanguageId, Collection $languages): array
     {
         $translation = $page->translations->firstWhere('language_id', $currentLanguageId)
             ?? $page->translations->first();
 
+        $liveTranslation = $page->translations->first(
+            fn (PageTranslation $tr): bool => $tr->language_id === $currentLanguageId && $tr->status === 'Published',
+        ) ?? $page->translations->first(
+            fn (PageTranslation $tr): bool => $tr->status === 'Published',
+        );
+
+        $publicUrl = null;
+
+        if ($liveTranslation !== null && $liveTranslation->slug !== '') {
+            $matchedLanguage = $languages->firstWhere('id', $liveTranslation->language_id);
+            $langCode = $matchedLanguage !== null ? $matchedLanguage->code : app()->getLocale();
+            $publicUrl = LocaleUrl::for($langCode, '/'.$liveTranslation->slug);
+        }
+
         return [
             'id' => $page->id,
-            'title' => $translation !== null ? $translation->title : '(tanpa judul)',
+            'title' => $translation !== null && $translation->title !== '' ? $translation->title : '(tanpa judul)',
             'mode' => $page->mode->value,
+            'template_key' => $page->template_key,
             'status' => $translation?->status,
+            'statuses' => $languages
+                ->map(function (Language $lang) use ($page): array {
+                    $tr = $page->translations->firstWhere('language_id', $lang->id);
+
+                    return [
+                        'code' => $lang->code,
+                        'name' => $lang->name,
+                        'status' => $tr?->status,
+                    ];
+                })
+                ->values()
+                ->all(),
             'updated_at' => $page->updated_at?->toIso8601String() ?? '',
             'editUrl' => route('admin.pages.edit', $page->id),
+            'publicUrl' => $publicUrl,
         ];
     }
 

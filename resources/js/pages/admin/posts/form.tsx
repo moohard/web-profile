@@ -182,18 +182,24 @@ function buildInitialTranslations(
 
 export default function PostForm({
     post,
+    initialTypeSlug = null,
     languages,
     contentTypes,
     categories,
     tags,
 }: {
     post: PostData | null;
+    initialTypeSlug?: string | null;
     languages: LanguageOption[];
     contentTypes: ContentTypeOption[];
     categories: CategoryOption[];
     tags: TagOption[];
 }) {
     const isEditing = post !== null;
+    const preselectedType =
+        initialTypeSlug !== null
+            ? contentTypes.find((ct) => ct.slug === initialTypeSlug)
+            : undefined;
 
     /** Backend selalu mengurutkan bahasa default sebagai opsi pertama. */
     const defaultLanguage = languages[0];
@@ -206,7 +212,8 @@ export default function PostForm({
 
     const form = useForm<PostFormData>({
         lock_version: post?.lock_version ?? 0,
-        type_id: post?.type_id ?? contentTypes[0]?.id ?? null,
+        type_id:
+            post?.type_id ?? preselectedType?.id ?? contentTypes[0]?.id ?? null,
         category_id: post?.category_id ?? null,
         tags: post?.tag_ids ?? [],
         featured_media_id: post?.featured_media?.id ?? null,
@@ -450,14 +457,19 @@ export default function PostForm({
         }
     }
 
+    const activeTypeName =
+        contentTypes.find((ct) => ct.id === form.data.type_id)?.name ??
+        'Konten';
+    const headingLabel = isEditing
+        ? `Ubah ${activeTypeName}`
+        : `Tambah ${activeTypeName}`;
+
     return (
         <>
-            <Head title={isEditing ? 'Ubah Post' : 'Tambah Post'} />
+            <Head title={headingLabel} />
             <div className="space-y-6 p-6">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                    <h1 className="text-2xl font-semibold">
-                        {isEditing ? 'Ubah post' : 'Tambah post'}
-                    </h1>
+                    <h1 className="text-2xl font-semibold">{headingLabel}</h1>
                     <EditorSaveStatus
                         isDirty={form.isDirty}
                         isProcessing={form.processing}

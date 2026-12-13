@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Actions\Posts\PermanentlyDeletePost;
 use App\Actions\Posts\SyncPostFeaturedMedia;
+use App\Enums\PostStatus;
 use App\Enums\UserRole;
 use App\Exceptions\StaleRecordException;
 use App\Http\Controllers\Controller;
@@ -20,6 +21,7 @@ use App\Models\User;
 use App\Services\Html\Sanitizer;
 use App\Support\Categories\CategoryTree;
 use App\Support\ContentSlug;
+use App\Support\LocaleUrl;
 use App\Support\OptimisticLock;
 use App\Support\Posts\PostFeaturedImage;
 use App\Support\PublicLayoutProps;
@@ -46,6 +48,11 @@ class PostController extends Controller
         $languages = Language::active()->get(['id', 'code', 'name']);
         $typeFilter = $request->string('type')->value() ?: null;
         $statusFilter = $request->string('status')->value() ?: null;
+        $searchFilter = trim($request->string('search')->value()) ?: null;
+        $categoryFilter = $request->filled('category_id') ? (int) $request->input('category_id') : null;
+        $translationFilter = $request->string('translation')->value() ?: null;
+        $dateFromFilter = $request->string('date_from')->value() ?: null;
+        $dateToFilter = $request->string('date_to')->value() ?: null;
 
         $posts = Post::query()
             ->with(['type.translations', 'translations', 'author'])
@@ -61,8 +68,31 @@ class PostController extends Controller
                 ),
             )
             ->when(
+                $searchFilter !== null,
+                fn ($query) => $query->whereHas(
+                    'translations',
+                    fn ($q) => $q->whereRaw('LOWER(title) LIKE ?', ['%'.mb_strtolower($searchFilter).'%']),
+                ),
+            )
+            ->when(
+                $categoryFilter !== null && $categoryFilter > 0,
+                fn ($query) => $query->where('category_id', $categoryFilter),
+            )
+            ->when(
+                $translationFilter === 'incomplete' && $languages->count() > 1,
+                fn ($query) => $query->has('translations', '<', $languages->count()),
+            )
+            ->when(
+                $dateFromFilter !== null,
+                fn ($query) => $query->whereDate('updated_at', '>=', $dateFromFilter),
+            )
+            ->when(
+                $dateToFilter !== null,
+                fn ($query) => $query->whereDate('updated_at', '<=', $dateToFilter),
+            )
+            ->when(
                 $this->isAuthorScoped($user),
-                fn ($query) => $query->where('author_id', $user->id),
+                fn ($query) => $query->where('author_id', $user?->id),
             )
             ->latest('updated_at')
             ->paginate(20)
@@ -72,6 +102,7 @@ class PostController extends Controller
         return Inertia::render('admin/posts/index', [
             'posts' => $posts,
             'contentTypes' => $this->contentTypeOptions(),
+            'categories' => $this->categoryOptions(),
             'languages' => $languages
                 ->map(fn (Language $language): array => [
                     'id' => $language->id,
@@ -83,6 +114,11 @@ class PostController extends Controller
             'filters' => [
                 'type' => $typeFilter,
                 'status' => $statusFilter,
+                'search' => $searchFilter,
+                'category_id' => $categoryFilter,
+                'translation' => $translationFilter,
+                'date_from' => $dateFromFilter,
+                'date_to' => $dateToFilter,
             ],
         ]);
     }
@@ -111,16 +147,23 @@ class PostController extends Controller
     }
 
     /**
-     * Form pembuatan post baru.
+     * Form pembuatan post baru dengan pemilihan otomatis jenis konten aktif bila ada.
      */
-    public function create(): Response
+    public function create(Request $request): Response
     {
         $this->authorize('create', Post::class);
 
+        $requestedType = $request->string('type')->value() ?: null;
+        $options = $this->contentTypeOptions();
+        $validSlugs = array_column($options, 'slug');
+
         return Inertia::render('admin/posts/form', [
             'post' => null,
+            'initialTypeSlug' => ($requestedType !== null && in_array($requestedType, $validSlugs, true))
+                ? $requestedType
+                : null,
             'languages' => $this->languageOptions(),
-            'contentTypes' => $this->contentTypeOptions(),
+            'contentTypes' => $options,
             'categories' => $this->categoryOptions(),
             'tags' => $this->tagOptions(),
         ]);
@@ -247,9 +290,98 @@ class PostController extends Controller
 
         $permanentlyDelete($post);
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Post dihapus permanen.']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Konten dihapus permanen.']);
 
         return redirect()->route('admin.posts.trash');
+    }
+
+    /**
+     * Gandakan post sebagai draf baru milik pengguna aktif.
+     */
+    public function duplicate(Request $request, Post $post): RedirectResponse
+    {
+        $this->authorize('create', Post::class);
+        $this->authorize('update', $post);
+
+        $post->load(['translations', 'tags', 'media']);
+        $userId = $request->user()?->id;
+
+        $copy = DB::transaction(function () use ($post, $userId): Post {
+            $cloned = Post::query()->create([
+                'type_id' => $post->type_id,
+                'category_id' => $post->category_id,
+                'author_id' => $userId,
+            ]);
+
+            $cloned->tags()->sync($post->tags->pluck('id')->all());
+
+            $featured = $post->getFirstMedia('featured');
+
+            if ($featured !== null) {
+                $featured->copy($cloned, 'featured');
+            }
+
+            foreach ($post->translations as $tr) {
+                $newTitle = trim($tr->title) !== '' ? "{$tr->title} (Salinan)" : "Draf #{$cloned->id} (Salinan)";
+                $newSlug = ContentSlug::unique(
+                    PostTranslation::class,
+                    $newTitle,
+                    null,
+                    'slug',
+                    ['language_id' => $tr->language_id],
+                );
+
+                $cloned->translations()->create([
+                    'language_id' => $tr->language_id,
+                    'title' => $newTitle,
+                    'slug' => $newSlug,
+                    'body' => $tr->body,
+                    'status' => PostStatus::Draft->value,
+                    'published_at' => null,
+                    'meta_title' => $tr->meta_title,
+                    'meta_description' => $tr->meta_description,
+                ]);
+            }
+
+            return $cloned;
+        });
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Konten berhasil diduplikat sebagai draf.']);
+
+        return redirect()->route('admin.posts.edit', $copy->id);
+    }
+
+    /**
+     * Aksi massal aman dengan pemeriksaan izin pada setiap baris sebelum eksekusi.
+     */
+    public function bulk(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'action' => ['required', 'string', 'in:trash'],
+            'ids' => ['required', 'array', 'min:1', 'max:100'],
+            'ids.*' => ['integer'],
+        ]);
+
+        $ids = array_values(array_unique(array_map('intval', $validated['ids'])));
+        $targets = Post::query()->whereIn('id', $ids)->get();
+
+        foreach ($targets as $target) {
+            $this->authorize('delete', $target);
+        }
+
+        DB::transaction(function () use ($targets): void {
+            foreach ($targets as $target) {
+                $target->delete();
+            }
+        });
+
+        PublicLayoutProps::flushCache();
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => count($targets).' konten dipindahkan ke sampah.',
+        ]);
+
+        return back();
     }
 
     /**
@@ -300,7 +432,7 @@ class PostController extends Controller
 
     /**
      * @param  Collection<int, Language>  $languages
-     * @return array{id: int, title: string, typeName: string, typeSlug: string, status: ?string, statuses: array<int, array{code: string, label: string, name: string, status: ?string}>, author: string, updated_at: string, editUrl: string}
+     * @return array{id: int, title: string, typeName: string, typeSlug: string, status: ?string, statuses: array<int, array{code: string, label: string, name: string, status: ?string, isScheduled: bool, published_at: ?string}>, author: string, updated_at: string, editUrl: string, publicUrl: ?string}
      */
     private function toSummary(
         Post $post,
@@ -313,21 +445,44 @@ class PostController extends Controller
         $typeTranslation = $post->type->translations->firstWhere('language_id', $currentLanguageId)
             ?? $post->type->translations->first();
 
+        $liveTranslation = $post->translations->first(function (PostTranslation $tr) use ($currentLanguageId): bool {
+            return $tr->language_id === $currentLanguageId
+                && $tr->status === PostStatus::Published
+                && ($tr->published_at === null || $tr->published_at->lte(now()));
+        }) ?? $post->translations->first(function (PostTranslation $tr): bool {
+            return $tr->status === PostStatus::Published
+                && ($tr->published_at === null || $tr->published_at->lte(now()));
+        });
+
+        $publicUrl = null;
+
+        if ($liveTranslation !== null && $liveTranslation->slug !== '') {
+            $matchedLanguage = $languages->firstWhere('id', $liveTranslation->language_id);
+            $langCode = $matchedLanguage !== null ? $matchedLanguage->code : app()->getLocale();
+            $publicUrl = LocaleUrl::for($langCode, '/'.$post->type->slug.'/'.$liveTranslation->slug);
+        }
+
         return [
             'id' => $post->id,
-            'title' => $translation !== null ? $translation->title : '(tanpa judul)',
+            'title' => $translation !== null && $translation->title !== '' ? $translation->title : '(tanpa judul)',
             'typeName' => $typeTranslation !== null ? $typeTranslation->name : $post->type->slug,
             'typeSlug' => $post->type->slug,
             'status' => $translation?->status?->value,
             'statuses' => $languages
                 ->map(function (Language $language) use ($post): array {
                     $tr = $post->translations->firstWhere('language_id', $language->id);
+                    $isScheduled = $tr !== null
+                        && $tr->status === PostStatus::Published
+                        && $tr->published_at !== null
+                        && $tr->published_at->isFuture();
 
                     return [
                         'code' => $language->code,
                         'label' => strtoupper($language->code),
                         'name' => $language->name,
                         'status' => $tr?->status?->value,
+                        'isScheduled' => $isScheduled,
+                        'published_at' => $tr?->published_at?->toIso8601String(),
                     ];
                 })
                 ->values()
@@ -335,6 +490,7 @@ class PostController extends Controller
             'author' => $post->author !== null ? $post->author->name : '-',
             'updated_at' => $post->updated_at?->toIso8601String() ?? '',
             'editUrl' => route('admin.posts.edit', $post->id),
+            'publicUrl' => $publicUrl,
         ];
     }
 

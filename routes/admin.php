@@ -58,8 +58,10 @@ Route::prefix('posts')->name('posts.')->group(function (): void {
     Route::get('/trash', [PostController::class, 'trash'])->name('trash');
     Route::get('/create', [PostController::class, 'create'])->name('create');
     Route::post('/preview', PostPreviewController::class)->name('preview');
+    Route::post('/bulk', [PostController::class, 'bulk'])->name('bulk');
     Route::post('/', [PostController::class, 'store'])->name('store');
     Route::get('/{post}/edit', [PostController::class, 'edit'])->name('edit');
+    Route::post('/{post}/duplicate', [PostController::class, 'duplicate'])->name('duplicate');
     Route::get('/{post}/revisions', PostRevisionController::class)->name('revisions');
     Route::put('/{post}', [PostController::class, 'update'])->name('update');
     Route::patch('/{post}/restore', [PostController::class, 'restore'])->name('restore')->withTrashed();
@@ -72,8 +74,10 @@ Route::prefix('pages')->name('pages.')->group(function (): void {
     Route::get('/trash', [PageController::class, 'trash'])->name('trash');
     Route::get('/create', [PageController::class, 'create'])->name('create');
     Route::post('/preview', PagePreviewController::class)->name('preview');
+    Route::post('/bulk', [PageController::class, 'bulk'])->name('bulk');
     Route::post('/', [PageController::class, 'store'])->name('store');
     Route::get('/{page}/edit', [PageController::class, 'edit'])->name('edit');
+    Route::post('/{page}/duplicate', [PageController::class, 'duplicate'])->name('duplicate');
     Route::get('/{page}/revisions', PageRevisionController::class)->name('revisions');
     Route::put('/{page}', [PageController::class, 'update'])->name('update');
     Route::patch('/{page}/restore', [PageController::class, 'restore'])->name('restore')->withTrashed();
