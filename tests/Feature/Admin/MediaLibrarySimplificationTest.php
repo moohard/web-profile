@@ -8,6 +8,8 @@ use App\Models\ContentType;
 use App\Models\Gallery;
 use App\Models\GalleryImage;
 use App\Models\Language;
+use App\Models\Page;
+use App\Models\PageTranslation;
 use App\Models\Post;
 use App\Models\PostTranslation;
 use App\Models\User;
@@ -259,4 +261,31 @@ it('menutup celah IDOR media pada post di sampah, menyamarkan label pemakaian li
 
     $this->artisan('media:prune-orphans', ['--days' => 7])->assertSuccessful();
     expect(Media::query()->find($galleryMedia->id))->not->toBeNull();
+
+    // 5. Gambar inline di dalam JSON PageTranslation.content juga wajib terdeteksi (baik di SQLite maupun PostgreSQL)
+    $pageInlineResp = $this->actingAs($editor)->postJson('/admin/media/quick-upload', [
+        'file' => UploadedFile::fake()->image('inline-halaman-json.jpg', 400, 300),
+    ])->assertSuccessful();
+    $pageInlineMedia = Media::query()->findOrFail((int) $pageInlineResp->json('data.id'));
+
+    $pageModel = Page::factory()->create();
+    PageTranslation::factory()->for($pageModel)->create([
+        'language_id' => $langId,
+        'title' => 'Sejarah Pengadilan',
+        'slug' => 'sejarah-pengadilan-inline',
+        'content' => ['html' => '<p><img src="'.$pageInlineMedia->getUrl().'" alt="Sejarah" /></p>'],
+        'status' => 'Published',
+    ]);
+    $pageInlineMedia->model()->update(['created_at' => now()->subDays(15)]);
+
+    $this->actingAs($editor)
+        ->get('/admin/media?search=inline-halaman-json')
+        ->assertSuccessful()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('media.data.0.usage_count', 1)
+            ->where('media.data.0.usages.0.label', 'Halaman: Sejarah Pengadilan')
+        );
+
+    $this->artisan('media:prune-orphans', ['--days' => 7])->assertSuccessful();
+    expect(Media::query()->find($pageInlineMedia->id))->not->toBeNull();
 });

@@ -184,14 +184,17 @@ export default function PagesIndex({
         {
             key: 'title',
             header: 'Judul Halaman',
-            render: (row) => (
-                <Link
-                    href={pagesRoutes.edit.url(row.id)}
-                    className="font-medium hover:underline"
-                >
-                    {row.title}
-                </Link>
-            ),
+            render: (row) =>
+                row.canEdit !== false ? (
+                    <Link
+                        href={pagesRoutes.edit.url(row.id)}
+                        className="font-medium hover:underline"
+                    >
+                        {row.title}
+                    </Link>
+                ) : (
+                    <span className="font-medium">{row.title}</span>
+                ),
         },
         {
             key: 'mode',

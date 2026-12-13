@@ -128,9 +128,11 @@ class MediaUsageFinder
         $pageTranslations = $uniquePathNeedles === []
             ? collect()
             : PageTranslation::query()
-                ->where(function (Builder $query) use ($uniquePathNeedles): void {
+                ->where(function ($query) use ($uniquePathNeedles): void {
                     foreach ($uniquePathNeedles as $needle) {
-                        $query->orWhereRaw("LOWER(CAST(content AS TEXT)) LIKE ? ESCAPE '\\'", [SqlLike::contains($needle)]);
+                        $fileName = basename($needle);
+                        $token = $fileName !== '' ? $fileName : $needle;
+                        $query->orWhereRaw("LOWER(CAST(content AS TEXT)) LIKE ? ESCAPE '\\'", [SqlLike::contains($token)]);
                     }
                 })
                 ->get(['page_id', 'language_id', 'title', 'content']);
