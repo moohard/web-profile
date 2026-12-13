@@ -12,6 +12,7 @@ use App\Models\Page;
 use App\Models\PageTranslation;
 use App\Models\Post;
 use App\Models\User;
+use App\Support\OptimisticLock;
 use Illuminate\Contracts\Http\Kernel as HttpKernel;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -31,6 +32,11 @@ uses(RefreshDatabase::class);
  * Bukti serialisasi optimistic locking terhadap dua request yang BENAR-BENAR
  * bersamaan — bukan stale form berurutan seperti tes lain.
  *
+ * Prasyarat: database tes eksklusif/disposable — bukan paralel maupun
+ * dipakai suite lain. Fixture di-commit di luar transaksi, dibersihkan lewat
+ * watermark id audit log, lalu tabel User diperiksa kosong; keduanya hanya
+ * benar bila tak ada proses lain menulis ke database ini.
+ *
  * Tiga proses PHP dijalankan serentak lewat Concurrency::run():
  *   1. "gerbang" mengunci baris target TANPA mengubahnya (meniru transaksi
  *      editor lain yang sedang berjalan), mengumumkan "tertutup" lewat
@@ -44,9 +50,11 @@ uses(RefreshDatabase::class);
  * terlepas dari urutan eksekusi: tepat satu request menang, satu ditolak
  * basi, lock_version naik satu.
  *
- * Regresi yang ditangkap: tanpa lockForUpdate() request tak pernah berblok;
- * cek token di luar transaksi atau memakai model pra-lock membuat keduanya
- * menang (lost update).
+ * Regresi yang ditangkap lewat INVARIAN HASIL, bukan sekadar "teramati
+ * berblok": tanpa lockForUpdate() request TETAP berblok — di UPDATE, karena
+ * gerbang memegang FOR UPDATE — jadi asersi berbloknya saja tak cukup.
+ * Yang gagal ialah invarian satu pemenang: tanpa lockForUpdate(), atau bila
+ * cek token memakai model pra-lock, kedua request menang (lost update).
  */
 
 /** Koneksi kembar tanpa transaksi: baris di sini ter-commit agar terlihat di proses lain. */
@@ -79,6 +87,12 @@ beforeEach(function () {
         config('database.connections.'.$this->originalConnection),
     );
     config()->set('database.default', COMMITTED_CONNECTION);
+
+    // Gagal cepat dengan pesan jelas bila prasyarat DB eksklusif dilanggar
+    // (suite paralel / DB dipakai proses lain) — bukan saat pembersihan.
+    expect(User::query()->doesntExist())->toBeTrue(
+        'Butuh database tes eksklusif: tabel User harus kosong sebelum balapan.',
+    );
 
     $this->activityLogMark = (int) Activity::query()->max('id');
     $this->roleExisted = Role::query()->where('name', UserRole::Editor->value)->exists();
@@ -294,6 +308,11 @@ function holdRowLockUntilTwoWait(string $table, int $recordId, int $keyBase, int
                 // transactionid), penunggu kedua menunggu tuple lock per-baris
                 // yang dipegang penunggu pertama (locktype tuple). Keduanya
                 // berstatus menunggu lock — hitung lewat pg_stat_activity.
+                // Snapshot statistik dibuang tiap putaran: tampilan statistik
+                // dibaca dari dalam transaksi yang masih berjalan, dan tanpa
+                // ini tiap putaran mengulang snapshot sejak pembacaan pertama.
+                DB::select('select pg_stat_clear_snapshot()');
+
                 $waiting = (int) DB::scalar(
                     'select count(*) from pg_stat_activity where application_name = ? and wait_event_type = ?',
                     [$requesterName, 'Lock'],
@@ -380,6 +399,12 @@ function winningTitle(array $race, array $firstPayload, array $secondPayload): s
     $firstRejected = $race['first']['lockError'] !== null;
 
     expect($firstRejected)->toBe($race['second']['lockError'] === null, 'tepat satu request yang ditolak karena token basi');
+
+    // Penolakan wajib karena token basi — pesan "diubah orang lain" — bukan
+    // pesan token tak dikenal (tab lama) maupun error lain pada field itu.
+    $loser = $firstRejected ? $race['first'] : $race['second'];
+
+    expect($loser['lockError'])->toBe(OptimisticLock::message());
 
     $winner = $firstRejected ? $secondPayload : $firstPayload;
 
