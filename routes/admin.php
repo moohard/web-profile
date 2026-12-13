@@ -16,6 +16,7 @@ use App\Http\Controllers\Admin\ExportController;
 use App\Http\Controllers\Admin\FaqChatLogController;
 use App\Http\Controllers\Admin\GalleryController;
 use App\Http\Controllers\Admin\HomepageLinkController;
+use App\Http\Controllers\Admin\HomepageManagerController;
 use App\Http\Controllers\Admin\InnovationController;
 use App\Http\Controllers\Admin\IntegrityZoneController;
 use App\Http\Controllers\Admin\LanguageController;
@@ -98,6 +99,8 @@ Route::resource('widgets', WidgetController::class)
     ->only(['index', 'store', 'update', 'destroy'])
     ->middleware('permission:admin.access-appearance');
 Route::middleware('permission:admin.access-appearance')->group(function (): void {
+    Route::get('/homepage', [HomepageManagerController::class, 'index'])->name('homepage.index');
+    Route::patch('/homepage/{section}', [HomepageManagerController::class, 'updateSection'])->name('homepage.update-section');
     Route::resource('awards', AwardController::class)->except(['show']);
     Route::resource('banners', BannerController::class)->except(['show']);
     Route::resource('innovations', InnovationController::class)->except(['show']);
