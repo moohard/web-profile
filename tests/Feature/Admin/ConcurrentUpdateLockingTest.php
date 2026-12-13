@@ -116,6 +116,11 @@ beforeEach(function () {
 
     $this->editor = User::factory()->create();
     $this->editor->assignRole(UserRole::Editor->value);
+
+    // Penanda setup tuntas: bila guard/beforeEach gagal di tengah jalan,
+    // afterEach tak boleh membersihkan state fixture yang belum diinisialisasi
+    // (pesan fail-fast asli tak boleh tertutup error teardown).
+    $this->fixturesReady = true;
 });
 
 afterEach(function () {
@@ -124,6 +129,12 @@ afterEach(function () {
     }
 
     try {
+        // Setup gagal (mis. guard DB eksklusif): lewati cleanup fixture yang
+        // belum diinisialisasi agar pesan fail-fast asli tetap terlihat.
+        if (! isset($this->fixturesReady)) {
+            return;
+        }
+
         if (isset($this->racedPost)) {
             app(PermanentlyDeletePost::class)($this->racedPost);
         }

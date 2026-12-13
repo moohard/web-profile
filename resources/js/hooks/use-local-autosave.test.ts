@@ -101,6 +101,72 @@ describe('clearAutosaveForUser', () => {
         vi.unstubAllGlobals();
         vi.restoreAllMocks();
     });
+
+    it('logout tetap membersihkan draft saat penerbitan marker gagal karena quota', () => {
+        // Storage penuh oleh draft HTML: setItem marker melempar
+        // QuotaExceededError, tetapi removeItem tetap berfungsi.
+        const KEY_9 = buildAutosaveKey(9, 'post', 12);
+        const snapshot = {
+            version: 1,
+            savedAt: Date.now(),
+            data: { judul: 'ketikan lama' },
+        };
+        seedBackup(KEY, snapshot);
+        seedBackup(KEY_9, snapshot);
+
+        const markerKey = buildLogoutKey(7);
+        const setItem = Storage.prototype.setItem;
+        let markerAttempts = 0;
+        Storage.prototype.setItem = function (
+            this: Storage,
+            name: string,
+            value: string,
+        ) {
+            if (name === markerKey) {
+                markerAttempts += 1;
+
+                // Gagal di awal (quota penuh), berhasil setelah pembersihan
+                // membebaskan ruang.
+                if (markerAttempts === 1) {
+                    throw new DOMException(
+                        'Quota exceeded',
+                        'QuotaExceededError',
+                    );
+                }
+            }
+
+            return setItem.call(this, name, value);
+        };
+
+        try {
+            expect(() => clearAutosaveForUser(7)).not.toThrow();
+
+            // Marker dicoba lagi setelah purge, lalu pembersihan diulang
+            // untuk menutup celah tulisan yang mendarat di sela kegagalan
+            // dan penerbitan ulang.
+            expect(markerAttempts).toBe(2);
+            expect(window.localStorage.getItem(markerKey)).not.toBeNull();
+
+            // Draft akun 7 habis, akun 9 utuh.
+            expect(window.localStorage.getItem(KEY)).toBeNull();
+            expect(window.localStorage.getItem(KEY_9)).not.toBeNull();
+
+            // Login baru akun 7 tak ditawari snapshot lama.
+            const { result } = renderHook(() =>
+                useLocalAutosave(
+                    { judul: 'server' },
+                    {
+                        key: KEY,
+                        serverUpdatedAt: '2026-12-12T09:00:00Z',
+                        enabled: false,
+                    },
+                ),
+            );
+            expect(result.current.backup).toBeNull();
+        } finally {
+            Storage.prototype.setItem = setItem;
+        }
+    });
 });
 
 describe('useLocalAutosave', () => {

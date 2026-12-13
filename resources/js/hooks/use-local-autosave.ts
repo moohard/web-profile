@@ -88,6 +88,30 @@ function publishLogoutSignal(userId: number): void {
     window.localStorage.setItem(buildLogoutKey(userId), signal);
 }
 
+/**
+ * Terbitkan sinyal logout; false bila storage menolak (quota penuh atau
+ * diblokir). removeItem biasanya tetap bisa saat setItem gagal, jadi
+ * kegagalan di sini tak boleh membatalkan pembersihan draft.
+ */
+function tryPublishLogoutSignal(userId: number): boolean {
+    try {
+        publishLogoutSignal(userId);
+
+        return true;
+    } catch {
+        return false;
+    }
+}
+
+/** Hapus draft sebisanya; tak pernah melempar agar logout tak gagal. */
+function tryRemoveDraftsForUser(userId: number): void {
+    try {
+        removeDraftsForUser(userId);
+    } catch {
+        // Penyimpanan diblokir: abaikan, sesi server tetap berakhir normal.
+    }
+}
+
 /** Hapus seluruh key draft milik pengguna; sinyal logout dibiarkan. */
 function removeDraftsForUser(userId: number): void {
     const prefix = `:user:${userId}:`;
@@ -118,17 +142,26 @@ function removeDraftsForUser(userId: number): void {
  * pernah dibersihkan. Dengan urutan ini penulisan tersebut melihat sinyal
  * baru saat memeriksa ulang setelah tulis (lihat writeSnapshot) dan
  * menghapus snapshot-nya sendiri.
+ *
+ * Penerbitan dan pembersihan ditangani terpisah: bila sinyal gagal
+ * (mis. QuotaExceededError saat storage penuh), pembersihan tetap dicoba
+ * karena removeItem biasanya tetap bisa. Pembersihan membebaskan ruang,
+ * jadi sinyal dicoba lagi; bila berhasil, pembersihan diulang sekali untuk
+ * menutup celah tulisan yang mendarat di sela kegagalan dan retry. Bila
+ * storage benar-benar diblokir, semuanya best effort dan tak pernah
+ * menggagalkan logout server.
  */
 export function clearAutosaveForUser(userId: number): void {
     if (typeof window === 'undefined') {
         return;
     }
 
-    try {
-        publishLogoutSignal(userId);
-        removeDraftsForUser(userId);
-    } catch {
-        // Penyimpanan diblokir: abaikan, sesi server tetap berakhir normal.
+    const published = tryPublishLogoutSignal(userId);
+
+    tryRemoveDraftsForUser(userId);
+
+    if (!published && tryPublishLogoutSignal(userId)) {
+        tryRemoveDraftsForUser(userId);
     }
 }
 
@@ -444,7 +477,8 @@ export function useLocalAutosave<T>(
             // pemeriksaan di atas dan penulisan ini, sehingga snapshot
             // tercatat sesudah pembersihan draft. Hapus hanya bila isinya
             // masih persis tulisan ini — snapshot milik sesi baru (ditulis
-            // tab lain setelah logout) tak boleh ikut terhapus.
+            // tab lain setelah logout) tak boleh ikut terhapus. Ini best
+            // effort lintas tab, bukan penghapusan atomik.
             if (hasLoggedOutSince(logoutSignalAtStartRef.current, key)) {
                 killedRef.current = true;
 
