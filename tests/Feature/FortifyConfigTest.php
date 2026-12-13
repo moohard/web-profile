@@ -27,6 +27,41 @@ it('Gate use-page-code-mode hanya untuk Admin', function () {
         ->and(Gate::forUser($editor)->allows('use-page-code-mode'))->toBeFalse();
 });
 
+it('override batas login hanya berlaku di APP_ENV=testing', function () {
+    $baca = fn () => require base_path('config/fortify.php');
+
+    $asliEnv = $_SERVER['APP_ENV'] ?? null;
+    $asliFlag = $_SERVER['E2E_RELAX_LOGIN_LIMIT'] ?? null;
+
+    try {
+        // Produksi + flag aktif → tetap 5.
+        $_SERVER['APP_ENV'] = 'production';
+        $_SERVER['E2E_RELAX_LOGIN_LIMIT'] = 'true';
+        expect($baca()['login_max_attempts'])->toBe(5);
+
+        // Testing + flag aktif → longgar untuk suite browser.
+        $_SERVER['APP_ENV'] = 'testing';
+        $_SERVER['E2E_RELAX_LOGIN_LIMIT'] = 'true';
+        expect($baca()['login_max_attempts'])->toBe(1000);
+
+        // Testing tanpa flag → tetap 5.
+        unset($_SERVER['E2E_RELAX_LOGIN_LIMIT']);
+        expect($baca()['login_max_attempts'])->toBe(5);
+    } finally {
+        if ($asliEnv === null) {
+            unset($_SERVER['APP_ENV']);
+        } else {
+            $_SERVER['APP_ENV'] = $asliEnv;
+        }
+
+        if ($asliFlag === null) {
+            unset($_SERVER['E2E_RELAX_LOGIN_LIMIT']);
+        } else {
+            $_SERVER['E2E_RELAX_LOGIN_LIMIT'] = $asliFlag;
+        }
+    }
+});
+
 it('Login dengan admin → redirect ke /admin', function () {
     // Hindari migrate:fresh di SQLite :memory: (VACUUM error); seed saja
     $this->seed();

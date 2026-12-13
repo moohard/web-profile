@@ -70,22 +70,26 @@ it('update featured bersifat single-file, idempotent, dan dapat dibersihkan', fu
         ]],
     ];
 
+    $payload['lock_version'] = $post->fresh()->lock_version;
     $this->actingAs($this->admin)->put("/admin/posts/{$post->id}", $payload)->assertRedirect();
     $firstFeaturedId = $post->fresh()->getFirstMedia('featured')?->id;
 
     $payload['featured_media_id'] = $firstFeaturedId;
+    $payload['lock_version'] = $post->fresh()->lock_version;
     $this->actingAs($this->admin)->put("/admin/posts/{$post->id}", $payload)->assertRedirect();
 
     expect($post->fresh()->getMedia('featured'))->toHaveCount(1)
         ->and($post->fresh()->getFirstMedia('featured')?->id)->toBe($firstFeaturedId);
 
     $payload['featured_media_id'] = $secondSource->id;
+    $payload['lock_version'] = $post->fresh()->lock_version;
     $this->actingAs($this->admin)->put("/admin/posts/{$post->id}", $payload)->assertRedirect();
 
     expect($post->fresh()->getMedia('featured'))->toHaveCount(1)
         ->and($post->fresh()->getFirstMedia('featured')?->id)->not->toBe($firstFeaturedId);
 
     $payload['featured_media_id'] = null;
+    $payload['lock_version'] = $post->fresh()->lock_version;
     $this->actingAs($this->admin)->put("/admin/posts/{$post->id}", $payload)->assertRedirect();
 
     expect($post->fresh()->getMedia('featured'))->toHaveCount(0);

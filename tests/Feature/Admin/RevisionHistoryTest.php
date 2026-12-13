@@ -50,6 +50,7 @@ it('GET revisi artikel mengembalikan snapshot terbaru dulu', function () {
 
     foreach (['V2', 'V3'] as $title) {
         $this->actingAs($editor)->put("/admin/posts/{$post->id}", [
+            'lock_version' => $post->fresh()->lock_version,
             'type_id' => $this->type->id,
             'translations' => [[
                 'language_id' => $this->idLang,
@@ -82,6 +83,7 @@ it('GET revisi halaman mengembalikan snapshot konten lama', function () {
     ]);
 
     $this->actingAs($editor)->put("/admin/pages/{$page->id}", [
+        'lock_version' => 0,
         'mode' => 'Template',
         'template_key' => 'default',
         'hero_enabled' => false,
@@ -157,6 +159,7 @@ it('response revisi halaman menyanitasi sesuai mode dan menyimpan payload utuh',
     ]);
 
     $this->actingAs($editor)->put("/admin/pages/{$page->id}", [
+        'lock_version' => 0,
         'mode' => 'Template',
         'template_key' => 'default',
         'hero_enabled' => false,

@@ -24,7 +24,10 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { buildAutosaveKey, useLocalAutosave } from '@/hooks/use-local-autosave';
-import { reconcileSnapshotTranslations } from '@/lib/autosave-restore';
+import {
+    reconcileSnapshotTranslations,
+    resolveSnapshotLockVersion,
+} from '@/lib/autosave-restore';
 import { erroredLanguageId } from '@/lib/translation-errors';
 import { dashboard } from '@/routes/admin';
 import * as aiRoutes from '@/routes/admin/ai';
@@ -52,6 +55,7 @@ type PageTranslationData = {
 type PageData = {
     id: number;
     updated_at: string | null;
+    lock_version: number;
     mode: 'Code' | 'Template';
     template_key: string;
     hero_enabled: boolean;
@@ -76,6 +80,11 @@ type TranslationFormState = {
 };
 
 type PageFormData = {
+    /**
+     * Token optimistic locking. Null berarti tak diketahui (restore dari
+     * snapshot lama) — backend menolak sampai rebase/buang eksplisit.
+     */
+    lock_version: number | null;
     mode: 'Code' | 'Template';
     template_key: string;
     hero_enabled: boolean;
@@ -161,6 +170,7 @@ export default function PageForm({
     );
 
     const form = useForm<PageFormData>({
+        lock_version: page?.lock_version ?? 0,
         mode: page?.mode ?? 'Template',
         template_key:
             page?.template_key ?? templateOptions[0]?.key ?? 'default',
@@ -256,11 +266,16 @@ export default function PageForm({
         {
             key: buildAutosaveKey(userId, 'page', page?.id ?? 'new'),
             serverUpdatedAt: page?.updated_at ?? null,
+            serverLockVersion: page?.lock_version ?? null,
             enabled: form.isDirty && !form.processing,
         },
     );
 
     function restoreAutosave() {
+        // Token dasar snapshot dibaca SEBELUM restore menutup tawaran.
+        // Data draft dikirim dengan token asalnya — bila server sudah
+        // berubah, backend menolak dan pengguna rebase eksplisit.
+        const baseToken = autosave.backup?.baseLockVersion ?? null;
         const restored = autosave.restore();
 
         if (!restored || typeof restored !== 'object') {
@@ -286,6 +301,9 @@ export default function PageForm({
         }
 
         form.setData({
+            // Pertahankan token asal snapshot; null = tak diketahui
+            // (snapshot lama) → submit ditolak sampai rebase eksplisit.
+            lock_version: resolveSnapshotLockVersion(baseToken),
             mode:
                 snapForm.mode === 'Code' || snapForm.mode === 'Template'
                     ? snapForm.mode
@@ -310,6 +328,33 @@ export default function PageForm({
         });
     }
 
+    // Rebase eksplisit: pengguna sadar server berubah dan memilih menimpa
+    // dengan isi draft ini memakai token server kini.
+    function rebaseToServer() {
+        if (page === null) {
+            return;
+        }
+
+        form.setData('lock_version', page.lock_version);
+        form.clearErrors('lock_version');
+        autosave.rebase(page.lock_version);
+    }
+
+    // Buang isi restore lalu muat ulang agar form kembali ke data + token
+    // server terbaru (discard saja menyisakan token basi di form).
+    function discardAndReload() {
+        autosave.discard();
+        window.location.reload();
+    }
+
+    // Penolakan backend (token basi/null) juga membuka jalan keluar walau
+    // hook tak menandai konflik — mis. draft tanpa riwayat restore.
+    const showRestoreConflict =
+        !autosave.backup &&
+        (autosave.hasConflict ||
+            autosave.restoredUnknown ||
+            form.errors.lock_version !== undefined);
+
     return (
         <>
             <Head title={isEditing ? 'Ubah Halaman' : 'Tambah Halaman'} />
@@ -317,6 +362,15 @@ export default function PageForm({
                 <h1 className="text-2xl font-semibold">
                     {isEditing ? 'Ubah halaman' : 'Tambah halaman'}
                 </h1>
+                {form.errors.lock_version && (
+                    <p
+                        role="alert"
+                        data-testid="lock-conflict"
+                        className="rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm dark:border-red-800 dark:bg-red-950"
+                    >
+                        {form.errors.lock_version}
+                    </p>
+                )}
                 {autosave.backup && (
                     <AutosaveBanner
                         savedAt={autosave.backup.savedAt}
@@ -326,16 +380,37 @@ export default function PageForm({
                         onDiscard={autosave.discard}
                     />
                 )}
-                {!autosave.backup && autosave.hasConflict && (
-                    <p
+                {showRestoreConflict && (
+                    <div
                         role="alert"
                         data-testid="autosave-conflict"
-                        className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm dark:border-amber-800 dark:bg-amber-950"
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm dark:border-amber-800 dark:bg-amber-950"
                     >
-                        Perhatian: draft ini dibuat dari versi lama — data di
-                        server sudah berubah. Menyimpan akan menimpa perubahan
-                        orang lain.
-                    </p>
+                        <p>
+                            {autosave.restoredUnknown
+                                ? 'Perhatian: versi dasar draft ini tidak diketahui, sehingga data server mungkin sudah berubah. Menyimpan akan ditolak sampai Anda memilih salah satu tindakan berikut.'
+                                : 'Perhatian: draft ini dibuat dari versi lama dan data di server sudah berubah. Menyimpan akan ditolak sampai Anda memilih salah satu tindakan berikut.'}
+                        </p>
+                        <div className="flex gap-2">
+                            {isEditing && (
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    onClick={rebaseToServer}
+                                >
+                                    Pertahankan draft saya (timpa versi server)
+                                </Button>
+                            )}
+                            <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                onClick={discardAndReload}
+                            >
+                                Muat versi server (buang draft saya)
+                            </Button>
+                        </div>
+                    </div>
                 )}
                 {!autosave.backup && autosave.lastSavedAt && (
                     <p className="text-xs text-muted-foreground">

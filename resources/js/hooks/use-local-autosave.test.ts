@@ -738,4 +738,451 @@ describe('useLocalAutosave', () => {
         }).not.toThrow();
         expect(result.current.backup).toBeNull();
     });
+
+    it('menulis baseLockVersion dari token server saat autosave', () => {
+        const { result } = renderHook(() =>
+            useLocalAutosave(
+                { judul: 'draft' },
+                {
+                    key: KEY,
+                    serverUpdatedAt: '2026-12-12T09:00:00Z',
+                    serverLockVersion: 3,
+                    enabled: true,
+                },
+            ),
+        );
+
+        expect(result.current.backup).toBeNull();
+
+        act(() => {
+            vi.advanceTimersByTime(30000);
+        });
+
+        const written = JSON.parse(
+            window.localStorage.getItem(KEY) ?? 'null',
+        ) as { baseLockVersion: number | null };
+        expect(written.baseLockVersion).toBe(3);
+    });
+
+    it('membaca baseLockVersion 0 sebagai token valid, bukan tak dikenal', () => {
+        seedBackup(KEY, {
+            version: 1,
+            savedAt: Date.now(),
+            baseVersion: Date.parse('2026-12-12T09:00:00Z'),
+            baseLockVersion: 0,
+            data: { judul: 'draft' },
+        });
+
+        const { result } = renderHook(() =>
+            useLocalAutosave(
+                { judul: 'server' },
+                {
+                    key: KEY,
+                    serverUpdatedAt: '2026-12-12T09:00:00Z',
+                    serverLockVersion: 0,
+                    enabled: false,
+                },
+            ),
+        );
+
+        expect(result.current.backup?.baseLockVersion).toBe(0);
+        expect(result.current.baseUnknown).toBe(false);
+        expect(result.current.hasConflict).toBe(false);
+    });
+
+    it('menolak snapshot dengan baseLockVersion tak valid', () => {
+        // NaN tak mungkin ada di JSON (stringify → null = tak dikenal).
+        for (const bad of ['1', -1, 1.5]) {
+            window.localStorage.clear();
+            seedBackup(KEY, {
+                version: 1,
+                savedAt: Date.now(),
+                baseLockVersion: bad,
+                data: { judul: 'draft' },
+            });
+
+            const { result, unmount } = renderHook(() =>
+                useLocalAutosave(
+                    { judul: 'server' },
+                    {
+                        key: KEY,
+                        serverUpdatedAt: '2026-12-12T09:00:00Z',
+                        serverLockVersion: 1,
+                        enabled: false,
+                    },
+                ),
+            );
+
+            expect(result.current.backup).toBeNull();
+            unmount();
+        }
+    });
+
+    it('menandai konflik token walau timestamp server sama (detik sama)', () => {
+        // B menyimpan dalam detik yang sama: updated_at identik, token naik.
+        seedBackup(KEY, {
+            version: 1,
+            savedAt: Date.now(),
+            baseVersion: Date.parse('2026-12-12T09:00:00Z'),
+            baseLockVersion: 0,
+            data: { judul: 'draft A' },
+        });
+
+        const { result } = renderHook(() =>
+            useLocalAutosave(
+                { judul: 'server B' },
+                {
+                    key: KEY,
+                    serverUpdatedAt: '2026-12-12T09:00:00Z',
+                    serverLockVersion: 1,
+                    enabled: false,
+                },
+            ),
+        );
+
+        expect(result.current.backup).not.toBeNull();
+        expect(result.current.hasConflict).toBe(true);
+    });
+
+    it('tanpa konflik bila token sama walau timestamp berbeda', () => {
+        seedBackup(KEY, {
+            version: 1,
+            savedAt: Date.now(),
+            baseVersion: Date.parse('2026-12-12T09:00:00Z'),
+            baseLockVersion: 2,
+            data: { judul: 'draft' },
+        });
+
+        const { result } = renderHook(() =>
+            useLocalAutosave(
+                { judul: 'server' },
+                {
+                    key: KEY,
+                    serverUpdatedAt: '2026-12-12T09:30:00Z',
+                    serverLockVersion: 2,
+                    enabled: false,
+                },
+            ),
+        );
+
+        // Token sumber kebenaran: timestamp beda tanpa kenaikan token
+        // (mis. mutasi luar yang tak menyentuh lock) bukan konflik tulis.
+        expect(result.current.hasConflict).toBe(false);
+    });
+
+    it('konflik token bertahan setelah restore dan autosave ulang', () => {
+        seedBackup(KEY, {
+            version: 1,
+            savedAt: Date.parse('2026-12-12T09:15:00Z'),
+            baseVersion: Date.parse('2026-12-12T09:00:00Z'),
+            baseLockVersion: 0,
+            data: { judul: 'draft A' },
+        });
+
+        const { result } = renderHook(() =>
+            useLocalAutosave(
+                { judul: 'server B' },
+                {
+                    key: KEY,
+                    serverUpdatedAt: '2026-12-12T09:00:00Z',
+                    serverLockVersion: 1,
+                    enabled: true,
+                },
+            ),
+        );
+
+        expect(result.current.hasConflict).toBe(true);
+
+        act(() => {
+            result.current.restore();
+        });
+        expect(result.current.hasConflict).toBe(true);
+
+        // Autosave ulang mempertahankan token dasar asal.
+        act(() => {
+            vi.advanceTimersByTime(30000);
+        });
+
+        const rewritten = JSON.parse(
+            window.localStorage.getItem(KEY) ?? 'null',
+        ) as { baseLockVersion: number | null };
+        expect(rewritten.baseLockVersion).toBe(0);
+        expect(result.current.hasConflict).toBe(true);
+    });
+
+    it('rebase eksplisit menghilangkan konflik dan memakai token baru', () => {
+        seedBackup(KEY, {
+            version: 1,
+            savedAt: Date.parse('2026-12-12T09:15:00Z'),
+            baseVersion: Date.parse('2026-12-12T09:00:00Z'),
+            baseLockVersion: 0,
+            data: { judul: 'draft A' },
+        });
+
+        const { result } = renderHook(() =>
+            useLocalAutosave(
+                { judul: 'server B' },
+                {
+                    key: KEY,
+                    serverUpdatedAt: '2026-12-12T09:00:00Z',
+                    serverLockVersion: 1,
+                    enabled: true,
+                },
+            ),
+        );
+
+        act(() => {
+            result.current.restore();
+        });
+        expect(result.current.hasConflict).toBe(true);
+
+        act(() => {
+            result.current.rebase(1);
+        });
+        expect(result.current.hasConflict).toBe(false);
+
+        act(() => {
+            vi.advanceTimersByTime(30000);
+        });
+
+        const rewritten = JSON.parse(
+            window.localStorage.getItem(KEY) ?? 'null',
+        ) as { baseLockVersion: number | null };
+        expect(rewritten.baseLockVersion).toBe(1);
+    });
+
+    it('snapshot lama tanpa token dibaca dengan dasar tak dikenal', () => {
+        seedBackup(KEY, {
+            version: 1,
+            savedAt: Date.now(),
+            data: { judul: 'draft lama' },
+        });
+
+        const { result } = renderHook(() =>
+            useLocalAutosave(
+                { judul: 'server' },
+                {
+                    key: KEY,
+                    serverUpdatedAt: '2026-12-12T09:00:00Z',
+                    serverLockVersion: 4,
+                    enabled: false,
+                },
+            ),
+        );
+
+        expect(result.current.backup).not.toBeNull();
+        expect(result.current.backup?.baseLockVersion).toBeNull();
+        expect(result.current.baseUnknown).toBe(true);
+    });
+
+    it('menandai tak dikenal setelah restore snapshot tanpa token', () => {
+        seedBackup(KEY, {
+            version: 1,
+            savedAt: Date.now(),
+            data: { judul: 'draft lama' },
+        });
+
+        const { result } = renderHook(() =>
+            useLocalAutosave(
+                { judul: 'server' },
+                {
+                    key: KEY,
+                    serverUpdatedAt: '2026-12-12T09:00:00Z',
+                    serverLockVersion: 4,
+                    enabled: false,
+                },
+            ),
+        );
+
+        act(() => {
+            result.current.restore();
+        });
+
+        expect(result.current.restoredUnknown).toBe(true);
+        expect(result.current.hasConflict).toBe(false);
+    });
+
+    it('tidak memajukan token dasar saat props server berubah tanpa rekonsiliasi form', () => {
+        // A membuka token 0, B menyimpan (token 1), submit A ditolak dan
+        // Inertia redirect back: props server baru, isi form masih token 0.
+        const { rerender } = renderHook(
+            ({
+                data,
+                serverUpdatedAt,
+                serverLockVersion,
+            }: {
+                data: { judul: string; lock_version: number };
+                serverUpdatedAt: string;
+                serverLockVersion: number | null;
+            }) =>
+                useLocalAutosave(data, {
+                    key: KEY,
+                    serverUpdatedAt,
+                    serverLockVersion,
+                    enabled: true,
+                }),
+            {
+                initialProps: {
+                    data: { judul: 'draft A', lock_version: 0 },
+                    serverUpdatedAt: '2026-12-12T09:00:00Z',
+                    serverLockVersion: 0,
+                },
+            },
+        );
+
+        rerender({
+            data: { judul: 'draft A revisi', lock_version: 0 },
+            serverUpdatedAt: '2026-12-12T09:05:00Z',
+            serverLockVersion: 1,
+        });
+
+        act(() => {
+            vi.advanceTimersByTime(30000);
+        });
+
+        const written = JSON.parse(
+            window.localStorage.getItem(KEY) ?? 'null',
+        ) as { baseLockVersion: number | null; baseVersion: number | null };
+
+        // Metadata harus mengikuti token yang mendasari ISI form, bukan
+        // token sesi terbaru — restore setelah reload tetap ditolak backend.
+        expect(written.baseLockVersion).toBe(0);
+        expect(written.baseVersion).toBe(Date.parse('2026-12-12T09:00:00Z'));
+    });
+
+    it('mempertahankan status konflik restore saat props server berubah', () => {
+        seedBackup(KEY, {
+            version: 1,
+            savedAt: Date.now(),
+            baseVersion: Date.parse('2026-12-12T09:00:00Z'),
+            baseLockVersion: 0,
+            data: { judul: 'draft A' },
+        });
+
+        const { result, rerender } = renderHook(
+            ({
+                serverUpdatedAt,
+                serverLockVersion,
+            }: {
+                serverUpdatedAt: string;
+                serverLockVersion: number | null;
+            }) =>
+                useLocalAutosave(
+                    { judul: 'draft A' },
+                    {
+                        key: KEY,
+                        serverUpdatedAt,
+                        serverLockVersion,
+                        enabled: true,
+                    },
+                ),
+            {
+                initialProps: {
+                    serverUpdatedAt: '2026-12-12T09:00:00Z',
+                    serverLockVersion: 0,
+                },
+            },
+        );
+
+        act(() => {
+            result.current.restore();
+        });
+
+        expect(result.current.hasConflict).toBe(false);
+
+        rerender({
+            serverUpdatedAt: '2026-12-12T09:05:00Z',
+            serverLockVersion: 1,
+        });
+
+        // Konflik dinilai ulang terhadap dasar draft, bukan direset diam-diam.
+        expect(result.current.hasConflict).toBe(true);
+        expect(result.current.restoredUnknown).toBe(false);
+    });
+
+    it('snapshot lama ber-timestamp tanpa token dianggap tak dikenal walau detik sama', () => {
+        seedBackup(KEY, {
+            version: 1,
+            savedAt: Date.now(),
+            baseVersion: Date.parse('2026-12-12T09:00:00Z'),
+            // baseLockVersion sengaja hilang: format sebelum locking ada.
+            data: { judul: 'draft lama' },
+        });
+
+        const { result } = renderHook(() =>
+            useLocalAutosave(
+                { judul: 'server' },
+                {
+                    key: KEY,
+                    serverUpdatedAt: '2026-12-12T09:00:00Z',
+                    serverLockVersion: 0,
+                    enabled: false,
+                },
+            ),
+        );
+
+        // Timestamp cocok, tetapi token null tak pernah bisa divalidasi.
+        expect(result.current.hasConflict).toBe(false);
+        expect(result.current.baseUnknown).toBe(true);
+
+        act(() => {
+            result.current.restore();
+        });
+
+        expect(result.current.restoredUnknown).toBe(true);
+    });
+
+    it('snapshot lama ber-timestamp tanpa token tetap tak dikenal saat timestamp berbeda', () => {
+        seedBackup(KEY, {
+            version: 1,
+            savedAt: Date.now(),
+            baseVersion: Date.parse('2026-12-12T09:00:00Z'),
+            data: { judul: 'draft lama' },
+        });
+
+        const { result } = renderHook(() =>
+            useLocalAutosave(
+                { judul: 'server' },
+                {
+                    key: KEY,
+                    serverUpdatedAt: '2026-12-12T09:30:00Z',
+                    serverLockVersion: 2,
+                    enabled: false,
+                },
+            ),
+        );
+
+        expect(result.current.hasConflict).toBe(true);
+        expect(result.current.baseUnknown).toBe(true);
+
+        act(() => {
+            result.current.restore();
+        });
+
+        expect(result.current.restoredUnknown).toBe(true);
+    });
+
+    it('record tanpa locking tetap menilai dasar dari timestamp saja', () => {
+        seedBackup(KEY, {
+            version: 1,
+            savedAt: Date.now(),
+            baseVersion: Date.parse('2026-12-12T09:00:00Z'),
+            data: { judul: 'draft' },
+        });
+
+        const { result } = renderHook(() =>
+            useLocalAutosave(
+                { judul: 'server' },
+                {
+                    key: KEY,
+                    serverUpdatedAt: '2026-12-12T09:00:00Z',
+                    serverLockVersion: null,
+                    enabled: false,
+                },
+            ),
+        );
+
+        expect(result.current.baseUnknown).toBe(false);
+        expect(result.current.hasConflict).toBe(false);
+    });
 });

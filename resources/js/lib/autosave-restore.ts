@@ -25,3 +25,17 @@ export function reconcileSnapshotTranslations<T>(
 
     return merged;
 }
+
+/**
+ * Ambil token dasar lock_version dari snapshot autosave. 0 adalah nilai
+ * valid; hilang/tak valid berarti tak diketahui (null) — form edit dengan
+ * token null akan ditolak backend sampai rebase/buang eksplisit, bukan
+ * diam-diam memakai token sesi terbaru.
+ */
+export function resolveSnapshotLockVersion(value: unknown): number | null {
+    if (typeof value !== 'number' || !Number.isInteger(value) || value < 0) {
+        return null;
+    }
+
+    return value;
+}

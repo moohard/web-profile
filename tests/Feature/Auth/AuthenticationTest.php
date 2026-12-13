@@ -63,6 +63,26 @@ test('users can logout', function () {
     $this->assertGuest();
 });
 
+test('login beruntun tidak di-throttle saat batas dilonggarkan', function () {
+    config()->set('fortify.login_max_attempts', 1000);
+
+    $user = User::factory()->create();
+
+    // Suite browser login belasan kali dalam satu run.
+    for ($i = 0; $i < 7; $i++) {
+        $this->post(route('logout'));
+
+        $response = $this->post(route('login.store'), [
+            'email' => $user->email,
+            'password' => 'password',
+        ]);
+
+        // Redirect (bukan 429): target boleh /admin atau intended.
+        $response->assertRedirect();
+        $this->assertAuthenticated();
+    }
+});
+
 test('users are rate limited', function () {
     $user = User::factory()->create();
 

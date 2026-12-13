@@ -103,6 +103,7 @@ it('body Post yang sudah tersimpan tetap terlihat dengan profil rich-text saat d
     ]);
 
     $this->actingAs(richTextAdmin())->put("/admin/posts/{$post->id}", [
+        'lock_version' => 0,
         'type_id' => $type->id,
         'translations' => [[
             'language_id' => $this->idLang,

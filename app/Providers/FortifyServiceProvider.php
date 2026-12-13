@@ -78,7 +78,9 @@ class FortifyServiceProvider extends ServiceProvider
         RateLimiter::for('login', function (Request $request) {
             $throttleKey = Str::transliterate(Str::lower($request->input(Fortify::username())).'|'.$request->ip());
 
-            return Limit::perMinute(5)->by($throttleKey);
+            $max = (int) config('fortify.login_max_attempts', 5);
+
+            return Limit::perMinute($max)->by($throttleKey);
         });
 
         RateLimiter::for('passkeys', function (Request $request) {

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin;
 
 use App\Actions\Pages\PermanentlyDeletePage;
+use App\Exceptions\StaleRecordException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\PageRequest;
 use App\Models\Language;
@@ -13,6 +14,7 @@ use App\Models\PageTranslation;
 use App\Models\User;
 use App\Services\Html\Sanitizer;
 use App\Support\ContentSlug;
+use App\Support\OptimisticLock;
 use App\Support\Pages\PageTemplateRegistry;
 use App\Support\PublicLayoutProps;
 use Illuminate\Http\RedirectResponse;
@@ -140,17 +142,25 @@ class PageController extends Controller
     {
         $data = $request->validated();
 
-        DB::transaction(function () use ($data, $page): void {
-            $page->update([
-                'mode' => $data['mode'],
-                'template_key' => $data['template_key'],
-                'hero_enabled' => $data['hero_enabled'],
-                'hero_image' => $data['hero_image'] ?? null,
-                'sidebar_enabled' => $data['sidebar_enabled'],
-            ]);
+        try {
+            DB::transaction(function () use ($data, $page): void {
+                $fresh = Page::query()->whereKey($page)->lockForUpdate()->firstOrFail();
+                OptimisticLock::assertFresh($fresh, $data['lock_version'] ?? null);
 
-            $this->syncTranslations($page, $data['translations']);
-        });
+                $page->update([
+                    'mode' => $data['mode'],
+                    'template_key' => $data['template_key'],
+                    'hero_enabled' => $data['hero_enabled'],
+                    'hero_image' => $data['hero_image'] ?? null,
+                    'sidebar_enabled' => $data['sidebar_enabled'],
+                ]);
+
+                $this->syncTranslations($page, $data['translations']);
+                $fresh->increment('lock_version');
+            });
+        } catch (StaleRecordException $e) {
+            return back()->withErrors(['lock_version' => $e->getMessage()])->withInput();
+        }
         PublicLayoutProps::flushCache();
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Halaman berhasil diperbarui.']);
@@ -281,7 +291,7 @@ class PageController extends Controller
     }
 
     /**
-     * @return array{id: int, updated_at: ?string, mode: string, template_key: string, hero_enabled: bool, hero_image: ?string, sidebar_enabled: bool, translations: array<string, array{language_id: int, title: string, slug: string, content: string, hero_heading: ?string, hero_subheading: ?string, hero_cta_text: ?string, hero_cta_link: ?string, status: string, meta_title: ?string, meta_description: ?string}>}
+     * @return array{id: int, updated_at: ?string, lock_version: int, mode: string, template_key: string, hero_enabled: bool, hero_image: ?string, sidebar_enabled: bool, translations: array<string, array{language_id: int, title: string, slug: string, content: string, hero_heading: ?string, hero_subheading: ?string, hero_cta_text: ?string, hero_cta_link: ?string, status: string, meta_title: ?string, meta_description: ?string}>}
      */
     private function toFormArray(Page $page): array
     {
@@ -290,6 +300,7 @@ class PageController extends Controller
         return [
             'id' => $page->id,
             'updated_at' => $page->updated_at?->toIso8601String(),
+            'lock_version' => $page->lock_version,
             'mode' => $page->mode->value,
             'template_key' => $page->template_key,
             'hero_enabled' => $page->hero_enabled,

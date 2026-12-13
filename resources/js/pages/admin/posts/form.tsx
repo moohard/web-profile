@@ -24,7 +24,10 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { buildAutosaveKey, useLocalAutosave } from '@/hooks/use-local-autosave';
-import { reconcileSnapshotTranslations } from '@/lib/autosave-restore';
+import {
+    reconcileSnapshotTranslations,
+    resolveSnapshotLockVersion,
+} from '@/lib/autosave-restore';
 import { erroredLanguageId } from '@/lib/translation-errors';
 import { dashboard } from '@/routes/admin';
 import aiRoutes from '@/routes/admin/ai';
@@ -69,6 +72,7 @@ type PostTranslationData = {
 type PostData = {
     id: number;
     updated_at: string | null;
+    lock_version: number;
     type_id: number;
     category_id: number | null;
     featured_media: FeaturedMedia | null;
@@ -89,6 +93,11 @@ type TranslationFormState = {
 };
 
 type PostFormData = {
+    /**
+     * Token optimistic locking. Null berarti tak diketahui (restore dari
+     * snapshot lama) — backend menolak sampai rebase/buang eksplisit.
+     */
+    lock_version: number | null;
     type_id: number | null;
     category_id: number | null;
     tags: number[];
@@ -192,6 +201,7 @@ export default function PostForm({
         useState<FeaturedMedia | null>(post?.featured_media ?? null);
 
     const form = useForm<PostFormData>({
+        lock_version: post?.lock_version ?? 0,
         type_id: post?.type_id ?? contentTypes[0]?.id ?? null,
         category_id: post?.category_id ?? null,
         tags: post?.tag_ids ?? [],
@@ -233,11 +243,16 @@ export default function PostForm({
         {
             key: buildAutosaveKey(userId, 'post', post?.id ?? 'new'),
             serverUpdatedAt: post?.updated_at ?? null,
+            serverLockVersion: post?.lock_version ?? null,
             enabled: form.isDirty && !form.processing,
         },
     );
 
     function restoreAutosave() {
+        // Token dasar snapshot dibaca SEBELUM restore menutup tawaran.
+        // Data draft dikirim dengan token asalnya — bila server sudah
+        // berubah, backend menolak dan pengguna rebase eksplisit.
+        const baseToken = autosave.backup?.baseLockVersion ?? null;
         const restored = autosave.restore();
 
         if (!restored || typeof restored !== 'object') {
@@ -263,6 +278,9 @@ export default function PostForm({
         }
 
         form.setData({
+            // Pertahankan token asal snapshot; null = tak diketahui
+            // (snapshot lama) → submit ditolak sampai rebase eksplisit.
+            lock_version: resolveSnapshotLockVersion(baseToken),
             type_id:
                 typeof snapForm.type_id === 'number' ||
                 snapForm.type_id === null
@@ -297,6 +315,33 @@ export default function PostForm({
             setFeaturedPreview(snapPreview as FeaturedMedia | null);
         }
     }
+
+    // Rebase eksplisit: pengguna sadar server berubah dan memilih menimpa
+    // dengan isi draft ini memakai token server kini.
+    function rebaseToServer() {
+        if (post === null) {
+            return;
+        }
+
+        form.setData('lock_version', post.lock_version);
+        form.clearErrors('lock_version');
+        autosave.rebase(post.lock_version);
+    }
+
+    // Buang isi restore lalu muat ulang agar form kembali ke data + token
+    // server terbaru (discard saja menyisakan token basi di form).
+    function discardAndReload() {
+        autosave.discard();
+        window.location.reload();
+    }
+
+    // Penolakan backend (token basi/null) juga membuka jalan keluar walau
+    // hook tak menandai konflik — mis. draft tanpa riwayat restore.
+    const showRestoreConflict =
+        !autosave.backup &&
+        (autosave.hasConflict ||
+            autosave.restoredUnknown ||
+            form.errors.lock_version !== undefined);
 
     function updateTranslation(
         languageId: number,
@@ -394,6 +439,15 @@ export default function PostForm({
                 <h1 className="text-2xl font-semibold">
                     {isEditing ? 'Ubah post' : 'Tambah post'}
                 </h1>
+                {form.errors.lock_version && (
+                    <p
+                        role="alert"
+                        data-testid="lock-conflict"
+                        className="rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm dark:border-red-800 dark:bg-red-950"
+                    >
+                        {form.errors.lock_version}
+                    </p>
+                )}
                 {autosave.backup && (
                     <AutosaveBanner
                         savedAt={autosave.backup.savedAt}
@@ -403,16 +457,37 @@ export default function PostForm({
                         onDiscard={autosave.discard}
                     />
                 )}
-                {!autosave.backup && autosave.hasConflict && (
-                    <p
+                {showRestoreConflict && (
+                    <div
                         role="alert"
                         data-testid="autosave-conflict"
-                        className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm dark:border-amber-800 dark:bg-amber-950"
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm dark:border-amber-800 dark:bg-amber-950"
                     >
-                        Perhatian: draft ini dibuat dari versi lama — data di
-                        server sudah berubah. Menyimpan akan menimpa perubahan
-                        orang lain.
-                    </p>
+                        <p>
+                            {autosave.restoredUnknown
+                                ? 'Perhatian: versi dasar draft ini tidak diketahui, sehingga data server mungkin sudah berubah. Menyimpan akan ditolak sampai Anda memilih salah satu tindakan berikut.'
+                                : 'Perhatian: draft ini dibuat dari versi lama dan data di server sudah berubah. Menyimpan akan ditolak sampai Anda memilih salah satu tindakan berikut.'}
+                        </p>
+                        <div className="flex gap-2">
+                            {isEditing && (
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    onClick={rebaseToServer}
+                                >
+                                    Pertahankan draft saya (timpa versi server)
+                                </Button>
+                            )}
+                            <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                onClick={discardAndReload}
+                            >
+                                Muat versi server (buang draft saya)
+                            </Button>
+                        </div>
+                    </div>
                 )}
                 {!autosave.backup && autosave.lastSavedAt && (
                     <p className="text-xs text-muted-foreground">

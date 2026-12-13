@@ -115,6 +115,7 @@ it('PUT update post dengan new_tags menautkan tag baru tanpa menghapus tag exist
 
     $this->actingAs(tagCreateOnTypeAdmin())
         ->put("/admin/posts/{$post->id}", [
+            'lock_version' => 0,
             'type_id' => $this->type->id,
             'tags' => [$existing->id],
             'new_tags' => ['Kuliner'],
