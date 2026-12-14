@@ -437,4 +437,29 @@ describe('SiteSettingsIndex partial save per section', () => {
         switchTab('seo');
         expect(screen.getByText('Judul meta wajib diisi.')).toBeDefined();
     });
+
+    it('mendukung navigasi keyboard ArrowRight, ArrowLeft, Home, End dan roving tabIndex pada tab kategori pengaturan', () => {
+        renderSettings();
+
+        const tabIdentity = screen.getByTestId('settings-tab-identity');
+        const tabContact = screen.getByTestId('settings-tab-contact');
+        const tabSystem = screen.getByTestId('settings-tab-system');
+
+        expect(tabIdentity.tabIndex).toBe(0);
+        expect(tabContact.tabIndex).toBe(-1);
+
+        tabIdentity.focus();
+        fireEvent.keyDown(tabIdentity, { key: 'ArrowRight' });
+        expect(tabContact.getAttribute('aria-selected')).toBe('true');
+        expect(tabContact.tabIndex).toBe(0);
+        expect(document.activeElement).toBe(tabContact);
+
+        fireEvent.keyDown(tabContact, { key: 'End' });
+        expect(tabSystem.getAttribute('aria-selected')).toBe('true');
+        expect(document.activeElement).toBe(tabSystem);
+
+        fireEvent.keyDown(tabSystem, { key: 'Home' });
+        expect(tabIdentity.getAttribute('aria-selected')).toBe('true');
+        expect(document.activeElement).toBe(tabIdentity);
+    });
 });

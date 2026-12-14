@@ -377,4 +377,83 @@ test.describe('Roadmap UX CMS Admin Non-Developer (Issue #7)', () => {
             page.getByTestId('settings-tab-dirty-identity'),
         ).toHaveCount(0);
     });
+
+    test('pratinjau Hero/section beranda, indikator error validasi per bahasa, & navigasi keyboard WAI-ARIA', async ({
+        page,
+    }) => {
+        test.setTimeout(120000);
+        await loginAs(page, 'manager@e2e.test');
+        await page.goto('/admin/homepage');
+
+        // 1. Navigasi keyboard ArrowRight/ArrowLeft pada tab bahasa beranda & pratinjau langsung Hero.
+        const hpTabId = page.getByTestId('homepage-language-tab-id');
+        const hpTabEn = page.getByTestId('homepage-language-tab-en');
+        await hpTabId.focus();
+        await page.keyboard.press('ArrowRight');
+        await expect(hpTabEn).toHaveAttribute('aria-selected', 'true');
+
+        // Isi judul Hero Bahasa Inggris melebihi batas 160 karakter untuk memicu error validasi EN.
+        await page.locator('#hp-hero-heading').fill('E'.repeat(175));
+
+        // Kembali ke tab Bahasa Indonesia lewat keyboard ArrowLeft & pastikan pratinjau langsung berubah.
+        await hpTabEn.focus();
+        await page.keyboard.press('ArrowLeft');
+        await expect(hpTabId).toHaveAttribute('aria-selected', 'true');
+
+        const previewHeading = `Hero Beranda Langsung ${Date.now()}`;
+        await page.locator('#hp-hero-heading').fill(previewHeading);
+        await expect(page.getByTestId('homepage-hero-preview')).toContainText(
+            previewHeading,
+        );
+
+        // Simpan Hero saat masih di tab ID: badge error muncul di tab EN yang nonaktif.
+        await page.getByTestId('save-homepage-hero').click();
+        await expect(page.getByTestId('homepage-lang-error-en')).toBeVisible();
+
+        // Pindah ke tab EN lewat keyboard untuk melihat pesan error langsung di bawah input.
+        await hpTabId.focus();
+        await page.keyboard.press('ArrowRight');
+        await expect(
+            page
+                .getByTestId('homepage-section-hero')
+                .locator('p.text-red-600, p.text-destructive')
+                .first(),
+        ).toBeVisible();
+
+        // Pindah ke pembuatan halaman (terima dialog beforeunload dari form beranda yang kotor).
+        page.once('dialog', (dialog) => {
+            void dialog.accept();
+        });
+        await page.goto('/admin/pages/create');
+
+        // 2. Navigasi keyboard ArrowRight pada radiogroup kartu tata letak halaman & error bahasa nonaktif.
+        const firstTemplate = page
+            .locator('[role="radiogroup"] [role="radio"]')
+            .first();
+        const secondTemplate = page
+            .locator('[role="radiogroup"] [role="radio"]')
+            .nth(1);
+        await firstTemplate.focus();
+        await page.keyboard.press('ArrowRight');
+        await expect(secondTemplate).toHaveAttribute('aria-checked', 'true');
+
+        await page.locator('#page-title-1').fill('Halaman Uji Keyboard');
+        const pageTabId = page.getByTestId('page-language-tab-id');
+        const pageTabEn = page.getByTestId('page-language-tab-en');
+        await pageTabId.focus();
+        await page.keyboard.press('ArrowRight');
+        await expect(pageTabEn).toHaveAttribute('aria-selected', 'true');
+
+        // Judul EN >255 karakter memicu error validasi pada bahasa EN saat pengguna kembali di tab ID.
+        await page.locator('#page-title-2').fill('T'.repeat(270));
+        await pageTabEn.focus();
+        await page.keyboard.press('ArrowLeft');
+        await expect(pageTabId).toHaveAttribute('aria-selected', 'true');
+
+        await page
+            .getByRole('button', { name: 'Simpan semua perubahan' })
+            .click();
+        await expect(pageTabEn).toHaveAttribute('data-has-error', 'true');
+        await expect(page.getByTestId('page-language-error-en')).toBeVisible();
+    });
 });

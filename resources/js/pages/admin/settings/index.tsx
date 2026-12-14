@@ -1,6 +1,7 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 import { ExternalLink, Home, Languages, Save, Sparkles } from 'lucide-react';
-import { useState } from 'react';
+import type { KeyboardEvent } from 'react';
+import { useRef, useState } from 'react';
 import type { LanguageOption } from '@/components/admin/language-tabs';
 import { ContactCard } from '@/components/admin/settings/contact-card';
 import { FooterCard } from '@/components/admin/settings/footer-card';
@@ -30,6 +31,7 @@ import {
     CardTitle,
 } from '@/components/ui/card';
 import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
+import { resolveRovingIndex } from '@/lib/keyboard-nav';
 import { dashboard } from '@/routes/admin';
 import activityLog from '@/routes/admin/activity-log';
 import aiAssistant from '@/routes/admin/ai-assistant';
@@ -429,6 +431,35 @@ export default function SiteSettingsIndex({
             : []),
     ];
 
+    const tabButtonRefs = useRef<
+        Partial<Record<SettingsTab, HTMLButtonElement | null>>
+    >({});
+
+    function handleTabKeyDown(
+        event: KeyboardEvent<HTMLButtonElement>,
+        currentIndex: number,
+    ): void {
+        const nextIndex = resolveRovingIndex(
+            currentIndex,
+            tabItems.length,
+            event.key,
+        );
+
+        if (nextIndex === null) {
+            return;
+        }
+
+        event.preventDefault();
+        const nextTab = tabItems[nextIndex];
+
+        if (!nextTab) {
+            return;
+        }
+
+        setActiveTab(nextTab.key);
+        tabButtonRefs.current[nextTab.key]?.focus();
+    }
+
     const pageTitle = canAccessSystem
         ? 'Pengaturan Website & Sistem'
         : 'Identitas & Kontak Website';
@@ -459,7 +490,8 @@ export default function SiteSettingsIndex({
                     aria-label="Kategori pengaturan"
                     className="flex flex-wrap gap-1.5 border-b pb-3"
                 >
-                    {tabItems.map((tab) => {
+                    {tabItems.map((tab, index) => {
+                        const isSelected = activeTab === tab.key;
                         const tabDirty =
                             tab.key in dirtySections &&
                             dirtySections[tab.key as SettingsSection];
@@ -467,22 +499,25 @@ export default function SiteSettingsIndex({
                         return (
                             <Button
                                 key={tab.key}
+                                ref={(element) => {
+                                    tabButtonRefs.current[tab.key] = element;
+                                }}
                                 type="button"
                                 role="tab"
                                 size="sm"
-                                aria-selected={activeTab === tab.key}
+                                tabIndex={isSelected ? 0 : -1}
+                                aria-selected={isSelected}
                                 aria-label={
                                     tabDirty
                                         ? `${tab.label} (belum disimpan)`
                                         : tab.label
                                 }
                                 data-dirty={tabDirty || undefined}
-                                variant={
-                                    activeTab === tab.key
-                                        ? 'default'
-                                        : 'outline'
-                                }
+                                variant={isSelected ? 'default' : 'outline'}
                                 onClick={() => setActiveTab(tab.key)}
+                                onKeyDown={(event) =>
+                                    handleTabKeyDown(event, index)
+                                }
                                 data-testid={`settings-tab-${tab.key}`}
                             >
                                 {tab.label}

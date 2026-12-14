@@ -1,9 +1,10 @@
-import type { ReactNode } from 'react';
-import { useState } from 'react';
+import type { KeyboardEvent, ReactNode } from 'react';
+import { useRef, useState } from 'react';
 import InputError from '@/components/input-error';
 import { FlagIcon } from '@/components/ui/flag-icon';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { resolveRovingIndex } from '@/lib/keyboard-nav';
 import { cn } from '@/lib/utils';
 
 export type LanguageOption = {
@@ -42,8 +43,9 @@ type LanguageTabsProps = {
 /**
  * Tab per bahasa untuk input nama (+ deskripsi opsional) terjemahan
  * (Category/Tag/ContentType), atau — via `renderPanel` — konten kustom
- * apa pun per bahasa (mis. editor Post). Tab dikendalikan via useState
- * lokal — bukan Radix — sesuai konvensi ringan admin.
+ * apa pun per bahasa (mis. editor Post/Page). Mendukung navigasi keyboard
+ * WAI-ARIA Tabs (ArrowLeft/ArrowRight/Home/End + roving tabIndex) dan
+ * penanda error per bahasa.
  */
 export default function LanguageTabs({
     languages,
@@ -62,6 +64,7 @@ export default function LanguageTabs({
     const [internalActive, setInternalActive] = useState<number>(
         languages[0]?.id ?? 0,
     );
+    const tabRefs = useRef<Record<number, HTMLButtonElement | null>>({});
     const active = activeProp ?? internalActive;
     const setActive = onActiveChange ?? setInternalActive;
 
@@ -73,6 +76,31 @@ export default function LanguageTabs({
         );
     }
 
+    function handleTabKeyDown(
+        event: KeyboardEvent<HTMLButtonElement>,
+        index: number,
+    ): void {
+        const nextIndex = resolveRovingIndex(
+            index,
+            languages.length,
+            event.key,
+        );
+
+        if (nextIndex === null) {
+            return;
+        }
+
+        event.preventDefault();
+        const nextLang = languages[nextIndex];
+
+        if (!nextLang) {
+            return;
+        }
+
+        setActive(nextLang.id);
+        tabRefs.current[nextLang.id]?.focus();
+    }
+
     return (
         <div className="space-y-2">
             <div
@@ -80,32 +108,57 @@ export default function LanguageTabs({
                 role="tablist"
                 aria-label="Bahasa"
             >
-                {languages.map((lang) => (
-                    <button
-                        key={lang.id}
-                        type="button"
-                        role="tab"
-                        aria-selected={active === lang.id}
-                        aria-controls={`${idPrefix}-language-panel-${lang.id}`}
-                        onClick={() => setActive(lang.id)}
-                        data-testid={`${idPrefix}-language-tab-${lang.code}`}
-                        className={cn(
-                            'rounded-t-md px-3 py-1.5 text-sm font-medium transition-colors',
-                            active === lang.id
-                                ? 'border-b-2 border-primary text-primary'
-                                : 'text-muted-foreground hover:text-foreground',
-                        )}
-                    >
-                        <FlagIcon
-                            code={lang.code}
-                            className="mr-1.5 inline-block size-4 align-middle"
-                        />
-                        <span>{lang.code.toUpperCase()}</span>
-                        {errors?.[lang.id] && (
-                            <span className="ml-1 text-destructive">•</span>
-                        )}
-                    </button>
-                ))}
+                {languages.map((lang, index) => {
+                    const isActive = active === lang.id;
+                    const hasError = Boolean(
+                        errors?.[lang.id] || descriptionErrors?.[lang.id],
+                    );
+
+                    return (
+                        <button
+                            key={lang.id}
+                            ref={(element) => {
+                                tabRefs.current[lang.id] = element;
+                            }}
+                            id={`${idPrefix}-language-tab-btn-${lang.id}`}
+                            type="button"
+                            role="tab"
+                            tabIndex={isActive ? 0 : -1}
+                            aria-selected={isActive}
+                            aria-controls={`${idPrefix}-language-panel-${lang.id}`}
+                            aria-label={
+                                hasError
+                                    ? `${lang.name} (${lang.code.toUpperCase()}) — ada isian yang perlu diperbaiki`
+                                    : `${lang.name} (${lang.code.toUpperCase()})`
+                            }
+                            data-has-error={hasError ? 'true' : undefined}
+                            onClick={() => setActive(lang.id)}
+                            onKeyDown={(event) =>
+                                handleTabKeyDown(event, index)
+                            }
+                            data-testid={`${idPrefix}-language-tab-${lang.code}`}
+                            className={cn(
+                                'inline-flex items-center gap-1.5 rounded-t-md px-3 py-1.5 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+                                isActive
+                                    ? 'border-b-2 border-primary text-primary'
+                                    : 'text-muted-foreground hover:text-foreground',
+                            )}
+                        >
+                            <FlagIcon
+                                code={lang.code}
+                                className="inline-block size-4 align-middle"
+                            />
+                            <span>{lang.code.toUpperCase()}</span>
+                            {hasError && (
+                                <span
+                                    aria-hidden="true"
+                                    data-testid={`${idPrefix}-language-error-${lang.code}`}
+                                    className="inline-block size-2 rounded-full bg-destructive"
+                                />
+                            )}
+                        </button>
+                    );
+                })}
             </div>
 
             {languages.map((lang) => (
@@ -113,6 +166,7 @@ export default function LanguageTabs({
                     key={lang.id}
                     id={`${idPrefix}-language-panel-${lang.id}`}
                     role="tabpanel"
+                    aria-labelledby={`${idPrefix}-language-tab-btn-${lang.id}`}
                     aria-label={`${lang.name} (${lang.code.toUpperCase()})`}
                     hidden={active !== lang.id}
                     data-testid={`${idPrefix}-language-panel-${lang.code}`}

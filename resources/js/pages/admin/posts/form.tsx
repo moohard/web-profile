@@ -250,6 +250,18 @@ export default function PostForm({
     const activeFieldError = (field: string): string | undefined =>
         errorsAt[`translations.${activeIndex}.${field}`];
 
+    const languageTabErrors: Record<number, string | undefined> =
+        Object.fromEntries(
+            languages.map((lang, idx) => {
+                const prefix = `translations.${idx}.`;
+                const matchedKey = Object.keys(errorsAt).find(
+                    (key) => key.startsWith(prefix) && Boolean(errorsAt[key]),
+                );
+
+                return [lang.id, matchedKey ? errorsAt[matchedKey] : undefined];
+            }),
+        );
+
     // Autosave lokal: snapshot form + pratinjau gambar unggulan. Kunci
     // memuat id pengguna agar draft terisolasi per akun.
     const userId = usePage().props.auth?.user?.id ?? 0;
@@ -554,6 +566,7 @@ export default function PostForm({
                                 idPrefix="post"
                                 active={activeLanguageId}
                                 onActiveChange={setActiveLanguageId}
+                                errors={languageTabErrors}
                                 renderPanel={(lang) => {
                                     const t = form.data.translations[lang.id];
                                     const idx = languages.findIndex(

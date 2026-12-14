@@ -1,5 +1,5 @@
 import { Head, useForm, usePage } from '@inertiajs/react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { AdvancedPanel } from '@/components/admin/advanced-panel';
 import { AiSuggestButton } from '@/components/admin/ai-suggest-button';
@@ -32,6 +32,7 @@ import {
     reconcileSnapshotTranslations,
     resolveSnapshotLockVersion,
 } from '@/lib/autosave-restore';
+import { resolveRovingIndex } from '@/lib/keyboard-nav';
 import { erroredLanguageId } from '@/lib/translation-errors';
 import { dashboard } from '@/routes/admin';
 import * as aiRoutes from '@/routes/admin/ai';
@@ -304,6 +305,21 @@ export default function PageForm({
     const activeFieldError = (field: string): string | undefined =>
         errorsAt[`translations.${activeIndex}.${field}`];
 
+    const languageTabErrors: Record<number, string | undefined> =
+        Object.fromEntries(
+            languages.map((lang, idx) => {
+                const prefix = `translations.${idx}.`;
+                const matchedKey = Object.keys(errorsAt).find(
+                    (key) => key.startsWith(prefix) && Boolean(errorsAt[key]),
+                );
+
+                return [lang.id, matchedKey ? errorsAt[matchedKey] : undefined];
+            }),
+        );
+    const templateCardRefs = useRef<Record<string, HTMLButtonElement | null>>(
+        {},
+    );
+
     // Autosave lokal: snapshot seluruh form. Kunci memuat id pengguna agar
     // draft terisolasi per akun.
     const userId = usePage().props.auth?.user?.id ?? 0;
@@ -540,51 +556,113 @@ export default function PageForm({
                                             aria-label="Pilih tata letak halaman"
                                             className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3"
                                         >
-                                            {templateOptions.map((option) => {
-                                                const meta =
-                                                    TEMPLATE_DESCRIPTIONS[
-                                                        option.key
-                                                    ];
-                                                const selected =
-                                                    form.data.template_key ===
-                                                    option.key;
+                                            {templateOptions.map(
+                                                (option, optionIndex) => {
+                                                    const meta =
+                                                        TEMPLATE_DESCRIPTIONS[
+                                                            option.key
+                                                        ];
+                                                    const selected =
+                                                        form.data
+                                                            .template_key ===
+                                                        option.key;
+                                                    const hasAnySelected =
+                                                        templateOptions.some(
+                                                            (item) =>
+                                                                item.key ===
+                                                                form.data
+                                                                    .template_key,
+                                                        );
+                                                    const isTabStop =
+                                                        selected ||
+                                                        (!hasAnySelected &&
+                                                            optionIndex === 0);
 
-                                                return (
-                                                    <button
-                                                        key={option.key}
-                                                        type="button"
-                                                        role="radio"
-                                                        aria-checked={selected}
-                                                        data-testid={`template-card-${option.key}`}
-                                                        onClick={() =>
-                                                            form.setData(
-                                                                'template_key',
-                                                                option.key,
-                                                            )
-                                                        }
-                                                        className={`flex flex-col justify-between rounded-lg border p-3 text-left transition focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none ${
-                                                            selected
-                                                                ? 'border-primary bg-primary/5 ring-1 ring-primary'
-                                                                : 'hover:border-foreground/30'
-                                                        }`}
-                                                    >
-                                                        <div className="space-y-1.5">
-                                                            <div className="rounded bg-muted px-2 py-1.5 text-center font-mono text-[10px] text-muted-foreground">
-                                                                {meta?.layoutHint ??
-                                                                    `[ ${option.label} ]`}
+                                                    return (
+                                                        <button
+                                                            key={option.key}
+                                                            ref={(el) => {
+                                                                templateCardRefs.current[
+                                                                    option.key
+                                                                ] = el;
+                                                            }}
+                                                            type="button"
+                                                            role="radio"
+                                                            tabIndex={
+                                                                isTabStop
+                                                                    ? 0
+                                                                    : -1
+                                                            }
+                                                            aria-checked={
+                                                                selected
+                                                            }
+                                                            data-testid={`template-card-${option.key}`}
+                                                            onClick={() =>
+                                                                form.setData(
+                                                                    'template_key',
+                                                                    option.key,
+                                                                )
+                                                            }
+                                                            onKeyDown={(
+                                                                event,
+                                                            ) => {
+                                                                const nextIdx =
+                                                                    resolveRovingIndex(
+                                                                        optionIndex,
+                                                                        templateOptions.length,
+                                                                        event.key,
+                                                                        true,
+                                                                    );
+
+                                                                if (
+                                                                    nextIdx ===
+                                                                    null
+                                                                ) {
+                                                                    return;
+                                                                }
+
+                                                                event.preventDefault();
+                                                                const nextOpt =
+                                                                    templateOptions[
+                                                                        nextIdx
+                                                                    ];
+
+                                                                if (!nextOpt) {
+                                                                    return;
+                                                                }
+
+                                                                form.setData(
+                                                                    'template_key',
+                                                                    nextOpt.key,
+                                                                );
+                                                                templateCardRefs.current[
+                                                                    nextOpt.key
+                                                                ]?.focus();
+                                                            }}
+                                                            className={`flex flex-col justify-between rounded-lg border p-3 text-left transition focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none ${
+                                                                selected
+                                                                    ? 'border-primary bg-primary/5 ring-1 ring-primary'
+                                                                    : 'hover:border-foreground/30'
+                                                            }`}
+                                                        >
+                                                            <div className="space-y-1.5">
+                                                                <div className="rounded bg-muted px-2 py-1.5 text-center font-mono text-[10px] text-muted-foreground">
+                                                                    {meta?.layoutHint ??
+                                                                        `[ ${option.label} ]`}
+                                                                </div>
+                                                                <p className="text-sm font-semibold">
+                                                                    {meta?.title ??
+                                                                        option.label}
+                                                                </p>
+                                                                <p className="text-xs text-muted-foreground">
+                                                                    {meta?.description ??
+                                                                        `Tata letak ${option.label}`}
+                                                                </p>
                                                             </div>
-                                                            <p className="text-sm font-semibold">
-                                                                {meta?.title ??
-                                                                    option.label}
-                                                            </p>
-                                                            <p className="text-xs text-muted-foreground">
-                                                                {meta?.description ??
-                                                                    `Tata letak ${option.label}`}
-                                                            </p>
-                                                        </div>
-                                                    </button>
-                                                );
-                                            })}
+                                                        </button>
+                                                    );
+                                                },
+                                            )}
                                         </div>
                                         <InputError
                                             message={form.errors.template_key}
@@ -600,6 +678,7 @@ export default function PageForm({
                                 idPrefix="page"
                                 active={activeLanguageId}
                                 onActiveChange={setActiveLanguageId}
+                                errors={languageTabErrors}
                                 renderPanel={(lang) => {
                                     const t = form.data.translations[lang.id];
                                     const idx = languages.findIndex(
