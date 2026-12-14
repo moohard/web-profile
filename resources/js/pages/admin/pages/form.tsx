@@ -33,7 +33,11 @@ import {
     resolveSnapshotLockVersion,
 } from '@/lib/autosave-restore';
 import { resolveRovingIndex } from '@/lib/keyboard-nav';
-import { erroredLanguageId } from '@/lib/translation-errors';
+import {
+    buildLanguageTabErrors,
+    erroredLanguageId,
+    translationFieldError,
+} from '@/lib/translation-errors';
 import { dashboard } from '@/routes/admin';
 import * as aiRoutes from '@/routes/admin/ai';
 import pagesRoutes, { index as pagesIndex } from '@/routes/admin/pages';
@@ -221,9 +225,13 @@ export default function PageForm({
         translations: buildInitialTranslations(languages, page),
     });
 
-    // Error dari backend memakai key index-array `translations.{index}.field` —
-    // dipetakan berdasarkan posisi di `languages` (submit selalu menyertakan
-    // seluruh bahasa yang judulnya terisi, sesuai urutan `languages`).
+    // Error dari backend memakai key index-array `translations.{index}.field`
+    // sesuai urutan padat `language_id` yang benar-benar disubmit. Potret
+    // urutan `errorLanguageIds` dijaga per respons request agar tidak bergeser
+    // walau pengguna mengedit judul selama/sesudah validasi.
+    const [errorLanguageIds, setErrorLanguageIds] = useState<number[]>(() =>
+        languages.map((lang) => lang.id),
+    );
     const errorsAt = form.errors as Record<string, string | undefined>;
     const translationsError = errorsAt.translations;
 
@@ -248,42 +256,52 @@ export default function PageForm({
         // Submit baru menggantikan hasil penolakan yang dibawa halaman.
         clearPageLockError();
 
+        const submittedIds = languages
+            .filter(
+                (lang) => form.data.translations[lang.id]?.title.trim() !== '',
+            )
+            .map((lang) => lang.id);
+
         form.transform((data) => ({
             ...data,
-            translations: languages
-                .filter(
-                    (lang) => data.translations[lang.id]?.title.trim() !== '',
-                )
-                .map((lang) => {
-                    const t = data.translations[lang.id];
+            translations: submittedIds.map((langId) => {
+                const t = data.translations[langId];
 
-                    return {
-                        language_id: lang.id,
-                        title: t.title,
-                        slug: t.slug || null,
-                        content: t.content || null,
-                        hero_heading: t.hero_heading || null,
-                        hero_subheading: t.hero_subheading || null,
-                        hero_cta_text: t.hero_cta_text || null,
-                        hero_cta_link: t.hero_cta_link || null,
-                        status: t.status,
-                        meta_title: t.meta_title || null,
-                        meta_description: t.meta_description || null,
-                    };
-                }),
+                return {
+                    language_id: langId,
+                    title: t.title,
+                    slug: t.slug || null,
+                    content: t.content || null,
+                    hero_heading: t.hero_heading || null,
+                    hero_subheading: t.hero_subheading || null,
+                    hero_cta_text: t.hero_cta_text || null,
+                    hero_cta_link: t.hero_cta_link || null,
+                    status: t.status,
+                    meta_title: t.meta_title || null,
+                    meta_description: t.meta_description || null,
+                };
+            }),
         }));
 
-        // Bila validasi gagal pada bahasa yang sedang TIDAK aktif, loncat ke
-        // tab tersebut supaya error tidak "diam-diam" tersembunyi.
+        // Bila validasi gagal pada bahasa yang sedang TIDAK aktif, simpan
+        // potret indeks payload request ini lalu loncat ke tab yang tepat.
         const options = {
             onError: (errors: Record<string, unknown>) => {
-                const target = erroredLanguageId(languages, errors);
+                setErrorLanguageIds(submittedIds);
+                const target = erroredLanguageId(
+                    languages,
+                    errors,
+                    submittedIds,
+                );
 
                 if (target !== undefined) {
                     setActiveLanguageId(target);
                 }
             },
-            onSuccess: () => autosave.clear(),
+            onSuccess: () => {
+                setErrorLanguageIds(languages.map((lang) => lang.id));
+                autosave.clear();
+            },
         };
 
         if (isEditing) {
@@ -299,23 +317,19 @@ export default function PageForm({
     const activeLanguage = languages.find(
         (lang) => lang.id === activeLanguageId,
     );
-    const activeIndex = languages.findIndex(
-        (lang) => lang.id === activeLanguageId,
-    );
     const activeFieldError = (field: string): string | undefined =>
-        errorsAt[`translations.${activeIndex}.${field}`];
-
-    const languageTabErrors: Record<number, string | undefined> =
-        Object.fromEntries(
-            languages.map((lang, idx) => {
-                const prefix = `translations.${idx}.`;
-                const matchedKey = Object.keys(errorsAt).find(
-                    (key) => key.startsWith(prefix) && Boolean(errorsAt[key]),
-                );
-
-                return [lang.id, matchedKey ? errorsAt[matchedKey] : undefined];
-            }),
+        translationFieldError(
+            errorLanguageIds,
+            errorsAt,
+            activeLanguageId,
+            field,
         );
+
+    const languageTabErrors = buildLanguageTabErrors(
+        languages,
+        errorLanguageIds,
+        errorsAt,
+    );
     const templateCardRefs = useRef<Record<string, HTMLButtonElement | null>>(
         {},
     );
@@ -681,15 +695,15 @@ export default function PageForm({
                                 errors={languageTabErrors}
                                 renderPanel={(lang) => {
                                     const t = form.data.translations[lang.id];
-                                    const idx = languages.findIndex(
-                                        (l) => l.id === lang.id,
-                                    );
                                     const fieldError = (
                                         field: string,
                                     ): string | undefined =>
-                                        errorsAt[
-                                            `translations.${idx}.${field}`
-                                        ];
+                                        translationFieldError(
+                                            errorLanguageIds,
+                                            errorsAt,
+                                            lang.id,
+                                            field,
+                                        );
 
                                     return (
                                         <div className="space-y-3">

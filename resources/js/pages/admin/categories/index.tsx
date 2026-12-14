@@ -22,7 +22,10 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import { erroredLanguageId } from '@/lib/translation-errors';
+import {
+    buildLanguageTabErrors,
+    erroredLanguageId,
+} from '@/lib/translation-errors';
 import { dashboard } from '@/routes/admin';
 import categoriesRoutes, {
     index as categoriesIndex,
@@ -118,35 +121,41 @@ function CategoryFormDialog({
     const [activeLanguageId, setActiveLanguageId] = useState<number>(
         languages[0]?.id ?? 0,
     );
+    const [errorLanguageIds, setErrorLanguageIds] = useState<number[]>(() =>
+        languages.map((lang) => lang.id),
+    );
 
-    // Peta index array (posisi di `languages`) → error, karena backend mengirim
-    // error dengan key `translations.{index}.name`, bukan berdasarkan language_id.
     const errorsAt = form.errors as Record<string, string | undefined>;
-    const translationErrors: Record<number, string | undefined> = {};
-    languages.forEach((lang, i) => {
-        translationErrors[lang.id] = errorsAt[`translations.${i}.name`];
-    });
+    const translationErrors = buildLanguageTabErrors(
+        languages,
+        errorLanguageIds,
+        errorsAt,
+    );
 
     function submit(e: React.FormEvent) {
         e.preventDefault();
+        const submittedIds = languages
+            .filter((lang) => form.data.translations[lang.id]?.trim() !== '')
+            .map((lang) => lang.id);
 
         form.transform((data) => ({
             ...data,
-            translations: languages
-                .filter((lang) => data.translations[lang.id]?.trim() !== '')
-                .map((lang) => ({
-                    language_id: lang.id,
-                    name: data.translations[lang.id] ?? '',
-                })),
+            translations: submittedIds.map((langId) => ({
+                language_id: langId,
+                name: data.translations[langId] ?? '',
+            })),
         }));
 
         const options = {
             preserveScroll: true,
             onSuccess: () => onClose(),
-            // Bila validasi gagal pada bahasa yang sedang TIDAK aktif, loncat
-            // ke tab tersebut supaya error tidak "diam-diam" tersembunyi.
             onError: (errors: Record<string, unknown>) => {
-                const target = erroredLanguageId(languages, errors);
+                setErrorLanguageIds(submittedIds);
+                const target = erroredLanguageId(
+                    languages,
+                    errors,
+                    submittedIds,
+                );
 
                 if (target !== undefined) {
                     setActiveLanguageId(target);

@@ -32,7 +32,11 @@ import {
     reconcileSnapshotTranslations,
     resolveSnapshotLockVersion,
 } from '@/lib/autosave-restore';
-import { erroredLanguageId } from '@/lib/translation-errors';
+import {
+    buildLanguageTabErrors,
+    erroredLanguageId,
+    translationFieldError,
+} from '@/lib/translation-errors';
 import { dashboard } from '@/routes/admin';
 import aiRoutes from '@/routes/admin/ai';
 import postsRoutes, { index as postsIndex } from '@/routes/admin/posts';
@@ -224,9 +228,14 @@ export default function PostForm({
         name: '',
     });
 
-    // Error dari backend memakai key index-array `translations.{index}.field` —
-    // dipetakan berdasarkan posisi di `languages` (submit selalu menyertakan
-    // seluruh bahasa yang judulnya terisi, sesuai urutan `languages`).
+    // Error dari backend memakai key index-array `translations.{index}.field`
+    // sesuai urutan padat `language_id` yang benar-benar disubmit (bahasa
+    // opsional yang judulnya kosong difilter sebelum kirim). Potret urutan
+    // `errorLanguageIds` dijaga per respons request agar tidak bergeser walau
+    // pengguna mengedit judul selama/sesudah validasi.
+    const [errorLanguageIds, setErrorLanguageIds] = useState<number[]>(() =>
+        languages.map((lang) => lang.id),
+    );
     const errorsAt = form.errors as Record<string, string | undefined>;
     const translationsError = errorsAt.translations;
 
@@ -244,23 +253,19 @@ export default function PostForm({
         (lang) => lang.id === activeLanguageId,
     );
     const activeTranslation = form.data.translations[activeLanguageId];
-    const activeIndex = languages.findIndex(
-        (lang) => lang.id === activeLanguageId,
-    );
     const activeFieldError = (field: string): string | undefined =>
-        errorsAt[`translations.${activeIndex}.${field}`];
-
-    const languageTabErrors: Record<number, string | undefined> =
-        Object.fromEntries(
-            languages.map((lang, idx) => {
-                const prefix = `translations.${idx}.`;
-                const matchedKey = Object.keys(errorsAt).find(
-                    (key) => key.startsWith(prefix) && Boolean(errorsAt[key]),
-                );
-
-                return [lang.id, matchedKey ? errorsAt[matchedKey] : undefined];
-            }),
+        translationFieldError(
+            errorLanguageIds,
+            errorsAt,
+            activeLanguageId,
+            field,
         );
+
+    const languageTabErrors = buildLanguageTabErrors(
+        languages,
+        errorLanguageIds,
+        errorsAt,
+    );
 
     // Autosave lokal: snapshot form + pratinjau gambar unggulan. Kunci
     // memuat id pengguna agar draft terisolasi per akun.
@@ -428,39 +433,49 @@ export default function PostForm({
         // Submit baru menggantikan hasil penolakan yang dibawa halaman.
         clearPageLockError();
 
+        const submittedIds = languages
+            .filter(
+                (lang) => form.data.translations[lang.id]?.title.trim() !== '',
+            )
+            .map((lang) => lang.id);
+
         form.transform((data) => ({
             ...data,
-            translations: languages
-                .filter(
-                    (lang) => data.translations[lang.id]?.title.trim() !== '',
-                )
-                .map((lang) => {
-                    const t = data.translations[lang.id];
+            translations: submittedIds.map((langId) => {
+                const t = data.translations[langId];
 
-                    return {
-                        language_id: lang.id,
-                        title: t.title,
-                        slug: t.slug || null,
-                        body: t.body || null,
-                        status: t.status,
-                        published_at: t.published_at || null,
-                        meta_title: t.meta_title || null,
-                        meta_description: t.meta_description || null,
-                    };
-                }),
+                return {
+                    language_id: langId,
+                    title: t.title,
+                    slug: t.slug || null,
+                    body: t.body || null,
+                    status: t.status,
+                    published_at: t.published_at || null,
+                    meta_title: t.meta_title || null,
+                    meta_description: t.meta_description || null,
+                };
+            }),
         }));
 
-        // Bila validasi gagal pada bahasa yang sedang TIDAK aktif, loncat ke
-        // tab tersebut supaya error tidak "diam-diam" tersembunyi.
+        // Bila validasi gagal pada bahasa yang sedang TIDAK aktif, simpan
+        // potret indeks payload request ini lalu loncat ke tab yang tepat.
         const options = {
             onError: (errors: Record<string, unknown>) => {
-                const target = erroredLanguageId(languages, errors);
+                setErrorLanguageIds(submittedIds);
+                const target = erroredLanguageId(
+                    languages,
+                    errors,
+                    submittedIds,
+                );
 
                 if (target !== undefined) {
                     setActiveLanguageId(target);
                 }
             },
-            onSuccess: () => autosave.clear(),
+            onSuccess: () => {
+                setErrorLanguageIds(languages.map((lang) => lang.id));
+                autosave.clear();
+            },
         };
 
         if (isEditing) {
@@ -569,15 +584,15 @@ export default function PostForm({
                                 errors={languageTabErrors}
                                 renderPanel={(lang) => {
                                     const t = form.data.translations[lang.id];
-                                    const idx = languages.findIndex(
-                                        (l) => l.id === lang.id,
-                                    );
                                     const fieldError = (
                                         field: string,
                                     ): string | undefined =>
-                                        errorsAt[
-                                            `translations.${idx}.${field}`
-                                        ];
+                                        translationFieldError(
+                                            errorLanguageIds,
+                                            errorsAt,
+                                            lang.id,
+                                            field,
+                                        );
 
                                     return (
                                         <div className="space-y-3">
