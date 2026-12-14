@@ -1,5 +1,13 @@
 import { Head, Link, useForm } from '@inertiajs/react';
-import { Eye, ExternalLink, Info, Plus, Save, Trash2 } from 'lucide-react';
+import {
+    Eye,
+    ExternalLink,
+    Film,
+    Info,
+    Plus,
+    Save,
+    Trash2,
+} from 'lucide-react';
 import type { KeyboardEvent } from 'react';
 import { useRef, useState } from 'react';
 import type { LanguageOption } from '@/components/admin/language-tabs';
@@ -80,6 +88,8 @@ type HomepageTranslationsData = {
     direktori_putusan_cta: Record<number, string>;
 };
 
+const MAX_SERVICE_HOUR_ROWS = 14;
+
 const INDEXED_LANG_PREFIXES = new Set([
     'hero_heading',
     'hero_subheading',
@@ -120,6 +130,60 @@ function hasErrorsForLanguageIndex(
             Number(parts[1]) === langIndex
         );
     });
+}
+
+function SectionUnmappedErrors({
+    errors,
+    activeLangIndex,
+    mappedKeys,
+    mappedPrefixes = [],
+}: {
+    errors: Record<string, string | undefined>;
+    activeLangIndex: number;
+    mappedKeys: readonly string[];
+    mappedPrefixes?: readonly string[];
+}) {
+    const mappedSet = new Set(mappedKeys);
+    const messages: string[] = [];
+
+    for (const [key, message] of Object.entries(errors)) {
+        if (!message || mappedSet.has(key)) {
+            continue;
+        }
+
+        if (mappedPrefixes.some((prefix) => key.startsWith(prefix))) {
+            continue;
+        }
+
+        const parts = key.split('.');
+
+        if (
+            parts.length >= 2 &&
+            INDEXED_LANG_PREFIXES.has(parts[0] ?? '') &&
+            Number(parts[1]) !== activeLangIndex
+        ) {
+            continue;
+        }
+
+        if (!messages.includes(message)) {
+            messages.push(message);
+        }
+    }
+
+    if (messages.length === 0) {
+        return null;
+    }
+
+    return (
+        <div
+            role="alert"
+            className="space-y-1 rounded-md border border-destructive/40 bg-destructive/5 px-3 py-2"
+        >
+            {messages.map((msg) => (
+                <InputError key={msg} message={msg} />
+            ))}
+        </div>
+    );
 }
 
 function buildHeadingInitial(
@@ -347,6 +411,19 @@ function SectionHeadingCard({
                         headings={form.data.headings}
                         errors={formErrors}
                         onChange={updateField}
+                    />
+                    <SectionUnmappedErrors
+                        errors={formErrors}
+                        activeLangIndex={activeLangIndex}
+                        mappedKeys={
+                            activeLangIndex >= 0
+                                ? [
+                                      `section_heading.${activeLangIndex}.eyebrow`,
+                                      `section_heading.${activeLangIndex}.title`,
+                                      `section_heading.${activeLangIndex}.subtitle`,
+                                  ]
+                                : []
+                        }
                     />
                     <div className="flex justify-end">
                         <Button
@@ -581,6 +658,11 @@ export default function HomepageManagerIndex({
 
     function addHoursRow(): void {
         const currentRows = hoursForm.data.service_hours[activeLangId] ?? [];
+
+        if (currentRows.length >= MAX_SERVICE_HOUR_ROWS) {
+            return;
+        }
+
         hoursForm.setData('service_hours', {
             ...hoursForm.data.service_hours,
             [activeLangId]: [
@@ -785,13 +867,14 @@ export default function HomepageManagerIndex({
                             data-testid="homepage-hero-preview"
                             className="rounded-lg border bg-muted/40 p-4"
                         >
-                            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                            <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
                                 <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
                                     <Eye
                                         className="size-3.5"
                                         aria-hidden="true"
                                     />
-                                    Pratinjau Hero Global ({activeLangCode})
+                                    Ringkasan Pratinjau Hero Global (
+                                    {activeLangCode})
                                 </span>
                                 <div className="flex items-center gap-1.5">
                                     <Badge
@@ -813,16 +896,36 @@ export default function HomepageManagerIndex({
                                     </Badge>
                                 </div>
                             </div>
+                            <p className="mb-2.5 text-[11px] text-muted-foreground">
+                                Ringkasan isi &amp; media cadangan (bukan
+                                pratinjau piksel penuh; Slide Banner aktif akan
+                                tampil menggantikan hero global di beranda
+                                publik).
+                            </p>
                             <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-                                {heroForm.data.hero_media_path !== '' &&
-                                    heroForm.data.hero_media_type ===
-                                        'image' && (
+                                {heroForm.data.hero_media_type === 'video' ? (
+                                    <div
+                                        data-testid="homepage-hero-video-placeholder"
+                                        className="flex h-16 w-32 shrink-0 flex-col items-center justify-center rounded-md border bg-background px-2 text-center text-[11px] text-muted-foreground"
+                                    >
+                                        <Film
+                                            className="mb-0.5 size-4"
+                                            aria-hidden="true"
+                                        />
+                                        <span className="w-full truncate">
+                                            {heroForm.data.hero_media_path ||
+                                                'Video belum dipilih'}
+                                        </span>
+                                    </div>
+                                ) : (
+                                    heroForm.data.hero_media_path !== '' && (
                                         <img
                                             src={heroForm.data.hero_media_path}
                                             alt=""
                                             className="h-16 w-28 shrink-0 rounded-md border object-cover"
                                         />
-                                    )}
+                                    )
+                                )}
                                 <div className="min-w-0 space-y-1">
                                     <p className="text-base font-semibold">
                                         {previewHeading}
@@ -1053,6 +1156,22 @@ export default function HomepageManagerIndex({
                                 </div>
                             </div>
 
+                            <SectionUnmappedErrors
+                                errors={heroErrors}
+                                activeLangIndex={activeLangIndex}
+                                mappedKeys={[
+                                    'hero_media_path',
+                                    'hero_cta_link',
+                                    ...(activeLangIndex >= 0
+                                        ? [
+                                              `hero_heading.${activeLangIndex}.value`,
+                                              `hero_subheading.${activeLangIndex}.value`,
+                                              `hero_cta_text.${activeLangIndex}.value`,
+                                          ]
+                                        : []),
+                                ]}
+                            />
+
                             <div className="flex justify-end">
                                 <Button
                                     type="submit"
@@ -1158,6 +1277,22 @@ export default function HomepageManagerIndex({
                                     )}
                                 />
                             </div>
+                            <SectionUnmappedErrors
+                                errors={tickerErrors}
+                                activeLangIndex={activeLangIndex}
+                                mappedKeys={
+                                    activeLangIndex >= 0
+                                        ? [
+                                              `announcement_ticker.${activeLangIndex}.value`,
+                                          ]
+                                        : []
+                                }
+                                mappedPrefixes={
+                                    activeLangIndex >= 0
+                                        ? [`marquee_items.${activeLangIndex}.`]
+                                        : []
+                                }
+                            />
                             <div className="flex justify-end">
                                 <Button
                                     type="submit"
@@ -1317,6 +1452,23 @@ export default function HomepageManagerIndex({
                                     />
                                 </div>
                             </div>
+                            <SectionUnmappedErrors
+                                errors={statsErrors}
+                                activeLangIndex={activeLangIndex}
+                                mappedKeys={[
+                                    'stats_perkara_masuk',
+                                    'stats_perkara_putus',
+                                    'stats_sidang_hari_ini',
+                                    'stats_kunjungan',
+                                    ...(activeLangIndex >= 0
+                                        ? [
+                                              `section_heading.${activeLangIndex}.eyebrow`,
+                                              `section_heading.${activeLangIndex}.title`,
+                                              `section_heading.${activeLangIndex}.subtitle`,
+                                          ]
+                                        : []),
+                                ]}
+                            />
                             <div className="flex justify-end">
                                 <Button
                                     type="submit"
@@ -1397,14 +1549,27 @@ export default function HomepageManagerIndex({
                             />
 
                             <div className="space-y-2">
-                                <div className="flex items-center justify-between">
-                                    <Label>
-                                        Jadwal jam pelayanan ({activeLangCode})
-                                    </Label>
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                    <div className="space-y-0.5">
+                                        <Label>
+                                            Jadwal jam pelayanan (
+                                            {activeLangCode})
+                                        </Label>
+                                        <p className="text-xs text-muted-foreground">
+                                            Maksimal {MAX_SERVICE_HOUR_ROWS}{' '}
+                                            baris per bahasa (
+                                            {activeHoursRows.length}/
+                                            {MAX_SERVICE_HOUR_ROWS})
+                                        </p>
+                                    </div>
                                     <Button
                                         type="button"
                                         variant="outline"
                                         size="sm"
+                                        disabled={
+                                            activeHoursRows.length >=
+                                            MAX_SERVICE_HOUR_ROWS
+                                        }
                                         onClick={addHoursRow}
                                     >
                                         <Plus
@@ -1414,6 +1579,15 @@ export default function HomepageManagerIndex({
                                         Tambah baris hari
                                     </Button>
                                 </div>
+                                <InputError
+                                    message={
+                                        activeErrorAt(
+                                            hoursErrors,
+                                            'service_hours',
+                                            'rows',
+                                        ) ?? hoursErrors.service_hours
+                                    }
+                                />
 
                                 {activeHoursRows.length === 0 ? (
                                     <p className="text-xs text-muted-foreground">
@@ -1599,6 +1773,29 @@ export default function HomepageManagerIndex({
                                     )}
                                 />
                             </div>
+                            <SectionUnmappedErrors
+                                errors={hoursErrors}
+                                activeLangIndex={activeLangIndex}
+                                mappedKeys={[
+                                    'service_hours',
+                                    ...(activeLangIndex >= 0
+                                        ? [
+                                              `section_heading.${activeLangIndex}.eyebrow`,
+                                              `section_heading.${activeLangIndex}.title`,
+                                              `section_heading.${activeLangIndex}.subtitle`,
+                                              `service_hours.${activeLangIndex}.rows`,
+                                              `service_hours_note.${activeLangIndex}.value`,
+                                          ]
+                                        : []),
+                                ]}
+                                mappedPrefixes={
+                                    activeLangIndex >= 0
+                                        ? [
+                                              `service_hours.${activeLangIndex}.rows.`,
+                                          ]
+                                        : []
+                                }
+                            />
                             <div className="flex justify-end">
                                 <Button
                                     type="submit"
@@ -1765,6 +1962,20 @@ export default function HomepageManagerIndex({
                                     />
                                 </div>
                             </div>
+                            <SectionUnmappedErrors
+                                errors={ctaErrors}
+                                activeLangIndex={activeLangIndex}
+                                mappedKeys={[
+                                    'direktori_putusan_url',
+                                    ...(activeLangIndex >= 0
+                                        ? [
+                                              `direktori_putusan_title.${activeLangIndex}.value`,
+                                              `direktori_putusan_cta.${activeLangIndex}.value`,
+                                              `direktori_putusan_description.${activeLangIndex}.value`,
+                                          ]
+                                        : []),
+                                ]}
+                            />
                             <div className="flex justify-end">
                                 <Button
                                     type="submit"
@@ -1958,6 +2169,25 @@ export default function HomepageManagerIndex({
                                     />
                                 </div>
                             </div>
+                            <SectionUnmappedErrors
+                                errors={surveyErrors}
+                                activeLangIndex={activeLangIndex}
+                                mappedKeys={[
+                                    'survey_skm',
+                                    'survey_spak',
+                                    'survey_spkp',
+                                    'survey_respondents',
+                                    'survey_period',
+                                    'survey_url',
+                                    ...(activeLangIndex >= 0
+                                        ? [
+                                              `section_heading.${activeLangIndex}.eyebrow`,
+                                              `section_heading.${activeLangIndex}.title`,
+                                              `section_heading.${activeLangIndex}.subtitle`,
+                                          ]
+                                        : []),
+                                ]}
+                            />
                             <div className="flex justify-end">
                                 <Button
                                     type="submit"
@@ -2026,6 +2256,7 @@ export default function HomepageManagerIndex({
                                     return (
                                         <Button
                                             key={lang.id}
+                                            id={`homepage-lang-tab-btn-${lang.id}`}
                                             ref={(el) => {
                                                 langTabRefs.current[lang.id] =
                                                     el;
@@ -2035,6 +2266,7 @@ export default function HomepageManagerIndex({
                                             size="sm"
                                             tabIndex={isSelected ? 0 : -1}
                                             aria-selected={isSelected}
+                                            aria-controls="homepage-sections-panel"
                                             aria-label={
                                                 hasError
                                                     ? `${lang.name} (${lang.code.toUpperCase()}) — ada isian yang perlu diperbaiki`
@@ -2084,7 +2316,12 @@ export default function HomepageManagerIndex({
                     </div>
                 </div>
 
-                <div className="space-y-4">
+                <div
+                    id="homepage-sections-panel"
+                    role="tabpanel"
+                    aria-labelledby={`homepage-lang-tab-btn-${activeLangId}`}
+                    className="space-y-4"
+                >
                     {sections.map((section) => renderSectionCard(section))}
                 </div>
             </div>

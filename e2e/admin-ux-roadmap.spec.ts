@@ -420,13 +420,26 @@ test.describe('Roadmap UX CMS Admin Non-Developer (Issue #7)', () => {
                 .first(),
         ).toBeVisible();
 
+        // Batas 14 baris jadwal pelayanan: tambah 14 baris pada tab EN -> tombol Tambah baris hari otomatis nonaktif di 14/14.
+        const hoursCard = page.getByTestId('homepage-section-hours_agenda');
+        const addHourBtn = hoursCard.getByRole('button', {
+            name: 'Tambah baris hari',
+        });
+
+        for (let i = 0; i < 14; i++) {
+            await addHourBtn.click();
+        }
+
+        await expect(hoursCard).toContainText('14/14');
+        await expect(addHourBtn).toBeDisabled();
+
         // Pindah ke pembuatan halaman (terima dialog beforeunload dari form beranda yang kotor).
         page.once('dialog', (dialog) => {
             void dialog.accept();
         });
         await page.goto('/admin/pages/create');
 
-        // 2. Navigasi keyboard ArrowRight pada radiogroup kartu tata letak halaman & error bahasa nonaktif.
+        // 2. Navigasi keyboard ArrowRight pada radiogroup kartu tata letak halaman & pemetaan error sparse (bahasa default kosong + bahasa opsional invalid).
         const firstTemplate = page
             .locator('[role="radiogroup"] [role="radio"]')
             .first();
@@ -437,23 +450,54 @@ test.describe('Roadmap UX CMS Admin Non-Developer (Issue #7)', () => {
         await page.keyboard.press('ArrowRight');
         await expect(secondTemplate).toHaveAttribute('aria-checked', 'true');
 
-        await page.locator('#page-title-1').fill('Halaman Uji Keyboard');
         const pageTabId = page.getByTestId('page-language-tab-id');
         const pageTabEn = page.getByTestId('page-language-tab-en');
+
+        // Kasus bahasa default (ID) dikosongkan dan hanya bahasa opsional (EN) diisi invalid (>255 karakter):
+        // payload hanya mengirim EN di indeks 0; panel ID TIDAK boleh mencuri error `translations.0.title` milik EN,
+        // sementara kedua tab (ID karena default wajib, EN karena judul terlalu panjang) sama-sama ditandai error.
         await pageTabId.focus();
         await page.keyboard.press('ArrowRight');
         await expect(pageTabEn).toHaveAttribute('aria-selected', 'true');
-
-        // Judul EN >255 karakter memicu error validasi pada bahasa EN saat pengguna kembali di tab ID.
         await page.locator('#page-title-2').fill('T'.repeat(270));
-        await pageTabEn.focus();
-        await page.keyboard.press('ArrowLeft');
-        await expect(pageTabId).toHaveAttribute('aria-selected', 'true');
 
         await page
             .getByRole('button', { name: 'Simpan semua perubahan' })
             .click();
+
+        // Auto-select mengarahkan ke bahasa bermasalah pertama (ID default wajib), kedua tab memiliki badge error.
+        await expect(pageTabId).toHaveAttribute('aria-selected', 'true');
+        await expect(pageTabId).toHaveAttribute('data-has-error', 'true');
         await expect(pageTabEn).toHaveAttribute('data-has-error', 'true');
-        await expect(page.getByTestId('page-language-error-en')).toBeVisible();
+        // Panel ID tidak menampilkan error field milik EN.
+        await expect(
+            page
+                .getByTestId('page-language-panel-id')
+                .locator('p.text-red-600, p.text-destructive'),
+        ).toHaveCount(0);
+
+        // Pindah ke tab EN: pesan error field `translations.0.title` tampil tepat di panel EN.
+        await pageTabId.focus();
+        await page.keyboard.press('ArrowRight');
+        await expect(
+            page
+                .getByTestId('page-language-panel-en')
+                .locator('p.text-red-600, p.text-destructive')
+                .first(),
+        ).toBeVisible();
+
+        // Kosongkan kembali EN (opsional), isi ID valid, lalu simpan -> berhasil tanpa membuat terjemahan EN kosong.
+        await page.locator('#page-title-2').fill('');
+        await pageTabEn.focus();
+        await page.keyboard.press('ArrowLeft');
+        const validSparseTitle = `Halaman Sparse Sah ${Date.now()}`;
+        await page.locator('#page-title-1').fill(validSparseTitle);
+        await page
+            .getByRole('button', { name: 'Simpan semua perubahan' })
+            .click();
+        await page.waitForURL('**/admin/pages');
+
+        const savedRow = page.getByRole('row', { name: validSparseTitle });
+        await expect(savedRow).toContainText('EN: Belum ada');
     });
 });

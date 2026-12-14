@@ -499,6 +499,7 @@ export default function SiteSettingsIndex({
                         return (
                             <Button
                                 key={tab.key}
+                                id={`settings-tab-btn-${tab.key}`}
                                 ref={(element) => {
                                     tabButtonRefs.current[tab.key] = element;
                                 }}
@@ -507,6 +508,7 @@ export default function SiteSettingsIndex({
                                 size="sm"
                                 tabIndex={isSelected ? 0 : -1}
                                 aria-selected={isSelected}
+                                aria-controls={`settings-panel-${tab.key}`}
                                 aria-label={
                                     tabDirty
                                         ? `${tab.label} (belum disimpan)`
@@ -538,360 +540,30 @@ export default function SiteSettingsIndex({
                     })}
                 </div>
 
-                {activeTab === 'identity' && (
-                    <form
-                        onSubmit={(e) => {
-                            e.preventDefault();
-                            saveSection('identity');
-                        }}
-                        className="space-y-6"
-                    >
-                        <GeneralCard form={form} />
-                        <FooterCard
-                            form={form}
-                            languages={languages}
-                            footerErrors={footerErrors}
-                        />
-                        <div className="flex justify-end">
-                            <Button
-                                type="submit"
-                                disabled={form.processing}
-                                data-testid="save-settings-identity"
-                            >
-                                <Save className="size-4" aria-hidden="true" />
-                                {form.processing
-                                    ? 'Menyimpan…'
-                                    : 'Simpan Identitas Website'}
-                            </Button>
-                        </div>
-                    </form>
-                )}
-
-                {activeTab === 'contact' && (
-                    <form
-                        onSubmit={(e) => {
-                            e.preventDefault();
-                            saveSection('contact');
-                        }}
-                        className="space-y-6"
-                    >
-                        <ContactCard form={form} />
-                        <WhatsappCard form={form} />
-                        <Card>
-                            <CardHeader>
-                                <CardTitle>
-                                    Tautan e-Court &amp; Ajakan Layanan di
-                                    Footer
-                                </CardTitle>
-                                <CardDescription>
-                                    Alamat layanan e-Court Mahkamah Agung serta
-                                    teks ajakan bertindak di bagian bawah
-                                    website.
-                                </CardDescription>
-                            </CardHeader>
-                            <CardContent className="space-y-4">
-                                <div className="space-y-1">
-                                    <label
-                                        htmlFor="settings-ecourt-url"
-                                        className="text-sm font-medium"
-                                    >
-                                        Alamat URL e-Court (wajib https://)
-                                    </label>
-                                    <input
-                                        id="settings-ecourt-url"
-                                        type="url"
-                                        value={form.data.ecourt_url ?? ''}
-                                        onChange={(e) =>
-                                            form.setData(
-                                                'ecourt_url',
-                                                e.target.value || null,
-                                            )
-                                        }
-                                        placeholder="https://ecourt.mahkamahagung.go.id"
-                                        className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-                                    />
-                                    {form.errors.ecourt_url && (
-                                        <p className="text-xs text-destructive">
-                                            {form.errors.ecourt_url}
-                                        </p>
-                                    )}
-                                </div>
-                                {languages.map((lang) => (
-                                    <div
-                                        key={lang.id}
-                                        className="grid gap-3 rounded-lg border p-3 md:grid-cols-2"
-                                    >
-                                        <p className="text-xs font-semibold text-muted-foreground md:col-span-2">
-                                            Teks Pita Footer — {lang.name} (
-                                            {lang.code.toUpperCase()})
-                                        </p>
-                                        <div className="space-y-1">
-                                            <label
-                                                htmlFor={`fcta-eyebrow-${lang.id}`}
-                                                className="text-xs font-medium"
-                                            >
-                                                Label kecil
-                                            </label>
-                                            <input
-                                                id={`fcta-eyebrow-${lang.id}`}
-                                                value={
-                                                    form.data
-                                                        .footer_cta_eyebrow[
-                                                        lang.id
-                                                    ] ?? ''
-                                                }
-                                                onChange={(e) =>
-                                                    form.setData(
-                                                        'footer_cta_eyebrow',
-                                                        {
-                                                            ...form.data
-                                                                .footer_cta_eyebrow,
-                                                            [lang.id]:
-                                                                e.target.value,
-                                                        },
-                                                    )
-                                                }
-                                                className="w-full rounded-md border border-input bg-background px-2.5 py-1.5 text-sm"
-                                            />
-                                        </div>
-                                        <div className="space-y-1">
-                                            <label
-                                                htmlFor={`fcta-title-${lang.id}`}
-                                                className="text-xs font-medium"
-                                            >
-                                                Judul ajakan
-                                            </label>
-                                            <input
-                                                id={`fcta-title-${lang.id}`}
-                                                value={
-                                                    form.data.footer_cta_title[
-                                                        lang.id
-                                                    ] ?? ''
-                                                }
-                                                onChange={(e) =>
-                                                    form.setData(
-                                                        'footer_cta_title',
-                                                        {
-                                                            ...form.data
-                                                                .footer_cta_title,
-                                                            [lang.id]:
-                                                                e.target.value,
-                                                        },
-                                                    )
-                                                }
-                                                className="w-full rounded-md border border-input bg-background px-2.5 py-1.5 text-sm"
-                                            />
-                                        </div>
-                                        <div className="space-y-1 md:col-span-2">
-                                            <label
-                                                htmlFor={`fcta-sub-${lang.id}`}
-                                                className="text-xs font-medium"
-                                            >
-                                                Subjudul ajakan
-                                            </label>
-                                            <input
-                                                id={`fcta-sub-${lang.id}`}
-                                                value={
-                                                    form.data
-                                                        .footer_cta_subtitle[
-                                                        lang.id
-                                                    ] ?? ''
-                                                }
-                                                onChange={(e) =>
-                                                    form.setData(
-                                                        'footer_cta_subtitle',
-                                                        {
-                                                            ...form.data
-                                                                .footer_cta_subtitle,
-                                                            [lang.id]:
-                                                                e.target.value,
-                                                        },
-                                                    )
-                                                }
-                                                className="w-full rounded-md border border-input bg-background px-2.5 py-1.5 text-sm"
-                                            />
-                                        </div>
-                                        <div className="space-y-1">
-                                            <label
-                                                htmlFor={`fcta-ec-${lang.id}`}
-                                                className="text-xs font-medium"
-                                            >
-                                                Label tombol e-Court
-                                            </label>
-                                            <input
-                                                id={`fcta-ec-${lang.id}`}
-                                                value={
-                                                    form.data.footer_cta_ecourt[
-                                                        lang.id
-                                                    ] ?? ''
-                                                }
-                                                onChange={(e) =>
-                                                    form.setData(
-                                                        'footer_cta_ecourt',
-                                                        {
-                                                            ...form.data
-                                                                .footer_cta_ecourt,
-                                                            [lang.id]:
-                                                                e.target.value,
-                                                        },
-                                                    )
-                                                }
-                                                className="w-full rounded-md border border-input bg-background px-2.5 py-1.5 text-sm"
-                                            />
-                                        </div>
-                                        <div className="space-y-1">
-                                            <label
-                                                htmlFor={`fcta-comp-${lang.id}`}
-                                                className="text-xs font-medium"
-                                            >
-                                                Label tombol Pengaduan
-                                            </label>
-                                            <input
-                                                id={`fcta-comp-${lang.id}`}
-                                                value={
-                                                    form.data
-                                                        .footer_cta_complaint[
-                                                        lang.id
-                                                    ] ?? ''
-                                                }
-                                                onChange={(e) =>
-                                                    form.setData(
-                                                        'footer_cta_complaint',
-                                                        {
-                                                            ...form.data
-                                                                .footer_cta_complaint,
-                                                            [lang.id]:
-                                                                e.target.value,
-                                                        },
-                                                    )
-                                                }
-                                                className="w-full rounded-md border border-input bg-background px-2.5 py-1.5 text-sm"
-                                            />
-                                        </div>
-                                    </div>
-                                ))}
-                            </CardContent>
-                        </Card>
-                        <div className="flex justify-end">
-                            <Button
-                                type="submit"
-                                disabled={form.processing}
-                                data-testid="save-settings-contact"
-                            >
-                                <Save className="size-4" aria-hidden="true" />
-                                {form.processing
-                                    ? 'Menyimpan…'
-                                    : 'Simpan Kontak & Layanan'}
-                            </Button>
-                        </div>
-                    </form>
-                )}
-
-                {canAccessSystem && activeTab === 'seo' && (
-                    <form
-                        onSubmit={(e) => {
-                            e.preventDefault();
-                            saveSection('seo');
-                        }}
-                        className="space-y-6"
-                    >
-                        <SeoCard form={form} />
-                        <div className="flex justify-end">
-                            <Button
-                                type="submit"
-                                disabled={form.processing}
-                                data-testid="save-settings-seo"
-                            >
-                                <Save className="size-4" aria-hidden="true" />
-                                {form.processing
-                                    ? 'Menyimpan…'
-                                    : 'Simpan Pengaturan SEO'}
-                            </Button>
-                        </div>
-                    </form>
-                )}
-
-                {canAccessSystem && activeTab === 'languages' && (
-                    <Card>
-                        <CardHeader>
-                            <CardTitle className="flex items-center gap-2">
-                                <Languages
-                                    className="size-5"
-                                    aria-hidden="true"
-                                />
-                                Bahasa Publikasi Website
-                            </CardTitle>
-                            <CardDescription>
-                                Aktifkan bahasa yang tersedia bagi pengunjung
-                                dan tentukan bahasa utama situs.
-                            </CardDescription>
-                        </CardHeader>
-                        <CardContent className="space-y-4">
-                            <p className="text-sm">
-                                Bahasa aktif saat ini:{' '}
-                                <strong>
-                                    {languages
-                                        .map(
-                                            (l) =>
-                                                `${l.name} (${l.code.toUpperCase()})`,
-                                        )
-                                        .join(', ')}
-                                </strong>
-                            </p>
-                            <Button asChild>
-                                <Link href={settingsLanguages.index.url()}>
-                                    Kelola Daftar Bahasa
-                                    <ExternalLink
-                                        className="size-3.5"
-                                        aria-hidden="true"
-                                    />
-                                </Link>
-                            </Button>
-                        </CardContent>
-                    </Card>
-                )}
-
-                {canAccessSystem && activeTab === 'ai' && (
-                    <Card>
-                        <CardHeader>
-                            <CardTitle className="flex items-center gap-2">
-                                <Sparkles
-                                    className="size-5"
-                                    aria-hidden="true"
-                                />
-                                Asisten AI & Gaya Bahasa
-                            </CardTitle>
-                            <CardDescription>
-                                Atur pedoman gaya penulisan berita resmi serta
-                                koneksi provider AI untuk terjemahan, koreksi
-                                teks, dan chatbot FAQ.
-                            </CardDescription>
-                        </CardHeader>
-                        <CardContent>
-                            <Button asChild>
-                                <Link href={aiAssistant.index.url()}>
-                                    Buka Pengaturan Asisten AI
-                                </Link>
-                            </Button>
-                        </CardContent>
-                    </Card>
-                )}
-
-                {canAccessSystem && activeTab === 'system' && (
-                    <div className="space-y-6">
+                <div
+                    id={`settings-panel-${activeTab}`}
+                    role="tabpanel"
+                    aria-labelledby={`settings-tab-btn-${activeTab}`}
+                >
+                    {activeTab === 'identity' && (
                         <form
                             onSubmit={(e) => {
                                 e.preventDefault();
-                                saveSection('system');
+                                saveSection('identity');
                             }}
-                            className="space-y-4"
+                            className="space-y-6"
                         >
-                            <RetentionCard form={form} />
+                            <GeneralCard form={form} />
+                            <FooterCard
+                                form={form}
+                                languages={languages}
+                                footerErrors={footerErrors}
+                            />
                             <div className="flex justify-end">
                                 <Button
                                     type="submit"
                                     disabled={form.processing}
-                                    data-testid="save-settings-system"
+                                    data-testid="save-settings-identity"
                                 >
                                     <Save
                                         className="size-4"
@@ -899,34 +571,386 @@ export default function SiteSettingsIndex({
                                     />
                                     {form.processing
                                         ? 'Menyimpan…'
-                                        : 'Simpan Retensi Data'}
+                                        : 'Simpan Identitas Website'}
                                 </Button>
                             </div>
                         </form>
+                    )}
 
+                    {activeTab === 'contact' && (
+                        <form
+                            onSubmit={(e) => {
+                                e.preventDefault();
+                                saveSection('contact');
+                            }}
+                            className="space-y-6"
+                        >
+                            <ContactCard form={form} />
+                            <WhatsappCard form={form} />
+                            <Card>
+                                <CardHeader>
+                                    <CardTitle>
+                                        Tautan e-Court &amp; Ajakan Layanan di
+                                        Footer
+                                    </CardTitle>
+                                    <CardDescription>
+                                        Alamat layanan e-Court Mahkamah Agung
+                                        serta teks ajakan bertindak di bagian
+                                        bawah website.
+                                    </CardDescription>
+                                </CardHeader>
+                                <CardContent className="space-y-4">
+                                    <div className="space-y-1">
+                                        <label
+                                            htmlFor="settings-ecourt-url"
+                                            className="text-sm font-medium"
+                                        >
+                                            Alamat URL e-Court (wajib https://)
+                                        </label>
+                                        <input
+                                            id="settings-ecourt-url"
+                                            type="url"
+                                            value={form.data.ecourt_url ?? ''}
+                                            onChange={(e) =>
+                                                form.setData(
+                                                    'ecourt_url',
+                                                    e.target.value || null,
+                                                )
+                                            }
+                                            placeholder="https://ecourt.mahkamahagung.go.id"
+                                            className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                                        />
+                                        {form.errors.ecourt_url && (
+                                            <p className="text-xs text-destructive">
+                                                {form.errors.ecourt_url}
+                                            </p>
+                                        )}
+                                    </div>
+                                    {languages.map((lang) => (
+                                        <div
+                                            key={lang.id}
+                                            className="grid gap-3 rounded-lg border p-3 md:grid-cols-2"
+                                        >
+                                            <p className="text-xs font-semibold text-muted-foreground md:col-span-2">
+                                                Teks Pita Footer — {lang.name} (
+                                                {lang.code.toUpperCase()})
+                                            </p>
+                                            <div className="space-y-1">
+                                                <label
+                                                    htmlFor={`fcta-eyebrow-${lang.id}`}
+                                                    className="text-xs font-medium"
+                                                >
+                                                    Label kecil
+                                                </label>
+                                                <input
+                                                    id={`fcta-eyebrow-${lang.id}`}
+                                                    value={
+                                                        form.data
+                                                            .footer_cta_eyebrow[
+                                                            lang.id
+                                                        ] ?? ''
+                                                    }
+                                                    onChange={(e) =>
+                                                        form.setData(
+                                                            'footer_cta_eyebrow',
+                                                            {
+                                                                ...form.data
+                                                                    .footer_cta_eyebrow,
+                                                                [lang.id]:
+                                                                    e.target
+                                                                        .value,
+                                                            },
+                                                        )
+                                                    }
+                                                    className="w-full rounded-md border border-input bg-background px-2.5 py-1.5 text-sm"
+                                                />
+                                            </div>
+                                            <div className="space-y-1">
+                                                <label
+                                                    htmlFor={`fcta-title-${lang.id}`}
+                                                    className="text-xs font-medium"
+                                                >
+                                                    Judul ajakan
+                                                </label>
+                                                <input
+                                                    id={`fcta-title-${lang.id}`}
+                                                    value={
+                                                        form.data
+                                                            .footer_cta_title[
+                                                            lang.id
+                                                        ] ?? ''
+                                                    }
+                                                    onChange={(e) =>
+                                                        form.setData(
+                                                            'footer_cta_title',
+                                                            {
+                                                                ...form.data
+                                                                    .footer_cta_title,
+                                                                [lang.id]:
+                                                                    e.target
+                                                                        .value,
+                                                            },
+                                                        )
+                                                    }
+                                                    className="w-full rounded-md border border-input bg-background px-2.5 py-1.5 text-sm"
+                                                />
+                                            </div>
+                                            <div className="space-y-1 md:col-span-2">
+                                                <label
+                                                    htmlFor={`fcta-sub-${lang.id}`}
+                                                    className="text-xs font-medium"
+                                                >
+                                                    Subjudul ajakan
+                                                </label>
+                                                <input
+                                                    id={`fcta-sub-${lang.id}`}
+                                                    value={
+                                                        form.data
+                                                            .footer_cta_subtitle[
+                                                            lang.id
+                                                        ] ?? ''
+                                                    }
+                                                    onChange={(e) =>
+                                                        form.setData(
+                                                            'footer_cta_subtitle',
+                                                            {
+                                                                ...form.data
+                                                                    .footer_cta_subtitle,
+                                                                [lang.id]:
+                                                                    e.target
+                                                                        .value,
+                                                            },
+                                                        )
+                                                    }
+                                                    className="w-full rounded-md border border-input bg-background px-2.5 py-1.5 text-sm"
+                                                />
+                                            </div>
+                                            <div className="space-y-1">
+                                                <label
+                                                    htmlFor={`fcta-ec-${lang.id}`}
+                                                    className="text-xs font-medium"
+                                                >
+                                                    Label tombol e-Court
+                                                </label>
+                                                <input
+                                                    id={`fcta-ec-${lang.id}`}
+                                                    value={
+                                                        form.data
+                                                            .footer_cta_ecourt[
+                                                            lang.id
+                                                        ] ?? ''
+                                                    }
+                                                    onChange={(e) =>
+                                                        form.setData(
+                                                            'footer_cta_ecourt',
+                                                            {
+                                                                ...form.data
+                                                                    .footer_cta_ecourt,
+                                                                [lang.id]:
+                                                                    e.target
+                                                                        .value,
+                                                            },
+                                                        )
+                                                    }
+                                                    className="w-full rounded-md border border-input bg-background px-2.5 py-1.5 text-sm"
+                                                />
+                                            </div>
+                                            <div className="space-y-1">
+                                                <label
+                                                    htmlFor={`fcta-comp-${lang.id}`}
+                                                    className="text-xs font-medium"
+                                                >
+                                                    Label tombol Pengaduan
+                                                </label>
+                                                <input
+                                                    id={`fcta-comp-${lang.id}`}
+                                                    value={
+                                                        form.data
+                                                            .footer_cta_complaint[
+                                                            lang.id
+                                                        ] ?? ''
+                                                    }
+                                                    onChange={(e) =>
+                                                        form.setData(
+                                                            'footer_cta_complaint',
+                                                            {
+                                                                ...form.data
+                                                                    .footer_cta_complaint,
+                                                                [lang.id]:
+                                                                    e.target
+                                                                        .value,
+                                                            },
+                                                        )
+                                                    }
+                                                    className="w-full rounded-md border border-input bg-background px-2.5 py-1.5 text-sm"
+                                                />
+                                            </div>
+                                        </div>
+                                    ))}
+                                </CardContent>
+                            </Card>
+                            <div className="flex justify-end">
+                                <Button
+                                    type="submit"
+                                    disabled={form.processing}
+                                    data-testid="save-settings-contact"
+                                >
+                                    <Save
+                                        className="size-4"
+                                        aria-hidden="true"
+                                    />
+                                    {form.processing
+                                        ? 'Menyimpan…'
+                                        : 'Simpan Kontak & Layanan'}
+                                </Button>
+                            </div>
+                        </form>
+                    )}
+
+                    {canAccessSystem && activeTab === 'seo' && (
+                        <form
+                            onSubmit={(e) => {
+                                e.preventDefault();
+                                saveSection('seo');
+                            }}
+                            className="space-y-6"
+                        >
+                            <SeoCard form={form} />
+                            <div className="flex justify-end">
+                                <Button
+                                    type="submit"
+                                    disabled={form.processing}
+                                    data-testid="save-settings-seo"
+                                >
+                                    <Save
+                                        className="size-4"
+                                        aria-hidden="true"
+                                    />
+                                    {form.processing
+                                        ? 'Menyimpan…'
+                                        : 'Simpan Pengaturan SEO'}
+                                </Button>
+                            </div>
+                        </form>
+                    )}
+
+                    {canAccessSystem && activeTab === 'languages' && (
                         <Card>
                             <CardHeader>
-                                <CardTitle>Pemeliharaan Sistem</CardTitle>
+                                <CardTitle className="flex items-center gap-2">
+                                    <Languages
+                                        className="size-5"
+                                        aria-hidden="true"
+                                    />
+                                    Bahasa Publikasi Website
+                                </CardTitle>
                                 <CardDescription>
-                                    Akses cepat audit aktivitas pengguna dan
-                                    pencadangan basis data.
+                                    Aktifkan bahasa yang tersedia bagi
+                                    pengunjung dan tentukan bahasa utama situs.
                                 </CardDescription>
                             </CardHeader>
-                            <CardContent className="flex flex-wrap gap-3">
-                                <Button variant="outline" asChild>
-                                    <Link href={activityLog.index.url()}>
-                                        Log Aktivitas
-                                    </Link>
-                                </Button>
-                                <Button variant="outline" asChild>
-                                    <Link href={backups.index.url()}>
-                                        Cadangan Sistem
+                            <CardContent className="space-y-4">
+                                <p className="text-sm">
+                                    Bahasa aktif saat ini:{' '}
+                                    <strong>
+                                        {languages
+                                            .map(
+                                                (l) =>
+                                                    `${l.name} (${l.code.toUpperCase()})`,
+                                            )
+                                            .join(', ')}
+                                    </strong>
+                                </p>
+                                <Button asChild>
+                                    <Link href={settingsLanguages.index.url()}>
+                                        Kelola Daftar Bahasa
+                                        <ExternalLink
+                                            className="size-3.5"
+                                            aria-hidden="true"
+                                        />
                                     </Link>
                                 </Button>
                             </CardContent>
                         </Card>
-                    </div>
-                )}
+                    )}
+
+                    {canAccessSystem && activeTab === 'ai' && (
+                        <Card>
+                            <CardHeader>
+                                <CardTitle className="flex items-center gap-2">
+                                    <Sparkles
+                                        className="size-5"
+                                        aria-hidden="true"
+                                    />
+                                    Asisten AI & Gaya Bahasa
+                                </CardTitle>
+                                <CardDescription>
+                                    Atur pedoman gaya penulisan berita resmi
+                                    serta koneksi provider AI untuk terjemahan,
+                                    koreksi teks, dan chatbot FAQ.
+                                </CardDescription>
+                            </CardHeader>
+                            <CardContent>
+                                <Button asChild>
+                                    <Link href={aiAssistant.index.url()}>
+                                        Buka Pengaturan Asisten AI
+                                    </Link>
+                                </Button>
+                            </CardContent>
+                        </Card>
+                    )}
+
+                    {canAccessSystem && activeTab === 'system' && (
+                        <div className="space-y-6">
+                            <form
+                                onSubmit={(e) => {
+                                    e.preventDefault();
+                                    saveSection('system');
+                                }}
+                                className="space-y-4"
+                            >
+                                <RetentionCard form={form} />
+                                <div className="flex justify-end">
+                                    <Button
+                                        type="submit"
+                                        disabled={form.processing}
+                                        data-testid="save-settings-system"
+                                    >
+                                        <Save
+                                            className="size-4"
+                                            aria-hidden="true"
+                                        />
+                                        {form.processing
+                                            ? 'Menyimpan…'
+                                            : 'Simpan Retensi Data'}
+                                    </Button>
+                                </div>
+                            </form>
+
+                            <Card>
+                                <CardHeader>
+                                    <CardTitle>Pemeliharaan Sistem</CardTitle>
+                                    <CardDescription>
+                                        Akses cepat audit aktivitas pengguna dan
+                                        pencadangan basis data.
+                                    </CardDescription>
+                                </CardHeader>
+                                <CardContent className="flex flex-wrap gap-3">
+                                    <Button variant="outline" asChild>
+                                        <Link href={activityLog.index.url()}>
+                                            Log Aktivitas
+                                        </Link>
+                                    </Button>
+                                    <Button variant="outline" asChild>
+                                        <Link href={backups.index.url()}>
+                                            Cadangan Sistem
+                                        </Link>
+                                    </Button>
+                                </CardContent>
+                            </Card>
+                        </div>
+                    )}
+                </div>
             </div>
 
             <UnsavedChangesDialog

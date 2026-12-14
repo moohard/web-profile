@@ -125,7 +125,17 @@ const sections = [
     },
 ];
 
-function renderHomepage() {
+function renderHomepage(
+    overrideServiceHours?: Record<
+        number,
+        {
+            label: string;
+            hours: string;
+            note: string | null;
+            closed: boolean;
+        }[]
+    >,
+) {
     return render(
         <HomepageManagerIndex
             sections={sections}
@@ -159,7 +169,7 @@ function renderHomepage() {
                 hero_cta_text: { 1: 'Lihat Layanan', 2: 'View Services' },
                 announcement_ticker: { 1: '', 2: '' },
                 marquee_items: { 1: [], 2: [] },
-                service_hours: {
+                service_hours: overrideServiceHours ?? {
                     1: [],
                     2: [
                         {
@@ -280,6 +290,98 @@ describe('HomepageManagerIndex preview, per-language errors, & keyboard navigati
         ).toBeDefined();
         expect(
             screen.getByText('Nama hari pelayanan Bahasa Inggris wajib diisi.'),
+        ).toBeDefined();
+    });
+
+    it('membatasi baris jam pelayanan maksimal 14, menampilkan error grup service_hours.{idx}.rows pada 15 baris, lalu berhasil disimpan setelah dihapus menjadi 14', () => {
+        const fifteenRows = Array.from({ length: 15 }, (_, idx) => ({
+            label: `Hari ke-${idx + 1}`,
+            hours: '08.00 - 16.00',
+            note: null,
+            closed: false,
+        }));
+
+        inertia.errorsByUrl['/admin/homepage/hours_agenda'] = {
+            'service_hours.0.rows':
+                'Jadwal jam pelayanan maksimal 14 baris per bahasa.',
+        };
+
+        renderHomepage({ 1: fifteenRows, 2: [] });
+
+        const hoursCard = screen.getByTestId('homepage-section-hours_agenda');
+        const addButton = within(hoursCard).getByRole('button', {
+            name: /Tambah baris hari/i,
+        }) as HTMLButtonElement;
+
+        // Pada 15 baris (>= 14), tombol tambah nonaktif dan keterangan batas terlihat.
+        expect(addButton.disabled).toBe(true);
+        expect(within(hoursCard).getByText(/15\/14/)).toBeDefined();
+
+        // Submit gagal dengan 15 baris: pesan error grup `.rows` tampil jelas.
+        fireEvent.submit(hoursCard.querySelector('form')!);
+        expect(
+            within(hoursCard).getByText(
+                'Jadwal jam pelayanan maksimal 14 baris per bahasa.',
+            ),
+        ).toBeDefined();
+        expect(screen.getByTestId('homepage-lang-error-id')).toBeDefined();
+
+        // Hapus 1 baris menjadi 14/14, lalu simpan ulang -> berhasil dan error hilang.
+        const deleteButtons = within(hoursCard).getAllByRole('button', {
+            name: 'Hapus baris hari',
+        });
+        fireEvent.click(deleteButtons[14]!);
+        expect(within(hoursCard).getByText(/14\/14/)).toBeDefined();
+        expect(addButton.disabled).toBe(true);
+
+        inertia.errorsByUrl['/admin/homepage/hours_agenda'] = {};
+        fireEvent.submit(hoursCard.querySelector('form')!);
+        expect(
+            within(hoursCard).queryByText(
+                'Jadwal jam pelayanan maksimal 14 baris per bahasa.',
+            ),
+        ).toBeNull();
+
+        // Hapus 1 baris lagi (13/14) -> tombol Tambah aktif kembali hingga batas 14.
+        const remainingDeletes = within(hoursCard).getAllByRole('button', {
+            name: 'Hapus baris hari',
+        });
+        fireEvent.click(remainingDeletes[12]!);
+        expect(addButton.disabled).toBe(false);
+        fireEvent.click(addButton);
+        expect(within(hoursCard).getByText(/14\/14/)).toBeDefined();
+        expect(addButton.disabled).toBe(true);
+    });
+
+    it('menampilkan fallback ringkasan error section untuk key tak terpetakan, placeholder video pada ringkasan preview Hero, dan hubungan aria-controls/tabpanel', () => {
+        inertia.errorsByUrl['/admin/homepage/hero'] = {
+            hero_media_type: 'Tipe media latar tidak didukung.',
+        };
+
+        renderHomepage();
+
+        // Hubungan semantik tab bahasa -> panel daftar bagian beranda.
+        const tabId = screen.getByTestId('homepage-language-tab-id');
+        const panel = document.getElementById('homepage-sections-panel');
+        expect(tabId.getAttribute('aria-controls')).toBe(
+            'homepage-sections-panel',
+        );
+        expect(panel?.getAttribute('role')).toBe('tabpanel');
+        expect(panel?.getAttribute('aria-labelledby')).toBe(tabId.id);
+
+        // Fallback error section untuk key yang tidak punya InputError spesifik.
+        const heroCard = screen.getByTestId('homepage-section-hero');
+        fireEvent.submit(heroCard.querySelector('form')!);
+        expect(
+            within(heroCard).getByText('Tipe media latar tidak didukung.'),
+        ).toBeDefined();
+
+        // Ubah jenis media ke video: placeholder video yang jelas tampil di ringkasan pratinjau.
+        fireEvent.change(heroCard.querySelector('#hp-hero-media-type')!, {
+            target: { value: 'video' },
+        });
+        expect(
+            screen.getByTestId('homepage-hero-video-placeholder'),
         ).toBeDefined();
     });
 });

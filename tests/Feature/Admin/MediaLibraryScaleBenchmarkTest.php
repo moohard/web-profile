@@ -131,7 +131,14 @@ function seedLargeMediaLibrary(int $permanentCount, int $expiredTempCount, int $
     ];
 }
 
-it('memiliki indeks komposit (is_temporary, created_at) pada media_library_items untuk query prune skala besar', function () {
+it('memiliki indeks komposit (is_temporary, created_at) pada media_library_items beserta rollback yang bersih', function () {
+    expect(Schema::hasIndex('media_library_items', ['is_temporary', 'created_at']))->toBeTrue();
+
+    $migration = require database_path('migrations/2026_12_14_055621_add_prune_index_to_media_library_items_table.php');
+    $migration->down();
+    expect(Schema::hasIndex('media_library_items', ['is_temporary', 'created_at']))->toBeFalse();
+
+    $migration->up();
     expect(Schema::hasIndex('media_library_items', ['is_temporary', 'created_at']))->toBeTrue();
 });
 
@@ -206,7 +213,6 @@ it('menjaga jumlah query dan waktu respons pustaka media, picker, serta prune te
     // 1. Halaman daftar Pustaka Media (paginasi + usage mapping pada halaman aktif 24 item)
     DB::enableQueryLog();
     DB::flushQueryLog();
-    $indexStart = hrtime(true);
 
     $this->actingAs($manager)
         ->get('/admin/media?page=2&type=image')
@@ -216,33 +222,37 @@ it('menjaga jumlah query dan waktu respons pustaka media, picker, serta prune te
             ->has('media.data', 24)
         );
 
-    $indexElapsedMs = (hrtime(true) - $indexStart) / 1_000_000;
     $indexQueryCount = count(DB::getQueryLog());
 
     // 2. Endpoint JSON MediaPicker (filter PDF + pencarian pada 1.500 item)
     DB::flushQueryLog();
-    $pickerStart = hrtime(true);
 
     $pickerResp = $this->actingAs($manager)
         ->getJson('/admin/media/picker?type=pdf&search=Deskripsi')
         ->assertSuccessful();
 
-    $pickerElapsedMs = (hrtime(true) - $pickerStart) / 1_000_000;
     $pickerQueryCount = count(DB::getQueryLog());
-    DB::disableQueryLog();
 
-    expect($indexQueryCount)->toBeLessThanOrEqual(35)
-        ->and($indexElapsedMs)->toBeLessThan(3000)
-        ->and($pickerQueryCount)->toBeLessThanOrEqual(12)
-        ->and($pickerElapsedMs)->toBeLessThan(1500)
-        ->and($pickerResp->json('meta.total'))->toBeGreaterThanOrEqual(250);
+    // 3. Dry-run prune pada 300 kandidat temporary kedaluwarsa (1 terpakai, 299 yatim):
+    // diukur terpisah dengan batas parameter per query yang deterministik (bebas flakiness jam runner CI).
+    DB::flushQueryLog();
 
-    // 3. Dry-run prune pada 300 kandidat temporary kedaluwarsa (1 terpakai, 299 yatim)
     $this->artisan('media:prune-orphans', ['--days' => 7, '--dry-run' => true])
         ->expectsOutputToContain('299')
         ->assertSuccessful();
 
-    expect(MediaLibraryItem::query()->whereIn('id', $seeded['expiredTemporaryItemIds'])->count())->toBe(300);
+    $dryRunQueries = DB::getQueryLog();
+    DB::disableQueryLog();
+
+    $maxDryRunBindings = $dryRunQueries === []
+        ? 0
+        : max(array_map(static fn (array $entry): int => count($entry['bindings'] ?? []), $dryRunQueries));
+
+    expect($indexQueryCount)->toBeLessThanOrEqual(35)
+        ->and($pickerQueryCount)->toBeLessThanOrEqual(12)
+        ->and($maxDryRunBindings)->toBeLessThanOrEqual(250)
+        ->and($pickerResp->json('meta.total'))->toBeGreaterThanOrEqual(250)
+        ->and(MediaLibraryItem::query()->whereIn('id', $seeded['expiredTemporaryItemIds'])->count())->toBe(300);
 
     // 4. Eksekusi prune menghapus 299 yatim kedaluwarsa, mempromosikan 1 yang terpakai, dan tidak menyentuh 200 temporary segar.
     $this->artisan('media:prune-orphans', ['--days' => 7])

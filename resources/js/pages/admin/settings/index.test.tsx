@@ -461,5 +461,16 @@ describe('SiteSettingsIndex partial save per section', () => {
         fireEvent.keyDown(tabSystem, { key: 'Home' });
         expect(tabIdentity.getAttribute('aria-selected')).toBe('true');
         expect(document.activeElement).toBe(tabIdentity);
+
+        // Hubungan semantik tab -> tabpanel pada kategori pengaturan.
+        const activePanelId = tabIdentity.getAttribute('aria-controls');
+        expect(activePanelId).toBe('settings-panel-identity');
+        const activePanel = activePanelId
+            ? document.getElementById(activePanelId)
+            : null;
+        expect(activePanel?.getAttribute('role')).toBe('tabpanel');
+        expect(activePanel?.getAttribute('aria-labelledby')).toBe(
+            tabIdentity.id,
+        );
     });
 });
