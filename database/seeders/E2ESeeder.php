@@ -9,7 +9,7 @@ use App\Models\User;
 use Illuminate\Database\Seeder;
 
 /**
- * Akun Editor khusus tes browser Playwright. Hanya untuk database e2e
+ * Akun khusus tes browser Playwright per peran CMS. Hanya untuk database e2e
  * sekali pakai — dilarang jalan di production.
  */
 class E2ESeeder extends Seeder
@@ -18,17 +18,24 @@ class E2ESeeder extends Seeder
     {
         abort_unless(! app()->isProduction(), 403, 'E2ESeeder hanya untuk non-production.');
 
-        foreach (['editor@e2e.test' => 'Editor E2E', 'editor2@e2e.test' => 'Editor E2E 2'] as $email => $name) {
-            $editor = User::query()->firstOrCreate(
+        $accounts = [
+            'editor@e2e.test' => ['name' => 'Editor E2E', 'role' => UserRole::Editor->value],
+            'editor2@e2e.test' => ['name' => 'Editor E2E 2', 'role' => UserRole::Editor->value],
+            'manager@e2e.test' => ['name' => 'Pengelola Website E2E', 'role' => UserRole::WebsiteManager->value],
+            'author@e2e.test' => ['name' => 'Penulis E2E', 'role' => UserRole::Author->value],
+        ];
+
+        foreach ($accounts as $email => $meta) {
+            $user = User::query()->firstOrCreate(
                 ['email' => $email],
                 [
-                    'name' => $name,
+                    'name' => $meta['name'],
                     'password' => 'password',
                     'email_verified_at' => now(),
                 ],
             );
 
-            $editor->assignRole(UserRole::Editor->value);
+            $user->syncRoles([$meta['role']]);
         }
     }
 }

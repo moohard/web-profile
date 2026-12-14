@@ -12,9 +12,14 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\WidgetRequest;
 use App\Models\ContentType;
 use App\Models\Language;
+use App\Models\Page;
+use App\Models\PageTranslation;
+use App\Models\Post;
+use App\Models\PostTranslation;
 use App\Models\Widget;
 use App\Models\WidgetPlacementTarget;
 use App\Models\WidgetTranslation;
+use App\Services\Media\MediaReferenceGuard;
 use App\Support\PublicLayoutProps;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
@@ -26,6 +31,41 @@ class WidgetController extends Controller
     public function index(): Response
     {
         $this->authorize('viewAny', Widget::class);
+
+        $currentLangId = Language::current()->id;
+
+        $pageTargets = Page::query()
+            ->with(['translations' => fn ($q) => $q->where('language_id', $currentLangId)])
+            ->get()
+            ->map(function (Page $page): array {
+                $tr = $page->translations->first()
+                    ?? PageTranslation::query()->where('page_id', $page->id)->first();
+
+                return [
+                    'id' => (string) $page->id,
+                    'title' => $tr !== null && $tr->title !== '' ? $tr->title : "Halaman #{$page->id}",
+                ];
+            })
+            ->values()
+            ->all();
+
+        $postTargets = Post::query()
+            ->with(['type', 'translations' => fn ($q) => $q->where('language_id', $currentLangId)])
+            ->latest('updated_at')
+            ->limit(200)
+            ->get()
+            ->map(function (Post $post): array {
+                $tr = $post->translations->first()
+                    ?? PostTranslation::query()->where('post_id', $post->id)->first();
+
+                return [
+                    'id' => (string) $post->id,
+                    'title' => $tr !== null && $tr->title !== '' ? $tr->title : "Konten #{$post->id}",
+                    'typeName' => $post->type->slug ?? '',
+                ];
+            })
+            ->values()
+            ->all();
 
         return Inertia::render('admin/widgets/index', [
             'widgets' => Widget::query()
@@ -54,7 +94,7 @@ class WidgetController extends Controller
             ], WidgetType::cases()),
             'contentTypes' => ContentType::query()
                 ->where('is_active', true)
-                ->with(['translations' => fn ($query) => $query->where('language_id', Language::current()->id)])
+                ->with(['translations' => fn ($query) => $query->where('language_id', $currentLangId)])
                 ->orderBy('sort_order')
                 ->get()
                 ->map(fn (ContentType $type): array => [
@@ -62,6 +102,8 @@ class WidgetController extends Controller
                     'name' => $type->translations->first()->name ?? $type->slug,
                 ])
                 ->all(),
+            'pageTargets' => $pageTargets,
+            'postTargets' => $postTargets,
             'scopes' => array_map(fn (PlacementScope $scope): array => [
                 'value' => $scope->value,
                 'label' => $scope->label(),
@@ -74,13 +116,16 @@ class WidgetController extends Controller
         ]);
     }
 
-    public function store(WidgetRequest $request, SyncWidgetPlacements $syncPlacements): RedirectResponse
-    {
+    public function store(
+        WidgetRequest $request,
+        SyncWidgetPlacements $syncPlacements,
+        MediaReferenceGuard $mediaReferenceGuard,
+    ): RedirectResponse {
         $this->authorize('create', Widget::class);
 
         $data = $request->validated();
 
-        DB::transaction(function () use ($data, $syncPlacements): void {
+        DB::transaction(function () use ($data, $syncPlacements, $mediaReferenceGuard): void {
             $widget = Widget::query()->create([
                 'type' => $data['type'],
                 'config' => $data['config'] ?? null,
@@ -89,6 +134,10 @@ class WidgetController extends Controller
 
             $this->syncTranslations($widget, $data['translations']);
             $syncPlacements($widget, $data['placements']);
+            $mediaReferenceGuard->lockValidateAndPromote([
+                'config' => $data['config'] ?? null,
+                'translations' => $data['translations'],
+            ]);
         });
 
         PublicLayoutProps::flushCache();
@@ -97,13 +146,17 @@ class WidgetController extends Controller
         return to_route('admin.widgets.index');
     }
 
-    public function update(WidgetRequest $request, Widget $widget, SyncWidgetPlacements $syncPlacements): RedirectResponse
-    {
+    public function update(
+        WidgetRequest $request,
+        Widget $widget,
+        SyncWidgetPlacements $syncPlacements,
+        MediaReferenceGuard $mediaReferenceGuard,
+    ): RedirectResponse {
         $this->authorize('update', $widget);
 
         $data = $request->validated();
 
-        DB::transaction(function () use ($data, $syncPlacements, $widget): void {
+        DB::transaction(function () use ($data, $syncPlacements, $widget, $mediaReferenceGuard): void {
             $widget->update([
                 'type' => $data['type'],
                 'config' => $data['config'] ?? null,
@@ -112,6 +165,10 @@ class WidgetController extends Controller
 
             $this->syncTranslations($widget, $data['translations']);
             $syncPlacements($widget, $data['placements']);
+            $mediaReferenceGuard->lockValidateAndPromote([
+                'config' => $data['config'] ?? null,
+                'translations' => $data['translations'],
+            ]);
         });
 
         PublicLayoutProps::flushCache();

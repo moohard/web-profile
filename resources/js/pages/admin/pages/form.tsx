@@ -4,12 +4,14 @@ import type { FormEvent } from 'react';
 import { AdvancedPanel } from '@/components/admin/advanced-panel';
 import { AiSuggestButton } from '@/components/admin/ai-suggest-button';
 import { AutosaveBanner } from '@/components/admin/autosave-banner';
+import { EditorSaveStatus } from '@/components/admin/editor-save-status';
 import LanguageTabs from '@/components/admin/language-tabs';
 import type { LanguageOption } from '@/components/admin/language-tabs';
 import { PagePreviewDialog } from '@/components/admin/page-preview-dialog';
 import { PublishBox } from '@/components/admin/publish-box';
 import { RevisionHistoryDialog } from '@/components/admin/revision-history-dialog';
 import { RichTextEditor } from '@/components/admin/rich-text-editor';
+import { UnsavedChangesDialog } from '@/components/admin/unsaved-changes-dialog';
 import InputError from '@/components/input-error';
 import { MediaPicker } from '@/components/media/media-picker';
 import { Button } from '@/components/ui/button';
@@ -25,6 +27,7 @@ import {
 } from '@/components/ui/select';
 import { buildAutosaveKey, useLocalAutosave } from '@/hooks/use-local-autosave';
 import { useLockRejection } from '@/hooks/use-lock-rejection';
+import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
 import {
     reconcileSnapshotTranslations,
     resolveSnapshotLockVersion,
@@ -153,6 +156,42 @@ function buildInitialTranslations(
     return values;
 }
 
+const TEMPLATE_DESCRIPTIONS: Record<
+    string,
+    { title: string; description: string; layoutHint: string }
+> = {
+    default: {
+        title: 'Halaman Standar',
+        description:
+            'Tata letak bacaan nyaman untuk Profil, Visi-Misi, dan Struktur Organisasi.',
+        layoutHint: '[ Judul ] [ Kolom Bacaan Nyaman ]',
+    },
+    'full-width': {
+        title: 'Lebar Penuh',
+        description:
+            'Memanfaatkan lebar penuh layar, cocok untuk tabel besar atau bagan alur.',
+        layoutHint: '[ ======== Area Lebar Penuh ======== ]',
+    },
+    landing: {
+        title: 'Halaman Arahan',
+        description:
+            'Menonjolkan pesan pembuka dan tombol ajakan layanan utama.',
+        layoutHint: '[ Spanduk Utama ] [ Blok Layanan ]',
+    },
+    contact: {
+        title: 'Kontak & Peta Lokasi',
+        description:
+            'Menyertakan formulir pengiriman pesan masyarakat dan peta instansi.',
+        layoutHint: '[ Info & Peta ] [ Formulir Pesan ]',
+    },
+    testimonials: {
+        title: 'Testimoni Pengunjung',
+        description:
+            'Menampilkan ulasan masyarakat yang telah dimoderasi beserta formulir ulasan.',
+        layoutHint: '[ Kartu Ulasan ] [ Kirim Testimoni ]',
+    },
+};
+
 export default function PageForm({
     page,
     languages,
@@ -277,6 +316,12 @@ export default function PageForm({
             enabled: form.isDirty && !form.processing,
         },
     );
+    const unsavedGuard = useUnsavedChangesGuard({
+        isDirty: form.isDirty,
+        isProcessing: form.processing,
+        isAutosaveSafe: autosave.snapshotState.status === 'verified-current',
+        onBeforeLeave: () => autosave.flush(),
+    });
 
     function restoreAutosave() {
         // Token dasar snapshot dibaca SEBELUM restore menutup tawaran.
@@ -369,9 +414,19 @@ export default function PageForm({
         <>
             <Head title={isEditing ? 'Ubah Halaman' : 'Tambah Halaman'} />
             <div className="space-y-6 p-6">
-                <h1 className="text-2xl font-semibold">
-                    {isEditing ? 'Ubah halaman' : 'Tambah halaman'}
-                </h1>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                    <h1 className="text-2xl font-semibold">
+                        {isEditing ? 'Ubah halaman' : 'Tambah halaman'}
+                    </h1>
+                    <EditorSaveStatus
+                        isDirty={form.isDirty}
+                        isProcessing={form.processing}
+                        autosaveState={autosave.snapshotState}
+                        hasConflict={
+                            showRestoreConflict || lockError !== undefined
+                        }
+                    />
+                </div>
                 {lockError && (
                     <p
                         role="alert"
@@ -422,82 +477,115 @@ export default function PageForm({
                         </div>
                     </div>
                 )}
-                {!autosave.backup && autosave.lastSavedAt && (
-                    <p className="text-xs text-muted-foreground">
-                        Draft otomatis tersimpan.
-                    </p>
-                )}
+                {!autosave.backup &&
+                    autosave.snapshotState.status === 'verified-current' && (
+                        <p className="text-xs text-muted-foreground">
+                            Draft otomatis tersimpan.
+                        </p>
+                    )}
+                <UnsavedChangesDialog
+                    open={unsavedGuard.pendingUrl !== null}
+                    autosaveState={autosave.snapshotState}
+                    isProcessing={unsavedGuard.isProcessing}
+                    onStay={unsavedGuard.cancelLeave}
+                    onLeave={unsavedGuard.confirmLeave}
+                />
 
                 <form onSubmit={submit} className="space-y-6">
                     <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
                         <div className="space-y-4 lg:col-span-2">
-                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                                <div className="space-y-1">
-                                    <Label htmlFor="page-mode">Mode</Label>
-                                    <Select
-                                        value={form.data.mode}
-                                        onValueChange={(value) =>
-                                            form.setData(
-                                                'mode',
-                                                value === 'Code'
-                                                    ? 'Code'
-                                                    : 'Template',
-                                            )
-                                        }
-                                    >
-                                        <SelectTrigger
-                                            id="page-mode"
-                                            className="w-full"
-                                        >
-                                            <SelectValue />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            <SelectItem value="Template">
-                                                Template
-                                            </SelectItem>
-                                            {canUseCodeMode && (
-                                                <SelectItem value="Code">
-                                                    Code
-                                                </SelectItem>
-                                            )}
-                                        </SelectContent>
-                                    </Select>
-                                    <InputError message={form.errors.mode} />
-                                </div>
-
-                                {form.data.mode === 'Template' && (
-                                    <div className="space-y-1">
-                                        <Label htmlFor="page-template-key">
-                                            Template
+                            <div className="space-y-4">
+                                {canUseCodeMode && (
+                                    <div className="max-w-xs space-y-1">
+                                        <Label htmlFor="page-mode">
+                                            Mode Editor (Khusus Admin Sistem)
                                         </Label>
                                         <Select
-                                            value={form.data.template_key}
+                                            value={form.data.mode}
                                             onValueChange={(value) =>
                                                 form.setData(
-                                                    'template_key',
-                                                    value,
+                                                    'mode',
+                                                    value === 'Code'
+                                                        ? 'Code'
+                                                        : 'Template',
                                                 )
                                             }
                                         >
                                             <SelectTrigger
-                                                id="page-template-key"
+                                                id="page-mode"
                                                 className="w-full"
                                             >
                                                 <SelectValue />
                                             </SelectTrigger>
                                             <SelectContent>
-                                                {templateOptions.map(
-                                                    (option) => (
-                                                        <SelectItem
-                                                            key={option.key}
-                                                            value={option.key}
-                                                        >
-                                                            {option.label}
-                                                        </SelectItem>
-                                                    ),
-                                                )}
+                                                <SelectItem value="Template">
+                                                    Editor Visual (Template)
+                                                </SelectItem>
+                                                <SelectItem value="Code">
+                                                    Mode Kode HTML (Lanjutan)
+                                                </SelectItem>
                                             </SelectContent>
                                         </Select>
+                                        <InputError
+                                            message={form.errors.mode}
+                                        />
+                                    </div>
+                                )}
+
+                                {form.data.mode === 'Template' && (
+                                    <div className="space-y-2">
+                                        <Label>Pilih Tata Letak Halaman</Label>
+                                        <div
+                                            role="radiogroup"
+                                            aria-label="Pilih tata letak halaman"
+                                            className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3"
+                                        >
+                                            {templateOptions.map((option) => {
+                                                const meta =
+                                                    TEMPLATE_DESCRIPTIONS[
+                                                        option.key
+                                                    ];
+                                                const selected =
+                                                    form.data.template_key ===
+                                                    option.key;
+
+                                                return (
+                                                    <button
+                                                        key={option.key}
+                                                        type="button"
+                                                        role="radio"
+                                                        aria-checked={selected}
+                                                        data-testid={`template-card-${option.key}`}
+                                                        onClick={() =>
+                                                            form.setData(
+                                                                'template_key',
+                                                                option.key,
+                                                            )
+                                                        }
+                                                        className={`flex flex-col justify-between rounded-lg border p-3 text-left transition focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none ${
+                                                            selected
+                                                                ? 'border-primary bg-primary/5 ring-1 ring-primary'
+                                                                : 'hover:border-foreground/30'
+                                                        }`}
+                                                    >
+                                                        <div className="space-y-1.5">
+                                                            <div className="rounded bg-muted px-2 py-1.5 text-center font-mono text-[10px] text-muted-foreground">
+                                                                {meta?.layoutHint ??
+                                                                    `[ ${option.label} ]`}
+                                                            </div>
+                                                            <p className="text-sm font-semibold">
+                                                                {meta?.title ??
+                                                                    option.label}
+                                                            </p>
+                                                            <p className="text-xs text-muted-foreground">
+                                                                {meta?.description ??
+                                                                    `Tata letak ${option.label}`}
+                                                            </p>
+                                                        </div>
+                                                    </button>
+                                                );
+                                            })}
+                                        </div>
                                         <InputError
                                             message={form.errors.template_key}
                                         />
@@ -566,7 +654,18 @@ export default function PageForm({
                                                 />
                                             </div>
 
-                                            {form.data.mode === 'Code' ? (
+                                            {form.data.mode === 'Code' &&
+                                            !canUseCodeMode ? (
+                                                <p
+                                                    role="alert"
+                                                    className="rounded-md border border-destructive/50 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+                                                >
+                                                    Halaman ini memakai mode
+                                                    Code dan hanya dapat diubah
+                                                    pengguna dengan izin mode
+                                                    Code.
+                                                </p>
+                                            ) : form.data.mode === 'Code' ? (
                                                 <div className="space-y-1">
                                                     <Label
                                                         htmlFor={`page-content-${lang.id}`}

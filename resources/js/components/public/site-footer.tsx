@@ -438,11 +438,13 @@ export function SiteFooter({
 
                     <div>
                         <ColumnTitle>{ui?.map ?? 'Lokasi Kantor'}</ColumnTitle>
-                        {mapsEmbed ? (
+                        {mapsEmbed &&
+                        mapsEmbed.toLowerCase().startsWith('https://') ? (
                             <iframe
                                 src={mapsEmbed}
                                 title="Peta lokasi kantor"
                                 loading="lazy"
+                                sandbox="allow-scripts allow-same-origin"
                                 referrerPolicy="no-referrer-when-downgrade"
                                 data-testid="footer-map"
                                 className="mt-5 h-44 w-full rounded-2xl border border-white/10 grayscale-[35%]"

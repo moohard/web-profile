@@ -4,12 +4,14 @@ import type { FormEvent } from 'react';
 import { AdvancedPanel } from '@/components/admin/advanced-panel';
 import { AiSuggestButton } from '@/components/admin/ai-suggest-button';
 import { AutosaveBanner } from '@/components/admin/autosave-banner';
+import { EditorSaveStatus } from '@/components/admin/editor-save-status';
 import LanguageTabs from '@/components/admin/language-tabs';
 import type { LanguageOption } from '@/components/admin/language-tabs';
 import { PostPreviewDialog } from '@/components/admin/post-preview-dialog';
 import { PublishBox } from '@/components/admin/publish-box';
 import { RevisionHistoryDialog } from '@/components/admin/revision-history-dialog';
 import { RichTextEditor } from '@/components/admin/rich-text-editor';
+import { UnsavedChangesDialog } from '@/components/admin/unsaved-changes-dialog';
 import InputError from '@/components/input-error';
 import { MediaPicker } from '@/components/media/media-picker';
 import { Button } from '@/components/ui/button';
@@ -25,6 +27,7 @@ import {
 } from '@/components/ui/select';
 import { buildAutosaveKey, useLocalAutosave } from '@/hooks/use-local-autosave';
 import { useLockRejection } from '@/hooks/use-lock-rejection';
+import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
 import {
     reconcileSnapshotTranslations,
     resolveSnapshotLockVersion,
@@ -179,18 +182,24 @@ function buildInitialTranslations(
 
 export default function PostForm({
     post,
+    initialTypeSlug = null,
     languages,
     contentTypes,
     categories,
     tags,
 }: {
     post: PostData | null;
+    initialTypeSlug?: string | null;
     languages: LanguageOption[];
     contentTypes: ContentTypeOption[];
     categories: CategoryOption[];
     tags: TagOption[];
 }) {
     const isEditing = post !== null;
+    const preselectedType =
+        initialTypeSlug !== null
+            ? contentTypes.find((ct) => ct.slug === initialTypeSlug)
+            : undefined;
 
     /** Backend selalu mengurutkan bahasa default sebagai opsi pertama. */
     const defaultLanguage = languages[0];
@@ -203,7 +212,8 @@ export default function PostForm({
 
     const form = useForm<PostFormData>({
         lock_version: post?.lock_version ?? 0,
-        type_id: post?.type_id ?? contentTypes[0]?.id ?? null,
+        type_id:
+            post?.type_id ?? preselectedType?.id ?? contentTypes[0]?.id ?? null,
         category_id: post?.category_id ?? null,
         tags: post?.tag_ids ?? [],
         featured_media_id: post?.featured_media?.id ?? null,
@@ -252,6 +262,12 @@ export default function PostForm({
             enabled: form.isDirty && !form.processing,
         },
     );
+    const unsavedGuard = useUnsavedChangesGuard({
+        isDirty: form.isDirty,
+        isProcessing: form.processing,
+        isAutosaveSafe: autosave.snapshotState.status === 'verified-current',
+        onBeforeLeave: () => autosave.flush(),
+    });
 
     function restoreAutosave() {
         // Token dasar snapshot dibaca SEBELUM restore menutup tawaran.
@@ -442,13 +458,28 @@ export default function PostForm({
         }
     }
 
+    const activeTypeName =
+        contentTypes.find((ct) => ct.id === form.data.type_id)?.name ??
+        'Konten';
+    const headingLabel = isEditing
+        ? `Ubah ${activeTypeName}`
+        : `Tambah ${activeTypeName}`;
+
     return (
         <>
-            <Head title={isEditing ? 'Ubah Post' : 'Tambah Post'} />
+            <Head title={headingLabel} />
             <div className="space-y-6 p-6">
-                <h1 className="text-2xl font-semibold">
-                    {isEditing ? 'Ubah post' : 'Tambah post'}
-                </h1>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                    <h1 className="text-2xl font-semibold">{headingLabel}</h1>
+                    <EditorSaveStatus
+                        isDirty={form.isDirty}
+                        isProcessing={form.processing}
+                        autosaveState={autosave.snapshotState}
+                        hasConflict={
+                            showRestoreConflict || lockError !== undefined
+                        }
+                    />
+                </div>
                 {lockError && (
                     <p
                         role="alert"
@@ -499,11 +530,19 @@ export default function PostForm({
                         </div>
                     </div>
                 )}
-                {!autosave.backup && autosave.lastSavedAt && (
-                    <p className="text-xs text-muted-foreground">
-                        Draft otomatis tersimpan.
-                    </p>
-                )}
+                {!autosave.backup &&
+                    autosave.snapshotState.status === 'verified-current' && (
+                        <p className="text-xs text-muted-foreground">
+                            Draft otomatis tersimpan.
+                        </p>
+                    )}
+                <UnsavedChangesDialog
+                    open={unsavedGuard.pendingUrl !== null}
+                    autosaveState={autosave.snapshotState}
+                    isProcessing={unsavedGuard.isProcessing}
+                    onStay={unsavedGuard.cancelLeave}
+                    onLeave={unsavedGuard.confirmLeave}
+                />
 
                 <form onSubmit={submit} className="space-y-6">
                     <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">

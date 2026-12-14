@@ -1,8 +1,17 @@
 import { Head, router, useForm } from '@inertiajs/react';
+import {
+    AlertTriangle,
+    ArrowDown,
+    ArrowLeft,
+    ArrowRight,
+    ArrowUp,
+    Plus,
+} from 'lucide-react';
 import { useState } from 'react';
 import LanguageTabs from '@/components/admin/language-tabs';
 import type { LanguageOption } from '@/components/admin/language-tabs';
 import InputError from '@/components/input-error';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -37,6 +46,7 @@ type MenuItem = {
     link_ref: string | null;
     url: string | null;
     sort_order: number;
+    isBrokenLink?: boolean;
     translations: Translation[];
     children: MenuItem[];
 };
@@ -62,6 +72,18 @@ type ItemFormData = {
     sort_order: number;
     caption: string;
     translations: Record<number, string>;
+};
+
+const LOCATION_LABELS: Record<Menu['location'], string> = {
+    Header: 'Navigasi Atas (Header Website)',
+    Footer: 'Navigasi Bawah (Footer Website)',
+};
+
+const LINK_TYPE_LABELS: Record<MenuItem['link_type'], string> = {
+    Page: 'Halaman Profil',
+    ContentArchive: 'Daftar Jenis Konten',
+    ContentSingle: 'Satu Berita / Artikel',
+    Url: 'Alamat URL Bebas',
 };
 
 function labelFor(item: MenuItem, languages: LanguageOption[]): string {
@@ -108,23 +130,24 @@ function MenuDialog({ menu, onClose }: { menu?: Menu; onClose: () => void }) {
             <DialogContent>
                 <DialogHeader>
                     <DialogTitle>
-                        {menu ? 'Ubah menu' : 'Tambah menu'}
+                        {menu ? 'Ubah kelompok menu' : 'Tambah kelompok menu'}
                     </DialogTitle>
                 </DialogHeader>
                 <form onSubmit={submit} className="space-y-4">
                     <div className="space-y-1">
-                        <Label htmlFor="menu-name">Nama</Label>
+                        <Label htmlFor="menu-name">Nama menu</Label>
                         <Input
                             id="menu-name"
                             value={form.data.name}
                             onChange={(event) =>
                                 form.setData('name', event.target.value)
                             }
+                            placeholder="Mis. Menu Utama Atas"
                         />
                         <InputError message={form.errors.name} />
                     </div>
                     <div className="space-y-1">
-                        <Label htmlFor="menu-location">Lokasi</Label>
+                        <Label htmlFor="menu-location">Lokasi penempatan</Label>
                         <Select
                             value={form.data.location}
                             onValueChange={(value: MenuFormData['location']) =>
@@ -138,8 +161,12 @@ function MenuDialog({ menu, onClose }: { menu?: Menu; onClose: () => void }) {
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
-                                <SelectItem value="Header">Header</SelectItem>
-                                <SelectItem value="Footer">Footer</SelectItem>
+                                <SelectItem value="Header">
+                                    {LOCATION_LABELS.Header}
+                                </SelectItem>
+                                <SelectItem value="Footer">
+                                    {LOCATION_LABELS.Footer}
+                                </SelectItem>
                             </SelectContent>
                         </Select>
                         <InputError message={form.errors.location} />
@@ -181,7 +208,7 @@ function ItemDialog({
 }) {
     const form = useForm<ItemFormData>({
         parent_id: parent?.id ?? null,
-        link_type: 'Url',
+        link_type: 'Page',
         link_ref: '',
         url: '',
         sort_order: parent ? parent.children.length + 1 : menu.items.length + 1,
@@ -191,6 +218,7 @@ function ItemDialog({
     const [activeLanguageId, setActiveLanguageId] = useState<number>(
         languages[0]?.id ?? 0,
     );
+    const [targetSearch, setTargetSearch] = useState('');
 
     const errorsAt = form.errors as Record<string, string | undefined>;
     const translationErrors: Record<number, string | undefined> = {};
@@ -218,8 +246,6 @@ function ItemDialog({
         form.post(menusRoutes.items.store.url(menu.id), {
             preserveScroll: true,
             onSuccess: onClose,
-            // Bila validasi gagal pada bahasa yang sedang TIDAK aktif, loncat
-            // ke tab tersebut supaya error tidak "diam-diam" tersembunyi.
             onError: (errors: Record<string, unknown>) => {
                 const target = erroredLanguageId(languages, errors);
 
@@ -230,7 +256,7 @@ function ItemDialog({
         });
     }
 
-    const targetOptions: { value: string; label: string }[] =
+    const rawOptions: { value: string; label: string }[] =
         form.data.link_type === 'Page'
             ? pageOptions.map((p) => ({
                   value: String(p.id),
@@ -248,13 +274,22 @@ function ItemDialog({
                   }))
                 : [];
 
+    const filteredTargetOptions =
+        targetSearch.trim() === ''
+            ? rawOptions
+            : rawOptions.filter((opt) =>
+                  opt.label
+                      .toLowerCase()
+                      .includes(targetSearch.trim().toLowerCase()),
+              );
+
     return (
         <Dialog open onOpenChange={(open) => !open && onClose()}>
             <DialogContent>
                 <DialogHeader>
                     <DialogTitle>
                         {parent
-                            ? `Tambah sub-item untuk ${labelFor(parent, languages)}`
+                            ? `Tambah sub-menu di bawah "${labelFor(parent, languages)}"`
                             : 'Tambah item menu'}
                     </DialogTitle>
                 </DialogHeader>
@@ -276,7 +311,7 @@ function ItemDialog({
                     />
                     <div className="space-y-1">
                         <Label htmlFor="item-caption">
-                            Sub-label (tampil sebagai pita emas di bawah menu)
+                            Keterangan singkat di bawah nama menu (opsional)
                         </Label>
                         <Input
                             id="item-caption"
@@ -285,17 +320,18 @@ function ItemDialog({
                             onChange={(event) =>
                                 form.setData('caption', event.target.value)
                             }
-                            placeholder="Mis. Prosedur & Bantuan Hukum"
+                            placeholder="Contoh: Visi, Misi & Struktur Organisasi"
                         />
                         <InputError message={form.errors.caption} />
                     </div>
                     <div className="space-y-1">
-                        <Label htmlFor="link-type">Jenis tautan</Label>
+                        <Label htmlFor="link-type">Arahkan menu ke</Label>
                         <Select
                             value={form.data.link_type}
                             onValueChange={(value: MenuItem['link_type']) => {
                                 form.setData('link_type', value);
                                 form.setData('link_ref', '');
+                                setTargetSearch('');
                             }}
                         >
                             <SelectTrigger
@@ -306,33 +342,50 @@ function ItemDialog({
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
-                                <SelectItem value="Page">Halaman</SelectItem>
+                                <SelectItem value="Page">
+                                    Halaman Profil
+                                </SelectItem>
                                 <SelectItem value="ContentArchive">
-                                    Arsip konten
+                                    Daftar Jenis Konten (mis. Berita)
                                 </SelectItem>
                                 <SelectItem value="ContentSingle">
-                                    Konten tunggal
+                                    Satu Berita / Artikel Tertentu
                                 </SelectItem>
-                                <SelectItem value="Url">URL</SelectItem>
+                                <SelectItem value="Url">
+                                    Alamat Tautan (URL) Bebas
+                                </SelectItem>
                             </SelectContent>
                         </Select>
                     </div>
                     {form.data.link_type === 'Url' ? (
                         <div className="space-y-1">
-                            <Label htmlFor="item-url">URL</Label>
+                            <Label htmlFor="item-url">Alamat URL tujuan</Label>
                             <Input
                                 id="item-url"
                                 value={form.data.url}
                                 onChange={(event) =>
                                     form.setData('url', event.target.value)
                                 }
-                                placeholder="/tujuan"
+                                placeholder="/layanan atau https://..."
                             />
                             <InputError message={form.errors.url} />
                         </div>
                     ) : (
-                        <div className="space-y-1">
-                            <Label htmlFor="link-ref">Target</Label>
+                        <div className="space-y-2">
+                            <Label htmlFor="target-search">
+                                Cari & pilih tujuan berdasarkan judul
+                            </Label>
+                            <Input
+                                id="target-search"
+                                type="search"
+                                value={targetSearch}
+                                onChange={(e) =>
+                                    setTargetSearch(e.target.value)
+                                }
+                                placeholder="Ketik untuk menyaring judul…"
+                                className="h-8 text-sm"
+                                data-testid="menu-target-search"
+                            />
                             <Select
                                 value={form.data.link_ref || undefined}
                                 onValueChange={(value) =>
@@ -344,15 +397,15 @@ function ItemDialog({
                                     className="w-full"
                                     data-testid="menu-item-target-select"
                                 >
-                                    <SelectValue placeholder="Pilih target" />
+                                    <SelectValue placeholder="Pilih judul halaman/konten tujuan" />
                                 </SelectTrigger>
                                 <SelectContent>
-                                    {targetOptions.length === 0 ? (
+                                    {filteredTargetOptions.length === 0 ? (
                                         <div className="px-3 py-2 text-sm text-muted-foreground">
-                                            Tidak ada opsi tersedia.
+                                            Tidak ada judul yang cocok.
                                         </div>
                                     ) : (
-                                        targetOptions.map((option) => (
+                                        filteredTargetOptions.map((option) => (
                                             <SelectItem
                                                 key={option.value}
                                                 value={option.value}
@@ -375,7 +428,7 @@ function ItemDialog({
                             Batal
                         </Button>
                         <Button type="submit" disabled={form.processing}>
-                            {form.processing ? 'Menyimpan…' : 'Tambah'}
+                            {form.processing ? 'Menyimpan…' : 'Tambah ke menu'}
                         </Button>
                     </DialogFooter>
                 </form>
@@ -407,11 +460,38 @@ export default function MenusIndex({
         parent?: MenuItem;
     } | null>(null);
 
-    function saveOrder(menu: Menu, reorderedItems: MenuItem[]) {
+    function resolveTargetLabel(item: MenuItem): string {
+        if (item.link_type === 'Url') {
+            return item.url || '(URL kosong)';
+        }
+
+        const numericId = Number(item.link_ref);
+
+        if (item.link_type === 'Page') {
+            return (
+                pageOptions.find((p) => p.id === numericId)?.title ??
+                'Halaman tidak ditemukan'
+            );
+        }
+
+        if (item.link_type === 'ContentArchive') {
+            return (
+                contentTypeOptions.find((c) => c.id === numericId)?.name ??
+                'Jenis konten tidak ditemukan'
+            );
+        }
+
+        return (
+            postOptions.find((p) => p.id === numericId)?.title ??
+            'Konten tidak ditemukan'
+        );
+    }
+
+    function syncMenuTree(menu: Menu, nextTree: MenuItem[]) {
         router.put(
             menusRoutes.items.sync.url(menu.id),
             {
-                items: flattenedItems(reorderedItems).map((item) => ({
+                items: flattenedItems(nextTree).map((item) => ({
                     id: item.id,
                     parent_id: item.parent_id,
                     link_type: item.link_type,
@@ -488,7 +568,82 @@ export default function MenusIndex({
               )
             : reordered;
 
-        saveOrder(menu, items);
+        syncMenuTree(menu, items);
+    }
+
+    /** Jadikan item tingkat utama sebagai sub-menu dari item tepat di atasnya. */
+    function indentToPreviousSibling(menu: Menu, index: number) {
+        if (index <= 0) {
+            return;
+        }
+
+        const target = menu.items[index];
+
+        // Menu mendukung 2 tingkat: item yang sudah punya sub-item tidak dijadikan sub-item lagi.
+        if (!target || target.children.length > 0) {
+            return;
+        }
+
+        const newParent = menu.items[index - 1];
+
+        if (!newParent) {
+            return;
+        }
+
+        const nextRoots = menu.items
+            .filter((_, idx) => idx !== index)
+            .map((root, idx) => {
+                if (root.id === newParent.id) {
+                    const nextChildren = [
+                        ...root.children,
+                        {
+                            ...target,
+                            parent_id: root.id,
+                            sort_order: root.children.length + 1,
+                        },
+                    ];
+
+                    return {
+                        ...root,
+                        sort_order: idx + 1,
+                        children: nextChildren,
+                    };
+                }
+
+                return { ...root, sort_order: idx + 1 };
+            });
+
+        syncMenuTree(menu, nextRoots);
+    }
+
+    /** Naikkan sub-item kembali menjadi menu tingkat utama tepat setelah induknya. */
+    function outdentToRoot(menu: Menu, parent: MenuItem, child: MenuItem) {
+        const nextRoots: MenuItem[] = [];
+
+        for (const root of menu.items) {
+            if (root.id === parent.id) {
+                const remainingChildren = root.children
+                    .filter((c) => c.id !== child.id)
+                    .map((c, idx) => ({ ...c, sort_order: idx + 1 }));
+
+                nextRoots.push({
+                    ...root,
+                    children: remainingChildren,
+                });
+                nextRoots.push({
+                    ...child,
+                    parent_id: null,
+                    children: [],
+                });
+            } else {
+                nextRoots.push(root);
+            }
+        }
+
+        syncMenuTree(
+            menu,
+            nextRoots.map((r, idx) => ({ ...r, sort_order: idx + 1 })),
+        );
     }
 
     function deleteItem(menu: Menu, item: MenuItem) {
@@ -518,41 +673,51 @@ export default function MenusIndex({
 
     return (
         <>
-            <Head title="Menu" />
+            <Head title="Navigasi Menu" />
             <div className="space-y-6 p-6">
-                <div className="flex items-center justify-between gap-4">
+                <div className="flex flex-wrap items-center justify-between gap-4">
                     <div>
-                        <h1 className="text-2xl font-semibold">Menu</h1>
+                        <h1 className="text-2xl font-semibold">
+                            Navigasi Menu
+                        </h1>
                         <p className="text-sm text-muted-foreground">
-                            Kelola navigasi Header dan Footer hingga dua
-                            tingkat.
+                            Atur susunan menu pada bagian atas (Header) dan
+                            bawah (Footer) website. Gunakan tombol panah untuk
+                            mengubah urutan atau menjadikan sub-menu.
                         </p>
                     </div>
                     <Button type="button" onClick={() => setMenuDialog('new')}>
+                        <Plus className="size-4" aria-hidden="true" />
                         Tambah menu
                     </Button>
                 </div>
-                <div className="space-y-4">
+
+                <div className="space-y-6">
                     {menus.map((menu) => (
                         <section
                             key={menu.id}
-                            className="rounded-lg border bg-card p-4 shadow-sm"
+                            className="space-y-4 rounded-xl border bg-card p-5 shadow-sm"
                         >
-                            <div className="flex items-center justify-between gap-4">
-                                <div>
-                                    <h2 className="font-semibold">
-                                        {menu.name}
-                                    </h2>
-                                    <p className="text-sm text-muted-foreground">
-                                        {menu.location}
-                                    </p>
+                            <div className="flex flex-wrap items-center justify-between gap-4">
+                                <div className="space-y-1">
+                                    <div className="flex items-center gap-2">
+                                        <h2 className="text-lg font-semibold">
+                                            {menu.name}
+                                        </h2>
+                                        <Badge variant="secondary">
+                                            {LOCATION_LABELS[menu.location]}
+                                        </Badge>
+                                    </div>
                                 </div>
                                 <div className="flex flex-wrap justify-end gap-2">
                                     <Button
                                         size="sm"
-                                        variant="outline"
                                         onClick={() => setItemDialog({ menu })}
                                     >
+                                        <Plus
+                                            className="size-3.5"
+                                            aria-hidden="true"
+                                        />
                                         Tambah item
                                     </Button>
                                     <Button
@@ -560,7 +725,7 @@ export default function MenusIndex({
                                         variant="outline"
                                         onClick={() => setMenuDialog(menu.id)}
                                     >
-                                        Ubah
+                                        Ubah nama/lokasi
                                     </Button>
                                     <Button
                                         size="sm"
@@ -571,200 +736,342 @@ export default function MenusIndex({
                                     </Button>
                                 </div>
                             </div>
-                            <ol className="mt-4 space-y-2">
-                                {menu.items.map((item, index) => (
-                                    <li
-                                        key={item.id}
-                                        className="rounded-md border p-3"
-                                    >
-                                        <div className="flex items-center justify-between gap-3">
-                                            <div>
-                                                <p className="font-medium">
-                                                    {labelFor(item, languages)}
-                                                </p>
-                                                <p className="text-xs text-muted-foreground">
-                                                    {item.link_type} ·{' '}
-                                                    {item.link_type === 'Url'
-                                                        ? item.url
-                                                        : item.link_ref}
-                                                </p>
-                                                <div className="mt-2 flex items-center gap-2">
-                                                    <Label
-                                                        htmlFor={`caption-${item.id}`}
-                                                        className="text-xs text-muted-foreground"
-                                                    >
-                                                        Sub-label
-                                                    </Label>
-                                                    <Input
-                                                        id={`caption-${item.id}`}
-                                                        data-testid={`menu-caption-${item.id}`}
-                                                        defaultValue={
-                                                            item.translations[0]
-                                                                ?.caption ?? ''
-                                                        }
-                                                        placeholder="Kosongkan bila tidak dipakai"
-                                                        className="h-8 w-64 text-xs"
-                                                        onBlur={(event) =>
-                                                            saveCaption(
-                                                                menu,
+
+                            {menu.items.length > 0 && (
+                                <div
+                                    aria-label={`Pratinjau ${menu.name}`}
+                                    className="rounded-lg border bg-muted/40 px-4 py-2.5"
+                                >
+                                    <p className="mb-1.5 text-[11px] font-medium text-muted-foreground">
+                                        Pratinjau tampilan bar navigasi:
+                                    </p>
+                                    <div className="flex flex-wrap items-center gap-4 text-sm font-medium">
+                                        {menu.items.map((item) => (
+                                            <span
+                                                key={item.id}
+                                                className="inline-flex items-center gap-1"
+                                            >
+                                                {labelFor(item, languages)}
+                                                {item.children.length > 0 && (
+                                                    <span className="text-xs text-muted-foreground">
+                                                        ▾ (
+                                                        {item.children.length})
+                                                    </span>
+                                                )}
+                                            </span>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
+
+                            {menu.items.length === 0 ? (
+                                <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
+                                    Belum ada item pada menu ini. Klik "Tambah
+                                    item" untuk menambahkan tautan halaman atau
+                                    berita.
+                                </p>
+                            ) : (
+                                <ol className="space-y-2.5">
+                                    {menu.items.map((item, index) => (
+                                        <li
+                                            key={item.id}
+                                            className="space-y-2 rounded-lg border p-3"
+                                        >
+                                            <div className="flex flex-wrap items-start justify-between gap-3">
+                                                <div className="space-y-1">
+                                                    <div className="flex flex-wrap items-center gap-2">
+                                                        <p className="font-medium">
+                                                            {labelFor(
                                                                 item,
-                                                                event.target
-                                                                    .value,
+                                                                languages,
+                                                            )}
+                                                        </p>
+                                                        {item.isBrokenLink && (
+                                                            <Badge
+                                                                variant="destructive"
+                                                                data-testid={`broken-link-${item.id}`}
+                                                                className="gap-1"
+                                                            >
+                                                                <AlertTriangle
+                                                                    className="size-3"
+                                                                    aria-hidden="true"
+                                                                />
+                                                                Tautan rusak —
+                                                                tujuan tidak
+                                                                ditemukan
+                                                            </Badge>
+                                                        )}
+                                                    </div>
+                                                    <p className="text-xs text-muted-foreground">
+                                                        {
+                                                            LINK_TYPE_LABELS[
+                                                                item.link_type
+                                                            ]
+                                                        }{' '}
+                                                        →{' '}
+                                                        {resolveTargetLabel(
+                                                            item,
+                                                        )}
+                                                    </p>
+                                                    <div className="mt-2 flex flex-wrap items-center gap-2">
+                                                        <Label
+                                                            htmlFor={`caption-${item.id}`}
+                                                            className="text-xs text-muted-foreground"
+                                                        >
+                                                            Sub-label
+                                                        </Label>
+                                                        <Input
+                                                            id={`caption-${item.id}`}
+                                                            data-testid={`menu-caption-${item.id}`}
+                                                            defaultValue={
+                                                                item
+                                                                    .translations[0]
+                                                                    ?.caption ??
+                                                                ''
+                                                            }
+                                                            placeholder="Kosongkan bila tidak dipakai"
+                                                            className="h-8 w-64 text-xs"
+                                                            onBlur={(event) =>
+                                                                saveCaption(
+                                                                    menu,
+                                                                    item,
+                                                                    event.target
+                                                                        .value,
+                                                                )
+                                                            }
+                                                        />
+                                                    </div>
+                                                </div>
+
+                                                <div className="flex flex-wrap items-center gap-1.5">
+                                                    <Button
+                                                        size="sm"
+                                                        variant="outline"
+                                                        disabled={index === 0}
+                                                        aria-label={`Pindahkan ${labelFor(item, languages)} ke atas`}
+                                                        onClick={() =>
+                                                            move(
+                                                                menu,
+                                                                undefined,
+                                                                item,
+                                                                -1,
                                                             )
                                                         }
-                                                    />
+                                                    >
+                                                        <ArrowUp
+                                                            className="size-3.5"
+                                                            aria-hidden="true"
+                                                        />
+                                                        Naik
+                                                    </Button>
+                                                    <Button
+                                                        size="sm"
+                                                        variant="outline"
+                                                        disabled={
+                                                            index ===
+                                                            menu.items.length -
+                                                                1
+                                                        }
+                                                        aria-label={`Pindahkan ${labelFor(item, languages)} ke bawah`}
+                                                        onClick={() =>
+                                                            move(
+                                                                menu,
+                                                                undefined,
+                                                                item,
+                                                                1,
+                                                            )
+                                                        }
+                                                    >
+                                                        <ArrowDown
+                                                            className="size-3.5"
+                                                            aria-hidden="true"
+                                                        />
+                                                        Turun
+                                                    </Button>
+                                                    <Button
+                                                        size="sm"
+                                                        variant="outline"
+                                                        disabled={
+                                                            index === 0 ||
+                                                            item.children
+                                                                .length > 0
+                                                        }
+                                                        aria-label={`Jadikan ${labelFor(item, languages)} sebagai sub-menu`}
+                                                        title="Jadikan sub-menu di bawah item sebelumnya"
+                                                        onClick={() =>
+                                                            indentToPreviousSibling(
+                                                                menu,
+                                                                index,
+                                                            )
+                                                        }
+                                                    >
+                                                        <ArrowRight
+                                                            className="size-3.5"
+                                                            aria-hidden="true"
+                                                        />
+                                                        Sub-menu
+                                                    </Button>
+                                                    <Button
+                                                        size="sm"
+                                                        variant="outline"
+                                                        onClick={() =>
+                                                            setItemDialog({
+                                                                menu,
+                                                                parent: item,
+                                                            })
+                                                        }
+                                                    >
+                                                        + Sub-item
+                                                    </Button>
+                                                    <Button
+                                                        size="sm"
+                                                        variant="destructive"
+                                                        onClick={() =>
+                                                            deleteItem(
+                                                                menu,
+                                                                item,
+                                                            )
+                                                        }
+                                                    >
+                                                        Hapus
+                                                    </Button>
                                                 </div>
                                             </div>
-                                            <div className="flex gap-2">
-                                                <Button
-                                                    size="sm"
-                                                    variant="outline"
-                                                    disabled={index === 0}
-                                                    onClick={() =>
-                                                        move(
-                                                            menu,
-                                                            undefined,
-                                                            item,
-                                                            -1,
-                                                        )
-                                                    }
-                                                >
-                                                    Naik
-                                                </Button>
-                                                <Button
-                                                    size="sm"
-                                                    variant="outline"
-                                                    disabled={
-                                                        index ===
-                                                        menu.items.length - 1
-                                                    }
-                                                    onClick={() =>
-                                                        move(
-                                                            menu,
-                                                            undefined,
-                                                            item,
-                                                            1,
-                                                        )
-                                                    }
-                                                >
-                                                    Turun
-                                                </Button>
-                                                <Button
-                                                    size="sm"
-                                                    variant="outline"
-                                                    onClick={() =>
-                                                        setItemDialog({
-                                                            menu,
-                                                            parent: item,
-                                                        })
-                                                    }
-                                                >
-                                                    Tambah sub-item
-                                                </Button>
-                                                <Button
-                                                    size="sm"
-                                                    variant="destructive"
-                                                    data-testid={`menu-item-delete-${item.id}`}
-                                                    onClick={() =>
-                                                        deleteItem(menu, item)
-                                                    }
-                                                >
-                                                    Hapus
-                                                </Button>
-                                            </div>
-                                        </div>
-                                        {item.children.length > 0 && (
-                                            <ol className="mt-3 space-y-2 border-l pl-4">
-                                                {item.children.map(
-                                                    (child, childIndex) => (
-                                                        <li
-                                                            key={child.id}
-                                                            className="flex items-center justify-between gap-3 rounded-md bg-muted/40 p-2"
-                                                        >
-                                                            <div>
-                                                                <p className="font-medium">
-                                                                    {labelFor(
-                                                                        child,
-                                                                        languages,
-                                                                    )}
-                                                                </p>
-                                                                <p className="text-xs text-muted-foreground">
-                                                                    {
-                                                                        child.link_type
-                                                                    }{' '}
-                                                                    ·{' '}
-                                                                    {child.link_type ===
-                                                                    'Url'
-                                                                        ? child.url
-                                                                        : child.link_ref}
-                                                                </p>
-                                                            </div>
-                                                            <div className="flex gap-2">
-                                                                <Button
-                                                                    size="sm"
-                                                                    variant="outline"
-                                                                    disabled={
-                                                                        childIndex ===
-                                                                        0
-                                                                    }
-                                                                    onClick={() =>
-                                                                        move(
-                                                                            menu,
-                                                                            item,
+
+                                            {item.children.length > 0 && (
+                                                <ol className="mt-2 space-y-1.5 border-l-2 pl-4">
+                                                    {item.children.map(
+                                                        (child, childIndex) => (
+                                                            <li
+                                                                key={child.id}
+                                                                className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-muted/30 p-2"
+                                                            >
+                                                                <div>
+                                                                    <div className="flex items-center gap-2">
+                                                                        <span className="text-sm font-medium">
+                                                                            {labelFor(
+                                                                                child,
+                                                                                languages,
+                                                                            )}
+                                                                        </span>
+                                                                        {child.isBrokenLink && (
+                                                                            <Badge
+                                                                                variant="destructive"
+                                                                                data-testid={`broken-link-${child.id}`}
+                                                                            >
+                                                                                Tautan
+                                                                                rusak
+                                                                            </Badge>
+                                                                        )}
+                                                                    </div>
+                                                                    <p className="text-xs text-muted-foreground">
+                                                                        {
+                                                                            LINK_TYPE_LABELS[
+                                                                                child
+                                                                                    .link_type
+                                                                            ]
+                                                                        }{' '}
+                                                                        →{' '}
+                                                                        {resolveTargetLabel(
                                                                             child,
-                                                                            -1,
-                                                                        )
-                                                                    }
-                                                                >
-                                                                    Naik
-                                                                </Button>
-                                                                <Button
-                                                                    size="sm"
-                                                                    variant="outline"
-                                                                    disabled={
-                                                                        childIndex ===
-                                                                        item
-                                                                            .children
-                                                                            .length -
-                                                                            1
-                                                                    }
-                                                                    onClick={() =>
-                                                                        move(
-                                                                            menu,
-                                                                            item,
-                                                                            child,
-                                                                            1,
-                                                                        )
-                                                                    }
-                                                                >
-                                                                    Turun
-                                                                </Button>
-                                                                <Button
-                                                                    size="sm"
-                                                                    variant="destructive"
-                                                                    data-testid={`menu-item-delete-${child.id}`}
-                                                                    onClick={() =>
-                                                                        deleteItem(
-                                                                            menu,
-                                                                            child,
-                                                                        )
-                                                                    }
-                                                                >
-                                                                    Hapus
-                                                                </Button>
-                                                            </div>
-                                                        </li>
-                                                    ),
-                                                )}
-                                            </ol>
-                                        )}
-                                    </li>
-                                ))}
-                            </ol>
+                                                                        )}
+                                                                    </p>
+                                                                </div>
+                                                                <div className="flex flex-wrap gap-1.5">
+                                                                    <Button
+                                                                        size="sm"
+                                                                        variant="outline"
+                                                                        disabled={
+                                                                            childIndex ===
+                                                                            0
+                                                                        }
+                                                                        aria-label={`Naikkan sub-menu ${labelFor(child, languages)}`}
+                                                                        onClick={() =>
+                                                                            move(
+                                                                                menu,
+                                                                                item,
+                                                                                child,
+                                                                                -1,
+                                                                            )
+                                                                        }
+                                                                    >
+                                                                        <ArrowUp
+                                                                            className="size-3.5"
+                                                                            aria-hidden="true"
+                                                                        />
+                                                                    </Button>
+                                                                    <Button
+                                                                        size="sm"
+                                                                        variant="outline"
+                                                                        disabled={
+                                                                            childIndex ===
+                                                                            item
+                                                                                .children
+                                                                                .length -
+                                                                                1
+                                                                        }
+                                                                        aria-label={`Turunkan sub-menu ${labelFor(child, languages)}`}
+                                                                        onClick={() =>
+                                                                            move(
+                                                                                menu,
+                                                                                item,
+                                                                                child,
+                                                                                1,
+                                                                            )
+                                                                        }
+                                                                    >
+                                                                        <ArrowDown
+                                                                            className="size-3.5"
+                                                                            aria-hidden="true"
+                                                                        />
+                                                                    </Button>
+                                                                    <Button
+                                                                        size="sm"
+                                                                        variant="outline"
+                                                                        aria-label={`Jadikan ${labelFor(child, languages)} menu utama`}
+                                                                        title="Keluarkan menjadi menu tingkat utama"
+                                                                        onClick={() =>
+                                                                            outdentToRoot(
+                                                                                menu,
+                                                                                item,
+                                                                                child,
+                                                                            )
+                                                                        }
+                                                                    >
+                                                                        <ArrowLeft
+                                                                            className="size-3.5"
+                                                                            aria-hidden="true"
+                                                                        />
+                                                                        Menu
+                                                                        utama
+                                                                    </Button>
+                                                                    <Button
+                                                                        size="sm"
+                                                                        variant="destructive"
+                                                                        onClick={() =>
+                                                                            deleteItem(
+                                                                                menu,
+                                                                                child,
+                                                                            )
+                                                                        }
+                                                                    >
+                                                                        Hapus
+                                                                    </Button>
+                                                                </div>
+                                                            </li>
+                                                        ),
+                                                    )}
+                                                </ol>
+                                            )}
+                                        </li>
+                                    ))}
+                                </ol>
+                            )}
                         </section>
                     ))}
                 </div>
             </div>
+
             {menuDialog !== null && (
                 <MenuDialog
                     menu={activeMenu}
@@ -789,6 +1096,6 @@ export default function MenusIndex({
 MenusIndex.layout = {
     breadcrumbs: [
         { title: 'Admin', href: dashboard() },
-        { title: 'Menu', href: menusIndex() },
+        { title: 'Navigasi Menu', href: menusIndex() },
     ],
 };

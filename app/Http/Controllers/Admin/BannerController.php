@@ -9,6 +9,7 @@ use App\Http\Requests\Admin\BannerRequest;
 use App\Models\Banner;
 use App\Models\BannerTranslation;
 use App\Models\Language;
+use App\Services\Media\MediaReferenceGuard;
 use App\Support\PublicLayoutProps;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
@@ -50,11 +51,11 @@ class BannerController extends Controller
         ]);
     }
 
-    public function store(BannerRequest $request): RedirectResponse
+    public function store(BannerRequest $request, MediaReferenceGuard $mediaReferenceGuard): RedirectResponse
     {
         $data = $request->validated();
 
-        DB::transaction(function () use ($data): void {
+        DB::transaction(function () use ($data, $mediaReferenceGuard): void {
             $default = $this->defaultTranslation($data['translations']);
             $banner = Banner::create([
                 'title' => $default['title'],
@@ -72,6 +73,7 @@ class BannerController extends Controller
             ]);
 
             $this->syncTranslations($banner, $data['translations']);
+            $mediaReferenceGuard->lockValidateAndPromote($data);
         });
 
         PublicLayoutProps::flushCache();
@@ -89,11 +91,11 @@ class BannerController extends Controller
         ]);
     }
 
-    public function update(BannerRequest $request, Banner $banner): RedirectResponse
+    public function update(BannerRequest $request, Banner $banner, MediaReferenceGuard $mediaReferenceGuard): RedirectResponse
     {
         $data = $request->validated();
 
-        DB::transaction(function () use ($data, $banner): void {
+        DB::transaction(function () use ($data, $banner, $mediaReferenceGuard): void {
             $default = $this->defaultTranslation($data['translations']);
             $banner->update([
                 'title' => $default['title'],
@@ -111,6 +113,7 @@ class BannerController extends Controller
             ]);
 
             $this->syncTranslations($banner, $data['translations']);
+            $mediaReferenceGuard->lockValidateAndPromote($data);
         });
 
         PublicLayoutProps::flushCache();

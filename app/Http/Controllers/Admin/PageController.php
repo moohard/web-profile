@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin;
 
 use App\Actions\Pages\PermanentlyDeletePage;
+use App\Enums\PageMode;
 use App\Exceptions\StaleRecordException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\PageRequest;
@@ -13,14 +14,20 @@ use App\Models\Page;
 use App\Models\PageTranslation;
 use App\Models\User;
 use App\Services\Html\Sanitizer;
+use App\Services\Media\InlineMediaDuplicator;
+use App\Services\Media\MediaReferenceGuard;
 use App\Support\ContentSlug;
+use App\Support\LocaleUrl;
 use App\Support\OptimisticLock;
 use App\Support\Pages\PageTemplateRegistry;
 use App\Support\PublicLayoutProps;
+use App\Support\SqlLike;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -36,7 +43,12 @@ class PageController extends Controller
         $this->authorize('viewAny', Page::class);
 
         $currentLanguageId = Language::current()->id;
+        $languages = Language::active()->get(['id', 'code', 'name']);
         $statusFilter = $request->string('status')->value() ?: null;
+        $searchFilter = trim($request->string('search')->value()) ?: null;
+        $translationFilter = $request->string('translation')->value() ?: null;
+        $activeLanguageIds = $languages->pluck('id')->all();
+        $canUseCodeMode = Gate::allows('use-page-code-mode');
 
         $pages = Page::query()
             ->with('translations')
@@ -47,15 +59,41 @@ class PageController extends Controller
                     fn ($q) => $q->where('language_id', $currentLanguageId)->where('status', $statusFilter),
                 ),
             )
+            ->when(
+                $searchFilter !== null,
+                fn ($query) => $query->whereHas(
+                    'translations',
+                    fn ($q) => $q->whereRaw("LOWER(title) LIKE ? ESCAPE '\\'", [SqlLike::contains($searchFilter)]),
+                ),
+            )
+            ->when(
+                $translationFilter === 'incomplete' && count($activeLanguageIds) > 1,
+                fn ($query) => $query->whereHas(
+                    'translations',
+                    fn ($q) => $q->whereIn('language_id', $activeLanguageIds),
+                    '<',
+                    count($activeLanguageIds),
+                ),
+            )
             ->latest('updated_at')
             ->paginate(20)
             ->withQueryString()
-            ->through(fn (Page $page): array => $this->toSummary($page, $currentLanguageId));
+            ->through(fn (Page $page): array => $this->toSummary($page, $currentLanguageId, $languages, $canUseCodeMode));
 
         return Inertia::render('admin/pages/index', [
             'pages' => $pages,
+            'languages' => $languages
+                ->map(fn (Language $lang): array => [
+                    'id' => $lang->id,
+                    'code' => $lang->code,
+                    'name' => $lang->name,
+                ])
+                ->values()
+                ->all(),
             'filters' => [
                 'status' => $statusFilter,
+                'search' => $searchFilter,
+                'translation' => $translationFilter,
             ],
         ]);
     }
@@ -96,11 +134,11 @@ class PageController extends Controller
     /**
      * Simpan halaman baru + translation per bahasa yang diisi.
      */
-    public function store(PageRequest $request): RedirectResponse
+    public function store(PageRequest $request, MediaReferenceGuard $mediaReferenceGuard): RedirectResponse
     {
         $data = $request->validated();
 
-        DB::transaction(function () use ($data): void {
+        DB::transaction(function () use ($data, $mediaReferenceGuard): void {
             $page = Page::create([
                 'mode' => $data['mode'],
                 'template_key' => $data['template_key'],
@@ -110,6 +148,15 @@ class PageController extends Controller
             ]);
 
             $this->syncTranslations($page, $data['translations']);
+            $mediaReferenceGuard->lockValidateAndPromote([
+                'hero_image' => $data['hero_image'] ?? null,
+                'translations' => $page->translations()->get(['content', 'hero_cta_link'])->map(
+                    static fn (PageTranslation $tr): array => [
+                        'content' => $tr->content,
+                        'hero_cta_link' => $tr->hero_cta_link,
+                    ],
+                )->all(),
+            ]);
         });
         PublicLayoutProps::flushCache();
 
@@ -119,11 +166,20 @@ class PageController extends Controller
     }
 
     /**
-     * Form perubahan halaman.
+     * Form perubahan halaman. Halaman Code existing hanya boleh dibuka
+     * pengguna berhak `use-page-code-mode` (PagePolicy::update menegakkan
+     * hal yang sama; pemeriksaan eksplisit di sini menjaga maksudnya tetap
+     * terbaca di titik masuk GET edit) — akses langsung ke URL edit oleh
+     * WebsiteManager/Editor tanpa hak tersebut ditolak 403 dan editor Code
+     * tidak pernah dirender untuk mereka.
      */
     public function edit(Page $page): Response
     {
         $this->authorize('update', $page);
+
+        if ($page->mode === PageMode::Code) {
+            abort_unless(Gate::allows('use-page-code-mode'), 403);
+        }
 
         $page->load('translations');
 
@@ -138,12 +194,12 @@ class PageController extends Controller
     /**
      * Perbarui halaman: upsert translations, ganti hero image/mode/template.
      */
-    public function update(PageRequest $request, Page $page): RedirectResponse
+    public function update(PageRequest $request, Page $page, MediaReferenceGuard $mediaReferenceGuard): RedirectResponse
     {
         $data = $request->validated();
 
         try {
-            DB::transaction(function () use ($data, $page): void {
+            DB::transaction(function () use ($data, $page, $mediaReferenceGuard): void {
                 $fresh = Page::query()->whereKey($page)->lockForUpdate()->firstOrFail();
                 OptimisticLock::assertFresh($fresh, $data['lock_version'] ?? null);
 
@@ -156,6 +212,15 @@ class PageController extends Controller
                 ]);
 
                 $this->syncTranslations($page, $data['translations']);
+                $mediaReferenceGuard->lockValidateAndPromote([
+                    'hero_image' => $data['hero_image'] ?? null,
+                    'translations' => $page->translations()->get(['content', 'hero_cta_link'])->map(
+                        static fn (PageTranslation $tr): array => [
+                            'content' => $tr->content,
+                            'hero_cta_link' => $tr->hero_cta_link,
+                        ],
+                    )->all(),
+                ]);
                 $fresh->increment('lock_version');
             });
         } catch (StaleRecordException $e) {
@@ -209,6 +274,163 @@ class PageController extends Controller
     }
 
     /**
+     * Gandakan halaman sebagai draf baru. Media terikat yang dirujuk
+     * content (gambar inline legacy), URL hero legacy, maupun tautan CTA
+     * ikut disalin dan URL-nya ditulis ulang ke berkas salinan — termasuk
+     * media koleksi `hero_image` yang sebelumnya tidak ikut tersalin —
+     * sehingga salinan tetap utuh walau halaman asal dihapus permanen
+     * beserta berkasnya. Bila penyalinan media gagal, seluruh transaksi
+     * dibatalkan agar tidak ada salinan setengah jadi yang masih menunjuk
+     * berkas asal.
+     */
+    public function duplicate(Page $page, InlineMediaDuplicator $inlineMediaDuplicator): RedirectResponse
+    {
+        $this->authorize('create', Page::class);
+        $this->authorize('update', $page);
+
+        if ($page->mode === PageMode::Code) {
+            abort_unless(Gate::allows('use-page-code-mode'), 403);
+        }
+
+        $page->load('translations');
+
+        try {
+            $copy = DB::transaction(function () use ($page, $inlineMediaDuplicator): Page {
+                $cloned = Page::query()->create([
+                    'mode' => $page->mode,
+                    'template_key' => $page->template_key,
+                    'hero_enabled' => $page->hero_enabled,
+                    'hero_image' => $page->hero_image,
+                    'sidebar_enabled' => $page->sidebar_enabled,
+                ]);
+
+                $documents = ['hero_image' => $page->hero_image];
+
+                foreach ($page->translations as $tr) {
+                    $documents["content:{$tr->id}"] = $this->translationHtml($tr);
+                    $documents["hero_cta_link:{$tr->id}"] = $tr->hero_cta_link;
+                }
+
+                $rewritten = $inlineMediaDuplicator->copyBoundMediaAndRewrite(
+                    $page,
+                    $cloned,
+                    $documents,
+                    ['hero_image'],
+                );
+
+                if (($rewritten['hero_image'] ?? null) !== $page->hero_image) {
+                    $cloned->update(['hero_image' => $rewritten['hero_image']]);
+                }
+
+                foreach ($page->translations as $tr) {
+                    $newTitle = trim($tr->title) !== '' ? "{$tr->title} (Salinan)" : "Halaman #{$cloned->id} (Salinan)";
+                    $newSlug = ContentSlug::unique(
+                        PageTranslation::class,
+                        $newTitle,
+                        null,
+                        'slug',
+                        ['language_id' => $tr->language_id],
+                    );
+
+                    $cloned->translations()->create([
+                        'language_id' => $tr->language_id,
+                        'title' => $newTitle,
+                        'slug' => $newSlug,
+                        'content' => $this->rewrittenContent($tr, $rewritten["content:{$tr->id}"] ?? null),
+                        'hero_heading' => $tr->hero_heading,
+                        'hero_subheading' => $tr->hero_subheading,
+                        'hero_cta_text' => $tr->hero_cta_text,
+                        'hero_cta_link' => $rewritten["hero_cta_link:{$tr->id}"] ?? $tr->hero_cta_link,
+                        'status' => 'Draft',
+                        'meta_title' => $tr->meta_title,
+                        'meta_description' => $tr->meta_description,
+                    ]);
+                }
+
+                return $cloned;
+            });
+        } catch (ValidationException $e) {
+            Inertia::flash('toast', [
+                'type' => 'error',
+                'message' => $e->validator->errors()->first('duplicate')
+                    ?: 'Duplikasi dibatalkan karena berkas media gagal disalin.',
+            ]);
+
+            return back()->withErrors($e->errors());
+        }
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Halaman berhasil diduplikat sebagai draf.']);
+
+        return redirect()->route('admin.pages.edit', $copy->id);
+    }
+
+    /**
+     * HTML mentah translation halaman (content tersimpan sebagai JSON
+     * `['html' => ...]`).
+     */
+    private function translationHtml(PageTranslation $translation): ?string
+    {
+        $content = $translation->content;
+
+        return is_array($content) && isset($content['html']) && is_string($content['html'])
+            ? $content['html']
+            : null;
+    }
+
+    /**
+     * Content salinan dengan HTML yang sudah ditulis ulang; kunci lain di
+     * JSON content dipertahankan persis seperti asal.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function rewrittenContent(PageTranslation $translation, ?string $rewrittenHtml): ?array
+    {
+        $content = $translation->content;
+
+        if ($rewrittenHtml === null) {
+            return $content;
+        }
+
+        $content = is_array($content) ? $content : [];
+        $content['html'] = $rewrittenHtml;
+
+        return $content;
+    }
+
+    /**
+     * Aksi massal halaman dengan pemeriksaan otorisasi per baris.
+     */
+    public function bulk(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'action' => ['required', 'string', 'in:trash'],
+            'ids' => ['required', 'array', 'min:1', 'max:100'],
+            'ids.*' => ['integer'],
+        ]);
+
+        $ids = array_values(array_unique(array_map('intval', $validated['ids'])));
+        $targets = Page::query()->whereIn('id', $ids)->get();
+
+        foreach ($targets as $target) {
+            $this->authorize('delete', $target);
+        }
+
+        DB::transaction(function () use ($targets): void {
+            foreach ($targets as $target) {
+                $target->delete();
+            }
+        });
+
+        PublicLayoutProps::flushCache();
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => count($targets).' halaman dipindahkan ke sampah.',
+        ]);
+
+        return back();
+    }
+
+    /**
      * Upsert translation per bahasa untuk halaman — hanya menambah/mengubah,
      * tidak menghapus translation bahasa yang tak disertakan di request.
      * Slug dijaga unik per bahasa (constraint DB: unique(language_id, slug)).
@@ -255,20 +477,53 @@ class PageController extends Controller
     }
 
     /**
-     * @return array{id: int, title: string, mode: string, status: ?string, updated_at: string, editUrl: string}
+     * @param  Collection<int, Language>  $languages
+     * @return array{id: int, title: string, mode: string, template_key: string, status: ?string, statuses: array<int, array{code: string, name: string, status: ?string}>, updated_at: string, editUrl: string, publicUrl: ?string, canEdit: bool, canDuplicate: bool}
      */
-    private function toSummary(Page $page, int $currentLanguageId): array
+    private function toSummary(Page $page, int $currentLanguageId, Collection $languages, bool $canUseCodeMode = false): array
     {
         $translation = $page->translations->firstWhere('language_id', $currentLanguageId)
             ?? $page->translations->first();
 
+        $liveTranslation = $page->translations->first(
+            fn (PageTranslation $tr): bool => $tr->language_id === $currentLanguageId && $tr->status === 'Published',
+        ) ?? $page->translations->first(
+            fn (PageTranslation $tr): bool => $tr->status === 'Published',
+        );
+
+        $publicUrl = null;
+
+        if ($liveTranslation !== null && $liveTranslation->slug !== '') {
+            $matchedLanguage = $languages->firstWhere('id', $liveTranslation->language_id);
+            $langCode = $matchedLanguage !== null ? $matchedLanguage->code : app()->getLocale();
+            $publicUrl = LocaleUrl::for($langCode, '/'.$liveTranslation->slug);
+        }
+
+        $allowedForMode = $page->mode !== PageMode::Code || $canUseCodeMode;
+
         return [
             'id' => $page->id,
-            'title' => $translation !== null ? $translation->title : '(tanpa judul)',
+            'title' => $translation !== null && $translation->title !== '' ? $translation->title : '(tanpa judul)',
             'mode' => $page->mode->value,
+            'template_key' => $page->template_key,
             'status' => $translation?->status,
+            'statuses' => $languages
+                ->map(function (Language $lang) use ($page): array {
+                    $tr = $page->translations->firstWhere('language_id', $lang->id);
+
+                    return [
+                        'code' => $lang->code,
+                        'name' => $lang->name,
+                        'status' => $tr?->status,
+                    ];
+                })
+                ->values()
+                ->all(),
             'updated_at' => $page->updated_at?->toIso8601String() ?? '',
             'editUrl' => route('admin.pages.edit', $page->id),
+            'publicUrl' => $publicUrl,
+            'canEdit' => $allowedForMode,
+            'canDuplicate' => $allowedForMode,
         ];
     }
 

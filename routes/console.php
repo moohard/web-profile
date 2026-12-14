@@ -16,3 +16,7 @@ Schedule::command('backup:run')->dailyAt('02:00');
 
 // Retensi data pribadi: pesan kontak & penilaian > N bulan + hash pengunjung harian.
 Schedule::command('retention:prune')->dailyAt('01:00');
+
+// Catatan: `media:prune-orphans` SENGAJA tidak dijadwalkan otomatis di sini.
+// Jalankan `php artisan media:prune-orphans --dry-run` untuk audit terlebih
+// dahulu sebelum pembersihan manual terjadwal di lingkungan produksi.

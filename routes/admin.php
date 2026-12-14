@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Admin\ActivityLogController;
+use App\Http\Controllers\Admin\AiAssistantController;
 use App\Http\Controllers\Admin\AiConfigController;
 use App\Http\Controllers\Admin\AiController;
 use App\Http\Controllers\Admin\AwardController;
@@ -16,6 +17,7 @@ use App\Http\Controllers\Admin\ExportController;
 use App\Http\Controllers\Admin\FaqChatLogController;
 use App\Http\Controllers\Admin\GalleryController;
 use App\Http\Controllers\Admin\HomepageLinkController;
+use App\Http\Controllers\Admin\HomepageManagerController;
 use App\Http\Controllers\Admin\InnovationController;
 use App\Http\Controllers\Admin\IntegrityZoneController;
 use App\Http\Controllers\Admin\LanguageController;
@@ -58,8 +60,10 @@ Route::prefix('posts')->name('posts.')->group(function (): void {
     Route::get('/trash', [PostController::class, 'trash'])->name('trash');
     Route::get('/create', [PostController::class, 'create'])->name('create');
     Route::post('/preview', PostPreviewController::class)->name('preview');
+    Route::post('/bulk', [PostController::class, 'bulk'])->name('bulk');
     Route::post('/', [PostController::class, 'store'])->name('store');
     Route::get('/{post}/edit', [PostController::class, 'edit'])->name('edit');
+    Route::post('/{post}/duplicate', [PostController::class, 'duplicate'])->name('duplicate');
     Route::get('/{post}/revisions', PostRevisionController::class)->name('revisions');
     Route::put('/{post}', [PostController::class, 'update'])->name('update');
     Route::patch('/{post}/restore', [PostController::class, 'restore'])->name('restore')->withTrashed();
@@ -72,8 +76,10 @@ Route::prefix('pages')->name('pages.')->group(function (): void {
     Route::get('/trash', [PageController::class, 'trash'])->name('trash');
     Route::get('/create', [PageController::class, 'create'])->name('create');
     Route::post('/preview', PagePreviewController::class)->name('preview');
+    Route::post('/bulk', [PageController::class, 'bulk'])->name('bulk');
     Route::post('/', [PageController::class, 'store'])->name('store');
     Route::get('/{page}/edit', [PageController::class, 'edit'])->name('edit');
+    Route::post('/{page}/duplicate', [PageController::class, 'duplicate'])->name('duplicate');
     Route::get('/{page}/revisions', PageRevisionController::class)->name('revisions');
     Route::put('/{page}', [PageController::class, 'update'])->name('update');
     Route::patch('/{page}/restore', [PageController::class, 'restore'])->name('restore')->withTrashed();
@@ -94,6 +100,8 @@ Route::resource('widgets', WidgetController::class)
     ->only(['index', 'store', 'update', 'destroy'])
     ->middleware('permission:admin.access-appearance');
 Route::middleware('permission:admin.access-appearance')->group(function (): void {
+    Route::get('/homepage', [HomepageManagerController::class, 'index'])->name('homepage.index');
+    Route::patch('/homepage/{section}', [HomepageManagerController::class, 'updateSection'])->name('homepage.update-section');
     Route::resource('awards', AwardController::class)->except(['show']);
     Route::resource('banners', BannerController::class)->except(['show']);
     Route::resource('innovations', InnovationController::class)->except(['show']);
@@ -131,6 +139,18 @@ Route::prefix('backups')->name('backups.')->middleware('permission:admin.access-
 });
 Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index')->middleware('permission:admin.access-system');
 Route::put('/settings', [SettingsController::class, 'update'])->name('settings.update')->middleware('permission:admin.access-system');
+Route::get('/website-settings', [SettingsController::class, 'websiteSettings'])
+    ->name('website-settings.index')
+    ->middleware('permission:settings.viewAny');
+Route::patch('/settings/section/{section}', [SettingsController::class, 'updateSection'])
+    ->name('settings.update-section')
+    ->middleware('permission:settings.update');
+Route::get('/ai-assistant', [AiAssistantController::class, 'index'])
+    ->name('ai-assistant.index')
+    ->middleware('permission:writing-styles.viewAny');
+Route::put('/ai-assistant/writing-styles/{writingStyle}', [AiAssistantController::class, 'updateWritingStyle'])
+    ->name('ai-assistant.writing-styles.update')
+    ->middleware('permission:writing-styles.update');
 Route::get('/settings/ai', [AiConfigController::class, 'index'])
     ->middleware('permission:admin.access-system')
     ->name('settings.ai');
@@ -189,7 +209,9 @@ Route::prefix('/rating-criteria')->name('rating-criteria.')->group(function (): 
 Route::get('/templates', [TemplateRegistryController::class, 'index'])
     ->middleware('permission:admin.access-system')
     ->name('templates.index');
-Route::get('/media', [MediaController::class, 'index'])->name('media.index');
+Route::get('/media', [MediaController::class, 'index'])
+    ->middleware('permission:media.viewAny')
+    ->name('media.index');
 Route::get('/media/picker', [MediaController::class, 'picker'])
     ->middleware('permission:media.viewAny')
     ->name('media.picker');

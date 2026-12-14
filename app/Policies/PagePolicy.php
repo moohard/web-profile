@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Policies;
 
+use App\Enums\PageMode;
 use App\Enums\UserRole;
 use App\Models\Page;
 use App\Models\User;
+use Illuminate\Support\Facades\Gate;
 
 class PagePolicy
 {
@@ -35,11 +37,22 @@ class PagePolicy
     }
 
     /**
-     * Admin dan Editor boleh memperbarui halaman (Author tidak punya pages.*).
+     * Admin, WebsiteManager, dan Editor boleh memperbarui halaman
+     * (Author tidak punya pages.*) — kecuali halaman bermode Code
+     * existing: membuka/mengubahnya (GET edit, PUT update termasuk
+     * Code→Template, duplikasi, riwayat revisi, apply terjemahan AI, dan
+     * unggah media terikat halaman) hanya untuk pemegang gate
+     * `use-page-code-mode`. Halaman Template tetap bisa dikelola role
+     * nonteknis seperti biasa.
      */
     public function update(User $user, Page $page): bool
     {
-        if ($user->hasRole(UserRole::Admin->value) || $user->hasRole(UserRole::Editor->value)) {
+        if ($page->mode === PageMode::Code
+            && ! Gate::forUser($user)->allows('use-page-code-mode')) {
+            return false;
+        }
+
+        if ($user->hasAnyRole([UserRole::Admin->value, UserRole::WebsiteManager->value, UserRole::Editor->value])) {
             return true;
         }
 
@@ -51,7 +64,7 @@ class PagePolicy
      */
     public function delete(User $user, Page $page): bool
     {
-        if ($user->hasRole(UserRole::Admin->value) || $user->hasRole(UserRole::Editor->value)) {
+        if ($user->hasAnyRole([UserRole::Admin->value, UserRole::WebsiteManager->value, UserRole::Editor->value])) {
             return true;
         }
 
@@ -65,13 +78,19 @@ class PagePolicy
 
     public function restore(User $user, Page $page): bool
     {
-        return $user->hasAnyRole([UserRole::Admin->value, UserRole::Editor->value])
-            && $user->can('pages.update');
+        return $user->hasAnyRole([
+            UserRole::Admin->value,
+            UserRole::WebsiteManager->value,
+            UserRole::Editor->value,
+        ]) && $user->can('pages.update');
     }
 
     public function forceDelete(User $user, Page $page): bool
     {
-        return $user->hasAnyRole([UserRole::Admin->value, UserRole::Editor->value])
-            && $user->can('pages.delete');
+        return $user->hasAnyRole([
+            UserRole::Admin->value,
+            UserRole::WebsiteManager->value,
+            UserRole::Editor->value,
+        ]) && $user->can('pages.delete');
     }
 }

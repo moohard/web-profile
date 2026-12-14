@@ -6,8 +6,10 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\SiteSettingsRequest;
+use App\Http\Requests\Admin\SiteSettingsSectionRequest;
 use App\Models\Language;
 use App\Models\SettingTranslation;
+use App\Services\Media\MediaReferenceGuard;
 use App\Settings\SeoSettings;
 use App\Settings\SiteSettings;
 use App\Settings\WhatsappSettings;
@@ -15,13 +17,236 @@ use App\Support\PublicLayoutProps;
 use App\Support\SettingTranslationKeys;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class SettingsController extends Controller
 {
-    public function index(): Response
+    public function index(?Request $request = null): Response
+    {
+        $initialTab = $request !== null ? ($request->string('tab')->value() ?: 'identity') : 'identity';
+
+        return Inertia::render(
+            'admin/settings/index',
+            $this->buildSettingsPayload(
+                canAccessSystem: true,
+                initialTab: $initialTab,
+            ),
+        );
+    }
+
+    /**
+     * Halaman Identitas & Kontak Website yang juga dapat diakses Pengelola Website.
+     */
+    public function websiteSettings(Request $request): Response
+    {
+        $canAccessSystem = $request->user()?->can('admin.access-system') ?? false;
+
+        return Inertia::render(
+            'admin/settings/index',
+            $this->buildSettingsPayload(
+                canAccessSystem: $canAccessSystem,
+                initialTab: $request->string('tab')->value() ?: 'identity',
+            ),
+        );
+    }
+
+    /**
+     * Simpan satu bagian pengaturan situs secara parsial tanpa menimpa bagian lain.
+     */
+    public function updateSection(
+        SiteSettingsSectionRequest $request,
+        string $section,
+        MediaReferenceGuard $mediaReferenceGuard,
+    ): RedirectResponse {
+        abort_unless(in_array($section, SiteSettingsSectionRequest::SUPPORTED_SECTIONS, true), 404);
+
+        $data = $request->validated();
+
+        DB::transaction(function () use ($section, $data, $mediaReferenceGuard): void {
+            $site = app(SiteSettings::class);
+            $seo = app(SeoSettings::class);
+            $whatsapp = app(WhatsappSettings::class);
+
+            switch ($section) {
+                case 'identity':
+                    $site->site_name = (string) $data['site_name'];
+                    $site->logo_path = ($data['logo_path'] ?? '') !== '' ? $data['logo_path'] : null;
+                    $site->favicon_path = ($data['favicon_path'] ?? '') !== '' ? $data['favicon_path'] : null;
+                    $site->save();
+
+                    foreach ($data['footer_text'] ?? [] as $footerText) {
+                        SettingTranslation::query()->updateOrCreate(
+                            ['key' => SettingTranslationKeys::FOOTER_TEXT, 'language_id' => (int) $footerText['language_id']],
+                            ['value' => ($footerText['value'] ?? '') !== '' ? $footerText['value'] : null],
+                        );
+                    }
+                    break;
+
+                case 'contact':
+                    $site->address = ($data['address'] ?? '') !== '' ? $data['address'] : null;
+                    $site->phone = (string) ($data['phone'] ?? '');
+                    $site->email = ($data['email'] ?? '') !== '' ? $data['email'] : null;
+                    $site->social_links = array_filter($data['social_links'] ?? [], fn (?string $v): bool => $v !== null && $v !== '');
+                    $site->maps_embed = ($data['maps_embed'] ?? '') !== '' ? $data['maps_embed'] : null;
+                    $site->contact_notification_email = ($data['contact_notification_email'] ?? '') !== '' ? $data['contact_notification_email'] : null;
+                    $site->ecourt_url = ($data['ecourt_url'] ?? '') !== '' ? $data['ecourt_url'] : null;
+                    $site->save();
+
+                    $whatsapp->number = (string) ($data['whatsapp_number'] ?? '');
+                    $whatsapp->enabled = (bool) $data['whatsapp_enabled'];
+                    $whatsapp->default_message = (string) ($data['whatsapp_default_message'] ?? '');
+                    $whatsapp->save();
+
+                    self::saveScalarTranslations($data['footer_cta_eyebrow'] ?? [], SettingTranslationKeys::FOOTER_CTA_EYEBROW);
+                    self::saveScalarTranslations($data['footer_cta_title'] ?? [], SettingTranslationKeys::FOOTER_CTA_TITLE);
+                    self::saveScalarTranslations($data['footer_cta_subtitle'] ?? [], SettingTranslationKeys::FOOTER_CTA_SUBTITLE);
+                    self::saveScalarTranslations($data['footer_cta_ecourt'] ?? [], SettingTranslationKeys::FOOTER_CTA_ECOURT);
+                    self::saveScalarTranslations($data['footer_cta_complaint'] ?? [], SettingTranslationKeys::FOOTER_CTA_COMPLAINT);
+                    break;
+
+                case 'seo':
+                    $seo->default_meta_title = ($data['default_meta_title'] ?? '') !== '' ? $data['default_meta_title'] : null;
+                    $seo->default_meta_description = ($data['default_meta_description'] ?? '') !== '' ? $data['default_meta_description'] : null;
+                    $seo->og_default_image_path = ($data['og_default_image_path'] ?? '') !== '' ? $data['og_default_image_path'] : null;
+                    $seo->default_og_type = (string) $data['default_og_type'];
+                    $seo->save();
+                    break;
+
+                case 'system':
+                    $site->retention_contact_months = (int) $data['retention_contact_months'];
+                    $site->retention_rating_months = (int) $data['retention_rating_months'];
+                    $site->save();
+                    break;
+            }
+
+            $mediaReferenceGuard->lockValidateAndPromote($data);
+        });
+
+        setting_translated_flush_keys(SettingTranslationKeys::ALL);
+        PublicLayoutProps::flushCache();
+
+        activity('settings')
+            ->causedBy($request->user())
+            ->event('updated')
+            ->withProperties(['section' => $section])
+            ->log("Pengaturan situs bagian [{$section}] diperbarui");
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Bagian pengaturan berhasil disimpan.']);
+
+        return back()->with('success', 'Bagian pengaturan berhasil disimpan.');
+    }
+
+    public function update(SiteSettingsRequest $request, MediaReferenceGuard $mediaReferenceGuard): RedirectResponse
+    {
+        $data = $request->validated();
+
+        DB::transaction(function () use ($data, $mediaReferenceGuard): void {
+            $site = app(SiteSettings::class);
+            $seo = app(SeoSettings::class);
+            $whatsapp = app(WhatsappSettings::class);
+
+            $site->site_name = $data['site_name'];
+            $site->logo_path = $data['logo_path'] ?? null;
+            $site->favicon_path = $data['favicon_path'] ?? null;
+            $site->address = $data['address'] ?? null;
+            $site->phone = $data['phone'] ?? '';
+            $site->email = $data['email'] ?? null;
+            $site->social_links = $data['social_links'] ?? [];
+            $site->maps_embed = $data['maps_embed'] ?? null;
+            $site->contact_notification_email = $data['contact_notification_email'] ?? null;
+            $site->hero_enabled = (bool) $data['hero_enabled'];
+            $site->hero_media_type = $data['hero_media_type'] ?? 'image';
+            $site->hero_media_path = $data['hero_media_path'] ?? null;
+            $site->hero_cta_link = $data['hero_cta_link'] ?? null;
+            $site->stats_perkara_masuk = $data['stats_perkara_masuk'];
+            $site->stats_perkara_putus = $data['stats_perkara_putus'];
+            $site->stats_sidang_hari_ini = $data['stats_sidang_hari_ini'];
+            $site->stats_kunjungan = $data['stats_kunjungan'];
+            $site->survey_skm = (float) $data['survey_skm'];
+            $site->survey_spak = (float) $data['survey_spak'];
+            $site->survey_spkp = (float) $data['survey_spkp'];
+            $site->survey_respondents = (int) $data['survey_respondents'];
+            $site->survey_period = $data['survey_period'] ?? null;
+            $site->survey_url = $data['survey_url'] ?? null;
+            $site->direktori_putusan_url = $data['direktori_putusan_url'] ?? null;
+            $site->ecourt_url = $data['ecourt_url'] ?? null;
+            $site->retention_contact_months = (int) $data['retention_contact_months'];
+            $site->retention_rating_months = (int) $data['retention_rating_months'];
+            $site->save();
+
+            $seo->default_meta_title = $data['default_meta_title'] ?? null;
+            $seo->default_meta_description = $data['default_meta_description'] ?? null;
+            $seo->og_default_image_path = $data['og_default_image_path'] ?? null;
+            $seo->default_og_type = $data['default_og_type'];
+            $seo->save();
+
+            $whatsapp->number = $data['whatsapp_number'] ?? '';
+            $whatsapp->enabled = (bool) $data['whatsapp_enabled'];
+            $whatsapp->default_message = $data['whatsapp_default_message'] ?? '';
+            $whatsapp->save();
+
+            self::saveScalarTranslations($data['hero_heading'] ?? [], SettingTranslationKeys::HERO_HEADING);
+            self::saveScalarTranslations($data['hero_subheading'] ?? [], SettingTranslationKeys::HERO_SUBHEADING);
+            self::saveScalarTranslations($data['hero_cta_text'] ?? [], SettingTranslationKeys::HERO_CTA_TEXT);
+            self::saveScalarTranslations($data['announcement_ticker'] ?? [], SettingTranslationKeys::ANNOUNCEMENT_TICKER);
+            self::saveScalarTranslations($data['service_hours_note'] ?? [], SettingTranslationKeys::SERVICE_HOURS_NOTE);
+            self::saveScalarTranslations($data['direktori_putusan_title'] ?? [], SettingTranslationKeys::DIREKTORI_PUTUSAN_TITLE);
+            self::saveScalarTranslations($data['direktori_putusan_description'] ?? [], SettingTranslationKeys::DIREKTORI_PUTUSAN_DESCRIPTION);
+            self::saveScalarTranslations($data['direktori_putusan_cta'] ?? [], SettingTranslationKeys::DIREKTORI_PUTUSAN_CTA);
+            self::saveScalarTranslations($data['footer_cta_eyebrow'] ?? [], SettingTranslationKeys::FOOTER_CTA_EYEBROW);
+            self::saveScalarTranslations($data['footer_cta_title'] ?? [], SettingTranslationKeys::FOOTER_CTA_TITLE);
+            self::saveScalarTranslations($data['footer_cta_subtitle'] ?? [], SettingTranslationKeys::FOOTER_CTA_SUBTITLE);
+            self::saveScalarTranslations($data['footer_cta_ecourt'] ?? [], SettingTranslationKeys::FOOTER_CTA_ECOURT);
+            self::saveScalarTranslations($data['footer_cta_complaint'] ?? [], SettingTranslationKeys::FOOTER_CTA_COMPLAINT);
+
+            foreach ($data['footer_text'] as $footerText) {
+                SettingTranslation::updateOrCreate(
+                    ['key' => SettingTranslationKeys::FOOTER_TEXT, 'language_id' => $footerText['language_id']],
+                    ['value' => $footerText['value'] ?: null],
+                );
+            }
+
+            foreach ($data['marquee_items'] ?? [] as $entry) {
+                SettingTranslation::updateOrCreate(
+                    ['key' => SettingTranslationKeys::MARQUEE_ITEMS, 'language_id' => $entry['language_id']],
+                    ['value' => self::encodeStringList($entry['items'] ?? [])],
+                );
+            }
+
+            foreach ($data['service_hours'] ?? [] as $entry) {
+                SettingTranslation::updateOrCreate(
+                    ['key' => SettingTranslationKeys::SERVICE_HOURS, 'language_id' => $entry['language_id']],
+                    ['value' => self::encodeServiceHours($entry['rows'] ?? [])],
+                );
+            }
+
+            foreach ($data['homepage_section_texts'] ?? [] as $entry) {
+                SettingTranslation::updateOrCreate(
+                    ['key' => SettingTranslationKeys::HOMEPAGE_SECTION_TEXTS, 'language_id' => $entry['language_id']],
+                    ['value' => self::encodeSectionTexts($entry['rows'] ?? [])],
+                );
+            }
+
+            $mediaReferenceGuard->lockValidateAndPromote($data);
+        });
+
+        setting_translated_flush_keys(SettingTranslationKeys::ALL);
+        PublicLayoutProps::flushCache();
+
+        activity('settings')
+            ->causedBy($request->user())
+            ->event('updated')
+            ->log('Pengaturan situs diperbarui');
+
+        return back()->with('success', 'Pengaturan situs disimpan.');
+    }
+
+    /** @return array<string, mixed> */
+    private function buildSettingsPayload(bool $canAccessSystem, string $initialTab): array
     {
         $site = app(SiteSettings::class);
         $seo = app(SeoSettings::class);
@@ -33,7 +258,9 @@ class SettingsController extends Controller
             ->get()
             ->groupBy('key');
 
-        return Inertia::render('admin/settings/index', [
+        return [
+            'canAccessSystem' => $canAccessSystem,
+            'initialTab' => $initialTab,
             'site' => [
                 'site_name' => $site->site_name,
                 'logo_path' => $site->logo_path,
@@ -60,8 +287,8 @@ class SettingsController extends Controller
                 'survey_url' => $site->survey_url,
                 'direktori_putusan_url' => $site->direktori_putusan_url,
                 'ecourt_url' => $site->ecourt_url,
-                'retention_contact_months' => $site->retention_contact_months,
-                'retention_rating_months' => $site->retention_rating_months,
+                'retention_contact_months' => $canAccessSystem ? $site->retention_contact_months : 0,
+                'retention_rating_months' => $canAccessSystem ? $site->retention_rating_months : 0,
             ],
             'translations' => [
                 'hero_heading' => self::mapScalar($languages, $translations, SettingTranslationKeys::HERO_HEADING),
@@ -82,10 +309,10 @@ class SettingsController extends Controller
                 'footer_cta_complaint' => self::mapScalar($languages, $translations, SettingTranslationKeys::FOOTER_CTA_COMPLAINT),
             ],
             'seo' => [
-                'default_meta_title' => $seo->default_meta_title,
-                'default_meta_description' => $seo->default_meta_description,
-                'og_default_image_path' => $seo->og_default_image_path,
-                'default_og_type' => $seo->default_og_type,
+                'default_meta_title' => $canAccessSystem ? $seo->default_meta_title : null,
+                'default_meta_description' => $canAccessSystem ? $seo->default_meta_description : null,
+                'og_default_image_path' => $canAccessSystem ? $seo->og_default_image_path : null,
+                'default_og_type' => $canAccessSystem ? $seo->default_og_type : 'website',
             ],
             'footerText' => $languages->map(fn (Language $language): array => [
                 'language_id' => $language->id,
@@ -97,107 +324,7 @@ class SettingsController extends Controller
                 'default_message' => $whatsapp->default_message,
             ],
             'languages' => $languages,
-        ]);
-    }
-
-    public function update(SiteSettingsRequest $request): RedirectResponse
-    {
-        $data = $request->validated();
-        $site = app(SiteSettings::class);
-        $seo = app(SeoSettings::class);
-        $whatsapp = app(WhatsappSettings::class);
-
-        $site->site_name = $data['site_name'];
-        $site->logo_path = $data['logo_path'] ?? null;
-        $site->favicon_path = $data['favicon_path'] ?? null;
-        $site->address = $data['address'] ?? null;
-        $site->phone = $data['phone'] ?? '';
-        $site->email = $data['email'] ?? null;
-        $site->social_links = $data['social_links'] ?? [];
-        $site->maps_embed = $data['maps_embed'] ?? null;
-        $site->contact_notification_email = $data['contact_notification_email'] ?? null;
-        $site->hero_enabled = (bool) $data['hero_enabled'];
-        $site->hero_media_type = $data['hero_media_type'] ?? 'image';
-        $site->hero_media_path = $data['hero_media_path'] ?? null;
-        $site->hero_cta_link = $data['hero_cta_link'] ?? null;
-        $site->stats_perkara_masuk = $data['stats_perkara_masuk'];
-        $site->stats_perkara_putus = $data['stats_perkara_putus'];
-        $site->stats_sidang_hari_ini = $data['stats_sidang_hari_ini'];
-        $site->stats_kunjungan = $data['stats_kunjungan'];
-        $site->survey_skm = (float) $data['survey_skm'];
-        $site->survey_spak = (float) $data['survey_spak'];
-        $site->survey_spkp = (float) $data['survey_spkp'];
-        $site->survey_respondents = (int) $data['survey_respondents'];
-        $site->survey_period = $data['survey_period'] ?? null;
-        $site->survey_url = $data['survey_url'] ?? null;
-        $site->direktori_putusan_url = $data['direktori_putusan_url'] ?? null;
-        $site->ecourt_url = $data['ecourt_url'] ?? null;
-        $site->retention_contact_months = (int) $data['retention_contact_months'];
-        $site->retention_rating_months = (int) $data['retention_rating_months'];
-        $site->save();
-
-        $seo->default_meta_title = $data['default_meta_title'] ?? null;
-        $seo->default_meta_description = $data['default_meta_description'] ?? null;
-        $seo->og_default_image_path = $data['og_default_image_path'] ?? null;
-        $seo->default_og_type = $data['default_og_type'];
-        $seo->save();
-
-        $whatsapp->number = $data['whatsapp_number'] ?? '';
-        $whatsapp->enabled = (bool) $data['whatsapp_enabled'];
-        $whatsapp->default_message = $data['whatsapp_default_message'] ?? '';
-        $whatsapp->save();
-
-        self::saveScalarTranslations($data['hero_heading'] ?? [], SettingTranslationKeys::HERO_HEADING);
-        self::saveScalarTranslations($data['hero_subheading'] ?? [], SettingTranslationKeys::HERO_SUBHEADING);
-        self::saveScalarTranslations($data['hero_cta_text'] ?? [], SettingTranslationKeys::HERO_CTA_TEXT);
-        self::saveScalarTranslations($data['announcement_ticker'] ?? [], SettingTranslationKeys::ANNOUNCEMENT_TICKER);
-        self::saveScalarTranslations($data['service_hours_note'] ?? [], SettingTranslationKeys::SERVICE_HOURS_NOTE);
-        self::saveScalarTranslations($data['direktori_putusan_title'] ?? [], SettingTranslationKeys::DIREKTORI_PUTUSAN_TITLE);
-        self::saveScalarTranslations($data['direktori_putusan_description'] ?? [], SettingTranslationKeys::DIREKTORI_PUTUSAN_DESCRIPTION);
-        self::saveScalarTranslations($data['direktori_putusan_cta'] ?? [], SettingTranslationKeys::DIREKTORI_PUTUSAN_CTA);
-        self::saveScalarTranslations($data['footer_cta_eyebrow'] ?? [], SettingTranslationKeys::FOOTER_CTA_EYEBROW);
-        self::saveScalarTranslations($data['footer_cta_title'] ?? [], SettingTranslationKeys::FOOTER_CTA_TITLE);
-        self::saveScalarTranslations($data['footer_cta_subtitle'] ?? [], SettingTranslationKeys::FOOTER_CTA_SUBTITLE);
-        self::saveScalarTranslations($data['footer_cta_ecourt'] ?? [], SettingTranslationKeys::FOOTER_CTA_ECOURT);
-        self::saveScalarTranslations($data['footer_cta_complaint'] ?? [], SettingTranslationKeys::FOOTER_CTA_COMPLAINT);
-
-        foreach ($data['footer_text'] as $footerText) {
-            SettingTranslation::updateOrCreate(
-                ['key' => SettingTranslationKeys::FOOTER_TEXT, 'language_id' => $footerText['language_id']],
-                ['value' => $footerText['value'] ?: null],
-            );
-        }
-
-        foreach ($data['marquee_items'] ?? [] as $entry) {
-            SettingTranslation::updateOrCreate(
-                ['key' => SettingTranslationKeys::MARQUEE_ITEMS, 'language_id' => $entry['language_id']],
-                ['value' => self::encodeStringList($entry['items'] ?? [])],
-            );
-        }
-
-        foreach ($data['service_hours'] ?? [] as $entry) {
-            SettingTranslation::updateOrCreate(
-                ['key' => SettingTranslationKeys::SERVICE_HOURS, 'language_id' => $entry['language_id']],
-                ['value' => self::encodeServiceHours($entry['rows'] ?? [])],
-            );
-        }
-
-        foreach ($data['homepage_section_texts'] ?? [] as $entry) {
-            SettingTranslation::updateOrCreate(
-                ['key' => SettingTranslationKeys::HOMEPAGE_SECTION_TEXTS, 'language_id' => $entry['language_id']],
-                ['value' => self::encodeSectionTexts($entry['rows'] ?? [])],
-            );
-        }
-
-        setting_translated_flush_keys(SettingTranslationKeys::ALL);
-        PublicLayoutProps::flushCache();
-
-        activity('settings')
-            ->causedBy($request->user())
-            ->event('updated')
-            ->log('Pengaturan situs diperbarui');
-
-        return back()->with('success', 'Pengaturan situs disimpan.');
+        ];
     }
 
     /**

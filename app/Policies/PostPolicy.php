@@ -19,24 +19,32 @@ class PostPolicy
     }
 
     /**
-     * Admin, Editor, dan Author boleh membuat post.
+     * Admin, Pengelola Website, Editor, dan Author boleh membuat post.
      */
     public function create(User $user): bool
     {
-        return $user->hasAnyRole([
+        return $user->can('posts.create') || $user->hasAnyRole([
             UserRole::Admin->value,
+            UserRole::WebsiteManager->value,
             UserRole::Editor->value,
             UserRole::Author->value,
         ]);
     }
 
     /**
-     * Admin dan Editor boleh update semua post.
+     * Admin, Pengelola Website, dan Editor boleh update semua post.
      * Author hanya boleh mengubah post miliknya sendiri.
      */
     public function update(User $user, Post $post): bool
     {
-        if ($user->hasRole(UserRole::Admin->value) || $user->hasRole(UserRole::Editor->value)) {
+        if (
+            $user->can('posts.delete')
+            || $user->hasAnyRole([
+                UserRole::Admin->value,
+                UserRole::WebsiteManager->value,
+                UserRole::Editor->value,
+            ])
+        ) {
             return true;
         }
 
@@ -66,7 +74,7 @@ class PostPolicy
 
     public function restore(User $user, Post $post): bool
     {
-        if ($user->hasAnyRole([UserRole::Admin->value, UserRole::Editor->value])) {
+        if ($user->hasAnyRole([UserRole::Admin->value, UserRole::WebsiteManager->value, UserRole::Editor->value])) {
             return $user->can('posts.update');
         }
 

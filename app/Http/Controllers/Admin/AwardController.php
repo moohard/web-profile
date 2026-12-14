@@ -9,6 +9,7 @@ use App\Http\Requests\Admin\AwardRequest;
 use App\Models\Award;
 use App\Models\AwardTranslation;
 use App\Models\Language;
+use App\Services\Media\MediaReferenceGuard;
 use App\Support\PublicLayoutProps;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
@@ -31,11 +32,11 @@ class AwardController extends Controller
         ]);
     }
 
-    public function store(AwardRequest $request): RedirectResponse
+    public function store(AwardRequest $request, MediaReferenceGuard $mediaReferenceGuard): RedirectResponse
     {
         $data = $request->validated();
 
-        DB::transaction(function () use ($data): void {
+        DB::transaction(function () use ($data, $mediaReferenceGuard): void {
             $default = $this->defaultTranslation($data['translations']);
             $award = Award::create([
                 'title' => $default['title'],
@@ -47,6 +48,7 @@ class AwardController extends Controller
             ]);
 
             $this->syncTranslations($award, $data['translations']);
+            $mediaReferenceGuard->lockValidateAndPromote($data);
         });
 
         PublicLayoutProps::flushCache();
@@ -64,11 +66,11 @@ class AwardController extends Controller
         ]);
     }
 
-    public function update(AwardRequest $request, Award $award): RedirectResponse
+    public function update(AwardRequest $request, Award $award, MediaReferenceGuard $mediaReferenceGuard): RedirectResponse
     {
         $data = $request->validated();
 
-        DB::transaction(function () use ($data, $award): void {
+        DB::transaction(function () use ($data, $award, $mediaReferenceGuard): void {
             $default = $this->defaultTranslation($data['translations']);
             $award->update([
                 'title' => $default['title'],
@@ -80,6 +82,7 @@ class AwardController extends Controller
             ]);
 
             $this->syncTranslations($award, $data['translations']);
+            $mediaReferenceGuard->lockValidateAndPromote($data);
         });
 
         PublicLayoutProps::flushCache();

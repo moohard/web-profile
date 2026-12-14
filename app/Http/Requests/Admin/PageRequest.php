@@ -29,7 +29,15 @@ class PageRequest extends FormRequest
             return false;
         }
 
-        if ($this->input('mode') === PageMode::Code->value) {
+        // Mode Code yang terkirim (create/Template→Code) DAN halaman Code
+        // existing (termasuk request Code→Template oleh role nonteknis)
+        // sama-sama butuh gate use-page-code-mode. PagePolicy::update
+        // menegakkan aturan existing yang sama; pemeriksaan eksplisit di
+        // sini menjaga request layer tidak bergantung padanya sendirian.
+        $isCodeMode = $this->input('mode') === PageMode::Code->value
+            || ($page instanceof Page && $page->mode === PageMode::Code);
+
+        if ($isCodeMode) {
             return Gate::forUser($this->user())->allows('use-page-code-mode');
         }
 

@@ -81,10 +81,16 @@ class UserController extends Controller
     }
 
     /**
-     * @return array{users: array<int, array{id: int, name: string, email: string, role: ?string}>, roles: array<int, string>}
+     * @return array{users: array<int, array{id: int, name: string, email: string, role: ?string}>, roles: array<int, string>, roleLabels: array<string, string>}
      */
     private function pageProps(): array
     {
+        $roleLabels = [];
+
+        foreach (UserRole::cases() as $role) {
+            $roleLabels[$role->value] = $role->label();
+        }
+
         return [
             'users' => User::query()
                 ->with('roles')
@@ -99,6 +105,7 @@ class UserController extends Controller
                 ->values()
                 ->all(),
             'roles' => array_map(fn (UserRole $role): string => $role->value, UserRole::cases()),
+            'roleLabels' => $roleLabels,
         ];
     }
 }

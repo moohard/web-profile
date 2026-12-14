@@ -10,14 +10,19 @@ use App\Http\Requests\Admin\MenuItemRequest;
 use App\Http\Requests\Admin\MenuItemSyncRequest;
 use App\Models\Menu;
 use App\Models\MenuItem;
+use App\Services\Media\MediaReferenceGuard;
 use App\Support\PublicLayoutProps;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 
 class MenuItemController extends Controller
 {
-    public function store(MenuItemRequest $request, Menu $menu): RedirectResponse
-    {
+    public function store(
+        MenuItemRequest $request,
+        Menu $menu,
+        MediaReferenceGuard $mediaReferenceGuard,
+    ): RedirectResponse {
         $data = $request->itemData();
         $parentId = $data['parent_id'];
 
@@ -29,19 +34,26 @@ class MenuItemController extends Controller
             }
         }
 
-        $item = $menu->allItems()->create([
-            'parent_id' => $parentId,
-            'link_type' => $data['link_type'],
-            'link_ref' => $data['link_ref'],
-            'url' => $data['url'],
-            'sort_order' => (int) $menu->allItems()
-                ->where('parent_id', $parentId)
-                ->max('sort_order') + 10,
-        ]);
+        DB::transaction(function () use ($menu, $parentId, $data, $mediaReferenceGuard): void {
+            $item = $menu->allItems()->create([
+                'parent_id' => $parentId,
+                'link_type' => $data['link_type'],
+                'link_ref' => $data['link_ref'],
+                'url' => $data['url'],
+                'sort_order' => (int) $menu->allItems()
+                    ->where('parent_id', $parentId)
+                    ->max('sort_order') + 10,
+            ]);
 
-        foreach ($data['translations'] as $translation) {
-            $item->translations()->create($translation);
-        }
+            foreach ($data['translations'] as $translation) {
+                $item->translations()->create($translation);
+            }
+
+            $mediaReferenceGuard->lockValidateAndPromote([
+                'url' => $data['url'],
+                'link_ref' => $data['link_ref'],
+            ]);
+        });
 
         PublicLayoutProps::flushCache();
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Item menu berhasil dibuat.']);
