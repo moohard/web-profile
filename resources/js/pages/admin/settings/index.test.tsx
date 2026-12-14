@@ -462,15 +462,25 @@ describe('SiteSettingsIndex partial save per section', () => {
         expect(tabIdentity.getAttribute('aria-selected')).toBe('true');
         expect(document.activeElement).toBe(tabIdentity);
 
-        // Hubungan semantik tab -> tabpanel pada kategori pengaturan.
-        const activePanelId = tabIdentity.getAttribute('aria-controls');
-        expect(activePanelId).toBe('settings-panel-identity');
-        const activePanel = activePanelId
-            ? document.getElementById(activePanelId)
-            : null;
-        expect(activePanel?.getAttribute('role')).toBe('tabpanel');
-        expect(activePanel?.getAttribute('aria-labelledby')).toBe(
-            tabIdentity.id,
-        );
+        // Hubungan semantik tab -> tabpanel pada SELURUH kategori pengaturan (aktif maupun nonaktif).
+        const allTabKeys = [
+            'identity',
+            'contact',
+            'seo',
+            'languages',
+            'ai',
+            'system',
+        ];
+
+        for (const key of allTabKeys) {
+            const tabEl = screen.getByTestId(`settings-tab-${key}`);
+            const panelId = tabEl.getAttribute('aria-controls');
+            expect(panelId).toBe(`settings-panel-${key}`);
+            const panelEl = panelId ? document.getElementById(panelId) : null;
+            expect(panelEl).not.toBeNull();
+            expect(panelEl?.getAttribute('role')).toBe('tabpanel');
+            expect(panelEl?.getAttribute('aria-labelledby')).toBe(tabEl.id);
+            expect(panelEl?.hidden).toBe(key !== 'identity');
+        }
     });
 });

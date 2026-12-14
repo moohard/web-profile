@@ -136,22 +136,16 @@ function SectionUnmappedErrors({
     errors,
     activeLangIndex,
     mappedKeys,
-    mappedPrefixes = [],
 }: {
     errors: Record<string, string | undefined>;
     activeLangIndex: number;
     mappedKeys: readonly string[];
-    mappedPrefixes?: readonly string[];
 }) {
     const mappedSet = new Set(mappedKeys);
     const messages: string[] = [];
 
     for (const [key, message] of Object.entries(errors)) {
         if (!message || mappedSet.has(key)) {
-            continue;
-        }
-
-        if (mappedPrefixes.some((prefix) => key.startsWith(prefix))) {
             continue;
         }
 
@@ -1284,12 +1278,18 @@ export default function HomepageManagerIndex({
                                     activeLangIndex >= 0
                                         ? [
                                               `announcement_ticker.${activeLangIndex}.value`,
+                                              ...Object.keys(tickerErrors)
+                                                  .filter(
+                                                      (k) =>
+                                                          k.startsWith(
+                                                              `marquee_items.${activeLangIndex}.`,
+                                                          ) &&
+                                                          Boolean(
+                                                              tickerErrors[k],
+                                                          ),
+                                                  )
+                                                  .slice(0, 1),
                                           ]
-                                        : []
-                                }
-                                mappedPrefixes={
-                                    activeLangIndex >= 0
-                                        ? [`marquee_items.${activeLangIndex}.`]
                                         : []
                                 }
                             />
@@ -1785,16 +1785,16 @@ export default function HomepageManagerIndex({
                                               `section_heading.${activeLangIndex}.subtitle`,
                                               `service_hours.${activeLangIndex}.rows`,
                                               `service_hours_note.${activeLangIndex}.value`,
+                                              ...activeHoursRows.flatMap(
+                                                  (_, rIdx) => [
+                                                      `service_hours.${activeLangIndex}.rows.${rIdx}.label`,
+                                                      `service_hours.${activeLangIndex}.rows.${rIdx}.hours`,
+                                                      `service_hours.${activeLangIndex}.rows.${rIdx}.note`,
+                                                  ],
+                                              ),
                                           ]
                                         : []),
                                 ]}
-                                mappedPrefixes={
-                                    activeLangIndex >= 0
-                                        ? [
-                                              `service_hours.${activeLangIndex}.rows.`,
-                                          ]
-                                        : []
-                                }
                             />
                             <div className="flex justify-end">
                                 <Button

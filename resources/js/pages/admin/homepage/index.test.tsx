@@ -383,5 +383,31 @@ describe('HomepageManagerIndex preview, per-language errors, & keyboard navigati
         expect(
             screen.getByTestId('homepage-hero-video-placeholder'),
         ).toBeDefined();
+
+        // Key error baru di bawah `rows.*` atau baris yang sudah dihapus tetap tertangkap SectionUnmappedErrors.
+        inertia.errorsByUrl['/admin/homepage/hours_agenda'] = {
+            'service_hours.0.rows.0.timezone':
+                'Format zona waktu baris pertama tidak valid.',
+            'service_hours.0.rows.3.label':
+                'Error pada baris ke-4 yang sudah dihapus.',
+        };
+        const hoursCard = screen.getByTestId('homepage-section-hours_agenda');
+        fireEvent.click(
+            within(hoursCard).getByRole('button', {
+                name: /Tambah baris hari/i,
+            }),
+        );
+        fireEvent.submit(hoursCard.querySelector('form')!);
+
+        expect(
+            within(hoursCard).getByText(
+                'Format zona waktu baris pertama tidak valid.',
+            ),
+        ).toBeDefined();
+        expect(
+            within(hoursCard).getByText(
+                'Error pada baris ke-4 yang sudah dihapus.',
+            ),
+        ).toBeDefined();
     });
 });
