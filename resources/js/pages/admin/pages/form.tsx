@@ -420,7 +420,7 @@ export default function PageForm({
                     <EditorSaveStatus
                         isDirty={form.isDirty}
                         isProcessing={form.processing}
-                        lastSavedAt={autosave.lastSavedAt}
+                        autosaveState={autosave.snapshotState}
                         hasConflict={
                             showRestoreConflict || lockError !== undefined
                         }
@@ -476,14 +476,16 @@ export default function PageForm({
                         </div>
                     </div>
                 )}
-                {!autosave.backup && autosave.lastSavedAt && (
-                    <p className="text-xs text-muted-foreground">
-                        Draft otomatis tersimpan.
-                    </p>
-                )}
+                {!autosave.backup &&
+                    autosave.snapshotState.status === 'verified-current' && (
+                        <p className="text-xs text-muted-foreground">
+                            Draft otomatis tersimpan.
+                        </p>
+                    )}
                 <UnsavedChangesDialog
                     open={unsavedGuard.pendingUrl !== null}
-                    hasLocalAutosave
+                    autosaveState={autosave.snapshotState}
+                    isProcessing={unsavedGuard.isProcessing}
                     onStay={unsavedGuard.cancelLeave}
                     onLeave={unsavedGuard.confirmLeave}
                 />
@@ -651,7 +653,18 @@ export default function PageForm({
                                                 />
                                             </div>
 
-                                            {form.data.mode === 'Code' ? (
+                                            {form.data.mode === 'Code' &&
+                                            !canUseCodeMode ? (
+                                                <p
+                                                    role="alert"
+                                                    className="rounded-md border border-destructive/50 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+                                                >
+                                                    Halaman ini memakai mode
+                                                    Code dan hanya dapat diubah
+                                                    pengguna dengan izin mode
+                                                    Code.
+                                                </p>
+                                            ) : form.data.mode === 'Code' ? (
                                                 <div className="space-y-1">
                                                     <Label
                                                         htmlFor={`page-content-${lang.id}`}

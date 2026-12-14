@@ -4,7 +4,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 type UseUnsavedChangesGuardOptions = {
     /** Apakah form memiliki perubahan yang belum disimpan ke server. */
     isDirty: boolean;
-    /** Apakah form sedang mengirim perubahan ke server. */
+    /**
+     * Apakah form sedang mengirim perubahan ke server. Navigasi pengguna
+     * saat processing tetap dicegat (hasil simpan belum diketahui, keluar
+     * diam-diam bisa menghilangkan perubahan); submit itu sendiri dan
+     * redirect-nya lolos karena method-nya bukan GET. Nilai ini diteruskan
+     * ke pemanggil agar dialog memperingatkan hasil yang belum pasti.
+     */
     isProcessing: boolean;
     /** Callback opsional untuk mengamankan draf lokal tepat sebelum keluar. */
     onBeforeLeave?: () => void;
@@ -21,13 +27,11 @@ export function useUnsavedChangesGuard({
 }: UseUnsavedChangesGuardOptions) {
     const [pendingUrl, setPendingUrl] = useState<string | null>(null);
     const isDirtyRef = useRef(isDirty);
-    const isProcessingRef = useRef(isProcessing);
     const onBeforeLeaveRef = useRef(onBeforeLeave);
     const bypassRef = useRef(false);
 
     useEffect(() => {
         isDirtyRef.current = isDirty;
-        isProcessingRef.current = isProcessing;
         onBeforeLeaveRef.current = onBeforeLeave;
     });
 
@@ -44,11 +48,7 @@ export function useUnsavedChangesGuard({
                 return;
             }
 
-            if (
-                !isDirtyRef.current ||
-                isProcessingRef.current ||
-                bypassRef.current
-            ) {
+            if (!isDirtyRef.current || bypassRef.current) {
                 return;
             }
 
@@ -66,11 +66,7 @@ export function useUnsavedChangesGuard({
         });
 
         function handleBeforeUnload(event: BeforeUnloadEvent) {
-            if (
-                !isDirtyRef.current ||
-                isProcessingRef.current ||
-                bypassRef.current
-            ) {
+            if (!isDirtyRef.current || bypassRef.current) {
                 return;
             }
 
@@ -108,6 +104,8 @@ export function useUnsavedChangesGuard({
 
     return {
         pendingUrl,
+        /** Teruskan ke dialog agar status processing ikut diperingatkan. */
+        isProcessing,
         cancelLeave,
         confirmLeave,
     };

@@ -41,6 +41,164 @@ import settingsLanguages from '@/routes/admin/settings/languages';
 type SettingsTab =
     'identity' | 'contact' | 'seo' | 'languages' | 'ai' | 'system';
 
+/** Section yang benar-benar disimpan lewat saveSection (tab lain tak punya form). */
+export type SettingsSection = 'identity' | 'contact' | 'seo' | 'system';
+
+/**
+ * Field form milik tiap section. Satu useForm dipakai semua tab, jadi
+ * kepemilikan field ini yang menentukan baseline/dirty/error per tab:
+ * menyimpan satu section hanya boleh menandai field-nya sendiri bersih.
+ */
+export const SETTINGS_SECTION_FIELDS: Record<
+    SettingsSection,
+    readonly (keyof SiteSettingsForm)[]
+> = {
+    identity: ['site_name', 'logo_path', 'favicon_path', 'footer_text'],
+    contact: [
+        'address',
+        'phone',
+        'email',
+        'social_links',
+        'maps_embed',
+        'contact_notification_email',
+        'whatsapp_number',
+        'whatsapp_enabled',
+        'whatsapp_default_message',
+        'ecourt_url',
+        'footer_cta_eyebrow',
+        'footer_cta_title',
+        'footer_cta_subtitle',
+        'footer_cta_ecourt',
+        'footer_cta_complaint',
+    ],
+    seo: [
+        'default_meta_title',
+        'default_meta_description',
+        'og_default_image_path',
+        'default_og_type',
+    ],
+    system: ['retention_contact_months', 'retention_rating_months'],
+};
+
+export type SettingsSectionBaseline = Record<
+    SettingsSection,
+    Partial<SiteSettingsForm>
+>;
+
+/** Klon nilai form (plain JSON) agar baseline tak ikut berubah saat edit. */
+function cloneFormValue<T>(value: T): T {
+    return value === undefined
+        ? value
+        : (JSON.parse(JSON.stringify(value)) as T);
+}
+
+/** Kesetaraan mendalam untuk nilai form (objek tak peduli urutan kunci). */
+function formValueEquals(a: unknown, b: unknown): boolean {
+    if (Object.is(a, b)) {
+        return true;
+    }
+
+    if (
+        typeof a !== 'object' ||
+        typeof b !== 'object' ||
+        a === null ||
+        b === null
+    ) {
+        return false;
+    }
+
+    if (Array.isArray(a) || Array.isArray(b)) {
+        return (
+            Array.isArray(a) &&
+            Array.isArray(b) &&
+            a.length === b.length &&
+            a.every((item, index) => formValueEquals(item, b[index]))
+        );
+    }
+
+    const aRecord = a as Record<string, unknown>;
+    const bRecord = b as Record<string, unknown>;
+    const aKeys = Object.keys(aRecord);
+    const bKeys = Object.keys(bRecord);
+
+    return (
+        aKeys.length === bKeys.length &&
+        aKeys.every(
+            (key) =>
+                key in bRecord && formValueEquals(aRecord[key], bRecord[key]),
+        )
+    );
+}
+
+/** Salinan nilai field satu section dari data form saat ini. */
+export function pickSettingsSectionValues(
+    data: SiteSettingsForm,
+    section: SettingsSection,
+): Partial<SiteSettingsForm> {
+    const values: Record<string, unknown> = {};
+
+    for (const field of SETTINGS_SECTION_FIELDS[section]) {
+        values[field] = cloneFormValue(data[field]);
+    }
+
+    return values as Partial<SiteSettingsForm>;
+}
+
+/** Baseline awal: nilai tersimpan server untuk semua section. */
+export function buildSettingsSectionBaseline(
+    data: SiteSettingsForm,
+): SettingsSectionBaseline {
+    return {
+        identity: pickSettingsSectionValues(data, 'identity'),
+        contact: pickSettingsSectionValues(data, 'contact'),
+        seo: pickSettingsSectionValues(data, 'seo'),
+        system: pickSettingsSectionValues(data, 'system'),
+    };
+}
+
+/** True bila ada field section ini yang berbeda dari baseline tersimpan. */
+export function settingsSectionIsDirty(
+    data: SiteSettingsForm,
+    baseline: SettingsSectionBaseline,
+    section: SettingsSection,
+): boolean {
+    return SETTINGS_SECTION_FIELDS[section].some(
+        (field) => !formValueEquals(data[field], baseline[section][field]),
+    );
+}
+
+/** Section pemilik kunci error (termasuk kunci bersarang `footer_text.0.value`). */
+export function settingsErrorSection(errorKey: string): SettingsSection | null {
+    const rootField = errorKey.split('.')[0] as keyof SiteSettingsForm;
+    const sections = Object.keys(SETTINGS_SECTION_FIELDS) as SettingsSection[];
+
+    return (
+        sections.find((section) =>
+            SETTINGS_SECTION_FIELDS[section].includes(rootField),
+        ) ?? null
+    );
+}
+
+/**
+ * Error milik section LAIN yang wajib dipertahankan saat satu section
+ * disimpan/gagal: Inertia mengganti seluruh objek error tiap submit,
+ * padahal error tab lain masih relevan selama tab itu belum disimpan.
+ */
+export function otherSettingsSectionErrors(
+    errors: Record<string, string | undefined>,
+    section: SettingsSection,
+): Record<string, string> {
+    const preserved: Record<string, string> = {};
+
+    for (const [key, message] of Object.entries(errors)) {
+        if (message !== undefined && settingsErrorSection(key) !== section) {
+            preserved[key] = message;
+        }
+    }
+
+    return preserved;
+}
+
 export default function SiteSettingsIndex({
     site,
     seo,
@@ -83,7 +241,7 @@ export default function SiteSettingsIndex({
         ]),
     );
 
-    const form = useForm<SiteSettingsForm>({
+    const initialData: SiteSettingsForm = {
         ...site,
         ...seo,
         ...normalizedTranslations,
@@ -92,10 +250,33 @@ export default function SiteSettingsIndex({
         whatsapp_number: whatsapp.number,
         whatsapp_enabled: whatsapp.enabled,
         whatsapp_default_message: whatsapp.default_message,
-    });
+    };
+
+    const form = useForm<SiteSettingsForm>(initialData);
+
+    // Baseline tersimpan per section, dikelola sendiri — BUKAN form.isDirty.
+    // Satu useForm untuk semua tab berarti baseline Inertia bisa menganggap
+    // edit tab lain ikut tersimpan saat satu section disimpan; baseline ini
+    // hanya maju untuk field section yang benar-benar terkirim dan sukses.
+    const [sectionBaseline, setSectionBaseline] =
+        useState<SettingsSectionBaseline>(() =>
+            buildSettingsSectionBaseline(initialData),
+        );
+
+    const dirtySections: Record<SettingsSection, boolean> = {
+        identity: settingsSectionIsDirty(
+            form.data,
+            sectionBaseline,
+            'identity',
+        ),
+        contact: settingsSectionIsDirty(form.data, sectionBaseline, 'contact'),
+        seo: settingsSectionIsDirty(form.data, sectionBaseline, 'seo'),
+        system: settingsSectionIsDirty(form.data, sectionBaseline, 'system'),
+    };
+    const anySectionDirty = Object.values(dirtySections).some(Boolean);
 
     const unsavedGuard = useUnsavedChangesGuard({
-        isDirty: form.isDirty,
+        isDirty: anySectionDirty,
         isProcessing: form.processing,
     });
 
@@ -106,7 +287,16 @@ export default function SiteSettingsIndex({
         ];
     });
 
-    function saveSection(section: 'identity' | 'contact' | 'seo' | 'system') {
+    function saveSection(section: SettingsSection) {
+        // Potret nilai yang benar-benar dikirim section ini + error tab lain
+        // saat ini. Edit yang terjadi selama request berjalan tidak ikut
+        // ditandai tersimpan, dan error tab lain tidak ikut terhapus.
+        const submittedValues = pickSettingsSectionValues(form.data, section);
+        const baselineBeforeSave = sectionBaseline;
+        const errorsBeforeSave = {
+            ...(form.errors as Record<string, string | undefined>),
+        };
+
         form.transform((data) => {
             if (section === 'identity') {
                 return {
@@ -167,7 +357,63 @@ export default function SiteSettingsIndex({
             };
         });
 
-        form.patch(updateSection.url(section), { preserveScroll: true });
+        form.patch(updateSection.url(section), {
+            preserveScroll: true,
+            // State halaman (termasuk edit tab lain yang belum disimpan)
+            // wajib bertahan melewati redirect balik setelah simpan.
+            preserveState: true,
+            onSuccess: () => {
+                // Hanya field section ini yang baseline-nya maju, ke nilai
+                // yang terkirim. Section lain tetap dibandingkan dengan
+                // baseline lamanya, jadi edit-nya tetap dirty.
+                setSectionBaseline((previous) => ({
+                    ...previous,
+                    [section]: submittedValues,
+                }));
+
+                // Samakan juga defaults Inertia: section ini ke nilai
+                // terkirim, section lain kembali ke baseline tersimpannya
+                // (Inertia dapat memajukan seluruh defaults saat sukses).
+                form.setDefaults({
+                    ...baselineBeforeSave.identity,
+                    ...baselineBeforeSave.contact,
+                    ...baselineBeforeSave.seo,
+                    ...baselineBeforeSave.system,
+                    ...submittedValues,
+                });
+
+                // Error section ini selesai; error tab lain dipertahankan.
+                const preservedErrors = otherSettingsSectionErrors(
+                    errorsBeforeSave,
+                    section,
+                );
+                form.clearErrors();
+
+                if (Object.keys(preservedErrors).length > 0) {
+                    form.setError(
+                        preservedErrors as Partial<
+                            Record<keyof SiteSettingsForm, string>
+                        >,
+                    );
+                }
+            },
+            onError: (errors) => {
+                // Validasi gagal hanya untuk section ini: baseline tak
+                // bergerak (semua tab tetap dirty seperti sebelumnya) dan
+                // error tab lain yang sudah ada digabungkan kembali.
+                const preservedErrors = otherSettingsSectionErrors(
+                    errorsBeforeSave,
+                    section,
+                );
+
+                if (Object.keys(preservedErrors).length > 0) {
+                    form.setError({
+                        ...preservedErrors,
+                        ...(errors as Record<string, string>),
+                    } as Partial<Record<keyof SiteSettingsForm, string>>);
+                }
+            },
+        });
     }
 
     const tabItems: { key: SettingsTab; label: string }[] = [
@@ -213,22 +459,48 @@ export default function SiteSettingsIndex({
                     aria-label="Kategori pengaturan"
                     className="flex flex-wrap gap-1.5 border-b pb-3"
                 >
-                    {tabItems.map((tab) => (
-                        <Button
-                            key={tab.key}
-                            type="button"
-                            role="tab"
-                            size="sm"
-                            aria-selected={activeTab === tab.key}
-                            variant={
-                                activeTab === tab.key ? 'default' : 'outline'
-                            }
-                            onClick={() => setActiveTab(tab.key)}
-                            data-testid={`settings-tab-${tab.key}`}
-                        >
-                            {tab.label}
-                        </Button>
-                    ))}
+                    {tabItems.map((tab) => {
+                        const tabDirty =
+                            tab.key in dirtySections &&
+                            dirtySections[tab.key as SettingsSection];
+
+                        return (
+                            <Button
+                                key={tab.key}
+                                type="button"
+                                role="tab"
+                                size="sm"
+                                aria-selected={activeTab === tab.key}
+                                aria-label={
+                                    tabDirty
+                                        ? `${tab.label} (belum disimpan)`
+                                        : tab.label
+                                }
+                                data-dirty={tabDirty || undefined}
+                                variant={
+                                    activeTab === tab.key
+                                        ? 'default'
+                                        : 'outline'
+                                }
+                                onClick={() => setActiveTab(tab.key)}
+                                data-testid={`settings-tab-${tab.key}`}
+                            >
+                                {tab.label}
+                                {tabDirty && (
+                                    <span
+                                        data-testid={`settings-tab-dirty-${tab.key}`}
+                                        className="ml-1.5 inline-flex items-center gap-1 text-[11px] font-medium"
+                                    >
+                                        <span
+                                            aria-hidden="true"
+                                            className="size-1.5 rounded-full bg-amber-500"
+                                        />
+                                        Belum disimpan
+                                    </span>
+                                )}
+                            </Button>
+                        );
+                    })}
                 </div>
 
                 {activeTab === 'identity' && (
@@ -624,6 +896,7 @@ export default function SiteSettingsIndex({
 
             <UnsavedChangesDialog
                 open={unsavedGuard.pendingUrl !== null}
+                isProcessing={unsavedGuard.isProcessing}
                 onStay={unsavedGuard.cancelLeave}
                 onLeave={unsavedGuard.confirmLeave}
             />

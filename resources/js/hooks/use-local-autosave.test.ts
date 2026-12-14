@@ -1652,3 +1652,253 @@ describe('useLocalAutosave', () => {
         expect(window.localStorage.getItem(KEY)).toBeNull();
     });
 });
+
+describe('status flush autosave (klaim aman hanya untuk snapshot terverifikasi)', () => {
+    function flushNow(hook: { current: { flush: () => unknown } }) {
+        let outcome: unknown;
+
+        act(() => {
+            outcome = hook.current.flush();
+        });
+
+        return outcome as
+            | { status: 'verified' | 'already-current'; savedAt: number }
+            | { status: 'skipped' | 'failed'; reason: string };
+    }
+
+    it('setItem gagal: flush failed, snapshotState failed, tidak ada klaim tersimpan; retry bisa verified', () => {
+        vi.spyOn(Storage.prototype, 'setItem').mockImplementationOnce(() => {
+            throw new DOMException('Quota exceeded', 'QuotaExceededError');
+        });
+
+        const { result } = renderHook(() =>
+            useLocalAutosave(
+                { judul: 'ketikan penting' },
+                { key: KEY, serverUpdatedAt: null, enabled: true },
+            ),
+        );
+
+        expect(flushNow(result)).toEqual(
+            expect.objectContaining({
+                status: 'failed',
+                reason: 'storage-error',
+            }),
+        );
+        expect(result.current.snapshotState).toEqual({
+            status: 'failed',
+            reason: 'storage-error',
+        });
+        expect(result.current.lastSavedAt).toBeNull();
+        expect(window.localStorage.getItem(KEY)).toBeNull();
+
+        // Storage pulih: flush berikutnya menulis dan terverifikasi.
+        expect(flushNow(result).status).toBe('verified');
+        expect(result.current.snapshotState.status).toBe('verified-current');
+    });
+
+    it('snapshot lama lalu ketikan baru: status stale, bukan aman untuk konten baru', () => {
+        const { result, rerender } = renderHook(
+            ({ data }: { data: { judul: string } }) =>
+                useLocalAutosave(data, {
+                    key: KEY,
+                    serverUpdatedAt: null,
+                    enabled: true,
+                }),
+            { initialProps: { data: { judul: 'versi lama' } } },
+        );
+
+        expect(flushNow(result).status).toBe('verified');
+        expect(result.current.snapshotState.status).toBe('verified-current');
+
+        // Pengguna mengetik lagi sebelum interval berikutnya.
+        rerender({ data: { judul: 'versi lama + ketikan baru' } });
+
+        expect(result.current.lastSavedAt).not.toBeNull();
+        expect(result.current.snapshotState.status).toBe('stale');
+        expect(result.current.snapshotState.status).not.toBe(
+            'verified-current',
+        );
+
+        // Flush mengamankan ketikan baru dan status kembali aman.
+        expect(flushNow(result).status).toBe('verified');
+        expect(result.current.snapshotState.status).toBe('verified-current');
+        const stored = JSON.parse(
+            window.localStorage.getItem(KEY) ?? 'null',
+        ) as { data: { judul: string } };
+        expect(stored.data.judul).toBe('versi lama + ketikan baru');
+    });
+
+    it('backup pending: flush skipped, backup tidak ditimpa, status tidak aman', () => {
+        const lama = {
+            version: 1,
+            savedAt: Date.now(),
+            data: { judul: 'draft lama belum diputuskan' },
+        };
+        seedBackup(KEY, lama);
+
+        const { result } = renderHook(() =>
+            useLocalAutosave(
+                { judul: 'ketikan saat ini berbeda' },
+                { key: KEY, serverUpdatedAt: null, enabled: true },
+            ),
+        );
+
+        expect(flushNow(result)).toEqual(
+            expect.objectContaining({
+                status: 'skipped',
+                reason: 'backup-pending',
+            }),
+        );
+        expect(result.current.snapshotState).toEqual({
+            status: 'skipped',
+            reason: 'backup-pending',
+        });
+        expect(JSON.parse(window.localStorage.getItem(KEY) ?? 'null')).toEqual(
+            lama,
+        );
+    });
+
+    it('backup pending dengan isi persis sama dengan form: already-current terverifikasi', () => {
+        seedBackup(KEY, {
+            version: 1,
+            savedAt: Date.now(),
+            data: { judul: 'isi yang sama' },
+        });
+
+        const { result } = renderHook(() =>
+            useLocalAutosave(
+                { judul: 'isi yang sama' },
+                { key: KEY, serverUpdatedAt: null, enabled: true },
+            ),
+        );
+
+        expect(flushNow(result).status).toBe('already-current');
+        expect(result.current.snapshotState.status).toBe('verified-current');
+    });
+
+    it('logout: flush skipped logged-out dan status tidak mengklaim aman', () => {
+        const { result } = renderHook(() =>
+            useLocalAutosave(
+                { judul: 'draft sebelum logout' },
+                { key: KEY, serverUpdatedAt: null, enabled: true },
+            ),
+        );
+
+        expect(flushNow(result).status).toBe('verified');
+
+        clearAutosaveForUser(7);
+
+        expect(flushNow(result)).toEqual(
+            expect.objectContaining({
+                status: 'skipped',
+                reason: 'logged-out',
+            }),
+        );
+        expect(result.current.snapshotState).toEqual({
+            status: 'skipped',
+            reason: 'logged-out',
+        });
+        expect(window.localStorage.getItem(KEY)).toBeNull();
+    });
+
+    it('disabled saat submit berjalan: isi sama already-current, ketikan baru skipped', () => {
+        const { result, rerender } = renderHook(
+            ({
+                data,
+                enabled,
+            }: {
+                data: { judul: string };
+                enabled: boolean;
+            }) =>
+                useLocalAutosave(data, {
+                    key: KEY,
+                    serverUpdatedAt: null,
+                    enabled,
+                }),
+            {
+                initialProps: {
+                    data: { judul: 'sebelum submit' },
+                    enabled: true,
+                },
+            },
+        );
+
+        expect(flushNow(result).status).toBe('verified');
+
+        // Submit mulai (enabled=false), isi belum berubah: snapshot
+        // terverifikasi persis memuat isi terkini.
+        rerender({ data: { judul: 'sebelum submit' }, enabled: false });
+        expect(flushNow(result).status).toBe('already-current');
+        expect(result.current.snapshotState.status).toBe('verified-current');
+
+        // Pengguna mengedit selama submit berjalan: isi baru TIDAK
+        // tercadangkan dan tidak boleh diklaim aman.
+        rerender({ data: { judul: 'edit saat submit' }, enabled: false });
+        expect(flushNow(result)).toEqual(
+            expect.objectContaining({
+                status: 'skipped',
+                reason: 'disabled',
+            }),
+        );
+        expect(result.current.snapshotState).toEqual({
+            status: 'skipped',
+            reason: 'disabled',
+        });
+        const stored = JSON.parse(
+            window.localStorage.getItem(KEY) ?? 'null',
+        ) as { data: { judul: string } };
+        expect(stored.data.judul).toBe('sebelum submit');
+    });
+
+    it('snapshot terhapus tab lain: flush menulis ulang, bukan already-current palsu', () => {
+        const { result } = renderHook(() =>
+            useLocalAutosave(
+                { judul: 'isi tetap' },
+                { key: KEY, serverUpdatedAt: null, enabled: true },
+            ),
+        );
+
+        expect(flushNow(result).status).toBe('verified');
+        expect(flushNow(result).status).toBe('already-current');
+
+        window.localStorage.removeItem(KEY);
+
+        expect(flushNow(result).status).toBe('verified');
+        expect(window.localStorage.getItem(KEY)).not.toBeNull();
+    });
+
+    it('tulisan tertimpa di sela verifikasi: flush failed verification-failed', () => {
+        const setItem = Storage.prototype.setItem;
+        vi.spyOn(Storage.prototype, 'setItem').mockImplementationOnce(function (
+            this: Storage,
+            name: string,
+        ) {
+            // Tab lain menimpa dengan snapshot berbeda tepat setelah tulis.
+            return setItem.call(
+                this,
+                name,
+                JSON.stringify({
+                    version: 1,
+                    savedAt: Date.now(),
+                    data: { judul: 'tulisan tab lain' },
+                }),
+            );
+        });
+
+        const { result } = renderHook(() =>
+            useLocalAutosave(
+                { judul: 'tulisan saya' },
+                { key: KEY, serverUpdatedAt: null, enabled: true },
+            ),
+        );
+
+        expect(flushNow(result)).toEqual(
+            expect.objectContaining({
+                status: 'failed',
+                reason: 'verification-failed',
+            }),
+        );
+        expect(result.current.snapshotState.status).toBe('failed');
+        expect(result.current.lastSavedAt).toBeNull();
+    });
+});

@@ -473,7 +473,7 @@ export default function PostForm({
                     <EditorSaveStatus
                         isDirty={form.isDirty}
                         isProcessing={form.processing}
-                        lastSavedAt={autosave.lastSavedAt}
+                        autosaveState={autosave.snapshotState}
                         hasConflict={
                             showRestoreConflict || lockError !== undefined
                         }
@@ -529,14 +529,16 @@ export default function PostForm({
                         </div>
                     </div>
                 )}
-                {!autosave.backup && autosave.lastSavedAt && (
-                    <p className="text-xs text-muted-foreground">
-                        Draft otomatis tersimpan.
-                    </p>
-                )}
+                {!autosave.backup &&
+                    autosave.snapshotState.status === 'verified-current' && (
+                        <p className="text-xs text-muted-foreground">
+                            Draft otomatis tersimpan.
+                        </p>
+                    )}
                 <UnsavedChangesDialog
                     open={unsavedGuard.pendingUrl !== null}
-                    hasLocalAutosave
+                    autosaveState={autosave.snapshotState}
+                    isProcessing={unsavedGuard.isProcessing}
                     onStay={unsavedGuard.cancelLeave}
                     onLeave={unsavedGuard.confirmLeave}
                 />

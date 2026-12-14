@@ -285,6 +285,7 @@ export default function MediaIndex({
 }) {
     const [searchInput, setSearchInput] = useState(filters.search ?? '');
     const [deleteTarget, setDeleteTarget] = useState<MediaItem | null>(null);
+    const [deleteError, setDeleteError] = useState<string | null>(null);
 
     const form = useForm<UploadForm>({
         file: null,
@@ -327,8 +328,19 @@ export default function MediaIndex({
         }
 
         const targetId = deleteTarget.id;
-        setDeleteTarget(null);
-        router.delete(destroy.url(targetId), { preserveScroll: true });
+        setDeleteError(null);
+        router.delete(destroy.url(targetId), {
+            preserveScroll: true,
+            onSuccess: () => setDeleteTarget(null),
+            onError: (errors) => {
+                // Server menolak penghapusan berkas yang masih direferensikan
+                // (422, key `media`); dialog tetap terbuka agar alasannya terbaca.
+                setDeleteError(
+                    errors.media ??
+                        'Berkas tidak dapat dihapus. Muat ulang halaman lalu coba lagi.',
+                );
+            },
+        });
     }
 
     return (
@@ -526,6 +538,7 @@ export default function MediaIndex({
                 onOpenChange={(open) => {
                     if (!open) {
                         setDeleteTarget(null);
+                        setDeleteError(null);
                     }
                 }}
             >
@@ -546,9 +559,9 @@ export default function MediaIndex({
                                     {(deleteTarget.usages ?? [])
                                         .map((u) => u.label)
                                         .join(', ')}
-                                    ). Menghapus berkas ini akan membuat gambar
-                                    atau dokumen pada halaman tersebut tidak
-                                    dapat ditampilkan.
+                                    ). Berkas yang masih digunakan tidak dapat
+                                    dihapus; hapus atau ganti referensinya di
+                                    tempat-tempat tersebut terlebih dahulu.
                                 </>
                             ) : (
                                 <>
@@ -560,11 +573,23 @@ export default function MediaIndex({
                             )}
                         </DialogDescription>
                     </DialogHeader>
+                    {deleteError && (
+                        <p
+                            role="alert"
+                            className="text-sm text-destructive"
+                            data-testid="media-delete-error"
+                        >
+                            {deleteError}
+                        </p>
+                    )}
                     <DialogFooter>
                         <Button
                             type="button"
                             variant="outline"
-                            onClick={() => setDeleteTarget(null)}
+                            onClick={() => {
+                                setDeleteTarget(null);
+                                setDeleteError(null);
+                            }}
                         >
                             Batal
                         </Button>
@@ -572,9 +597,10 @@ export default function MediaIndex({
                             type="button"
                             variant="destructive"
                             onClick={confirmDelete}
+                            disabled={(deleteTarget?.usage_count ?? 0) > 0}
                             data-testid="media-confirm-delete"
                         >
-                            Tetap hapus
+                            Hapus permanen
                         </Button>
                     </DialogFooter>
                 </DialogContent>

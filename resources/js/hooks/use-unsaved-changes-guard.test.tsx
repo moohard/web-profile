@@ -179,4 +179,38 @@ describe('useUnsavedChangesGuard', () => {
 
         expect(cleanEvent.defaultPrevented).toBe(false);
     });
+
+    it('tetap mencegat navigasi saat submit berjalan agar tidak keluar diam-diam', () => {
+        const onBeforeLeave = vi.fn();
+        const { result } = renderHook(() =>
+            useUnsavedChangesGuard({
+                isDirty: true,
+                isProcessing: true,
+                onBeforeLeave,
+            }),
+        );
+
+        // Navigasi GET pengguna dicegat dan dialog dibuka; status
+        // processing diteruskan agar dialog memperingatkan hasil simpan
+        // yang belum diketahui.
+        const outcome = triggerBeforeVisit('http://localhost/admin/media');
+        expect(outcome.prevented).toBe(true);
+        expect(result.current.pendingUrl).toBe('http://localhost/admin/media');
+        expect(result.current.isProcessing).toBe(true);
+        expect(onBeforeLeave).toHaveBeenCalledTimes(1);
+
+        // Submit itu sendiri (non-GET) dan redirect-nya tetap lolos.
+        act(() => {
+            result.current.cancelLeave();
+        });
+        expect(
+            triggerBeforeVisit('http://localhost/admin/posts/1', 'put')
+                .prevented,
+        ).toBe(false);
+
+        // beforeunload juga tetap memperingatkan selama processing.
+        const event = new Event('beforeunload', { cancelable: true });
+        window.dispatchEvent(event);
+        expect(event.defaultPrevented).toBe(true);
+    });
 });

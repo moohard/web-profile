@@ -47,6 +47,99 @@ type UseLocalAutosaveOptions = {
     intervalMs?: number;
 };
 
+/** Alasan flush/penulisan snapshot tidak menulis apa pun. */
+export type AutosaveSkipReason =
+    'disabled' | 'backup-pending' | 'logged-out' | 'suppressed' | 'unavailable';
+
+/** Alasan penulisan snapshot dicoba tetapi tidak terverifikasi di storage. */
+export type AutosaveFailureReason =
+    'storage-error' | 'verification-failed' | 'serialization-error';
+
+/**
+ * Hasil satu upaya flush. Hanya `verified`/`already-current` yang boleh
+ * diklaim sebagai "ketikan tercadangkan" — dan hanya selama `fingerprint`
+ * masih sama dengan isi form saat ini. `skipped`/`failed` berarti isi
+ * terkini TIDAK terbukti ada di penyimpanan lokal.
+ */
+export type AutosaveFlushResult =
+    | { status: 'verified'; savedAt: number; fingerprint: string }
+    | { status: 'already-current'; savedAt: number; fingerprint: string }
+    | {
+          status: 'skipped';
+          reason: AutosaveSkipReason;
+          fingerprint: string | null;
+      }
+    | {
+          status: 'failed';
+          reason: AutosaveFailureReason;
+          fingerprint: string | null;
+      };
+
+/**
+ * Keadaan cadangan relatif terhadap isi form SAAT INI (bukan snapshot lama).
+ * `stale` = ada snapshot terverifikasi, tetapi ketikan sesudahnya belum
+ * tercadangkan. Dialog/indikator wajib memakai ini, bukan lastSavedAt saja.
+ */
+export type AutosaveSnapshotState =
+    | { status: 'verified-current'; savedAt: number }
+    | { status: 'stale'; savedAt: number }
+    | { status: 'skipped'; reason: AutosaveSkipReason }
+    | { status: 'failed'; reason: AutosaveFailureReason }
+    | { status: 'none' };
+
+/** Fingerprint isi = serialisasi JSON persis yang ditulis ke snapshot. */
+function fingerprintOf(value: unknown): string | null {
+    try {
+        return JSON.stringify(value) ?? null;
+    } catch {
+        return null;
+    }
+}
+
+/**
+ * Verifikasi snapshot di storage benar-benar memuat fingerprint ini.
+ * Mengembalikan savedAt snapshot bila cocok, null bila tidak ada, berbeda,
+ * atau storage tak terbaca. Tanpa baca-ulang ini, "sudah tersimpan" hanya
+ * asumsi — snapshot bisa terhapus/ditimpa tab lain.
+ */
+function verifiedSnapshotSavedAt(
+    key: string,
+    fingerprint: string,
+): number | null {
+    let raw: string | null;
+
+    try {
+        raw = window.localStorage.getItem(key);
+    } catch {
+        return null;
+    }
+
+    if (!raw) {
+        return null;
+    }
+
+    try {
+        const parsed = JSON.parse(raw) as {
+            version?: unknown;
+            savedAt?: unknown;
+            data?: unknown;
+        };
+
+        if (
+            parsed.version !== AUTOSAVE_SCHEMA_VERSION ||
+            typeof parsed.savedAt !== 'number' ||
+            !('data' in parsed) ||
+            fingerprintOf(parsed.data) !== fingerprint
+        ) {
+            return null;
+        }
+
+        return parsed.savedAt;
+    } catch {
+        return null;
+    }
+}
+
 /**
  * Bangun kunci penyimpanan berisi id pengguna + versi skema, mis.
  * "autosave:v1:user:7:post:12".
@@ -367,6 +460,10 @@ export function useLocalAutosave<T>(
         readBackup<T>(key, parseEpoch(serverUpdatedAt), Date.now()),
     );
     const [lastSavedAt, setLastSavedAt] = useState<number | null>(null);
+    // Hasil upaya tulis terakhir beserta fingerprint isinya — dasar klaim
+    // aman/tidak pada dialog & indikator (lihat snapshotState di bawah).
+    const [lastFlushResult, setLastFlushResult] =
+        useState<AutosaveFlushResult | null>(null);
     const dataRef = useRef(data);
     const enabledRef = useRef(enabled);
     const backupRef = useRef(backup);
@@ -432,52 +529,164 @@ export function useLocalAutosave<T>(
         setRestoredBase(null);
         setRestoredLockBase(null);
         setLastSavedAt(null);
+        setLastFlushResult(null);
         setBackup(readBackup<T>(key, serverEpochRef.current, Date.now()));
     }, [key]);
     /* eslint-enable react-hooks/set-state-in-effect */
 
     const performWrite = useCallback(
-        (skipStateUpdate: boolean) => {
-            if (typeof window === 'undefined' || !enabledRef.current) {
-                return;
+        (skipStateUpdate: boolean): AutosaveFlushResult => {
+            // Catat hasil untuk dialog/indikator (kecuali unmount: komponen
+            // sudah dilepas, setState tak berguna). Dedup agar interval
+            // berkala dengan hasil sama tak memicu render berulang.
+            const record = (
+                result: AutosaveFlushResult,
+            ): AutosaveFlushResult => {
+                if (!skipStateUpdate) {
+                    setLastFlushResult((previous) =>
+                        previous !== null &&
+                        previous.status === result.status &&
+                        previous.fingerprint === result.fingerprint &&
+                        ('savedAt' in previous && 'savedAt' in result
+                            ? previous.savedAt === result.savedAt
+                            : 'reason' in previous && 'reason' in result
+                              ? previous.reason === result.reason
+                              : false)
+                            ? previous
+                            : result,
+                    );
+
+                    if (
+                        result.status === 'verified' ||
+                        result.status === 'already-current'
+                    ) {
+                        setLastSavedAt(result.savedAt);
+                    }
+                }
+
+                return result;
+            };
+
+            if (typeof window === 'undefined') {
+                return record({
+                    status: 'skipped',
+                    reason: 'unavailable',
+                    fingerprint: fingerprintOf(dataRef.current),
+                });
             }
 
-            // Jangan timpa backup yang belum diputuskan pengguna (banner masih
-            // terbuka) — tulis lagi setelah Pulihkan/Buang.
-            if (backupRef.current !== null) {
-                return;
+            const serialized = fingerprintOf(dataRef.current);
+
+            if (serialized === null) {
+                return record({
+                    status: 'failed',
+                    reason: 'serialization-error',
+                    fingerprint: null,
+                });
             }
 
-            // Logout lintas tab: berhenti menulis. Selain event storage — yang bisa
-            // tiba terlambat pada tab yang tertidur — periksa sinyal langsung dari
-            // storage agar draft tak bangkit lagi di tab ini.
+            // Logout lintas tab: berhenti menulis dan jangan klaim aman,
+            // walau snapshot lama mungkin masih ada — pembersihan logout
+            // dapat menghapusnya kapan saja. Selain event storage — yang
+            // bisa tiba terlambat pada tab yang tertidur — periksa sinyal
+            // langsung dari storage agar draft tak bangkit lagi di tab ini.
             if (
                 killedRef.current ||
                 hasLoggedOutSince(logoutSignalAtStartRef.current, key)
             ) {
                 killedRef.current = true;
 
-                return;
+                return record({
+                    status: 'skipped',
+                    reason: 'logged-out',
+                    fingerprint: serialized,
+                });
+            }
+
+            // Jangan timpa backup yang belum diputuskan pengguna (banner
+            // masih terbuka) — tulis lagi setelah Pulihkan/Buang. Satu-
+            // satunya pengecualian aman: isi form persis sama dengan backup
+            // pending dan terverifikasi di storage, jadi ketikan terkini
+            // memang sudah tercadangkan sebagai backup itu sendiri.
+            if (backupRef.current !== null) {
+                const backupSavedAt =
+                    fingerprintOf(backupRef.current.data) === serialized
+                        ? verifiedSnapshotSavedAt(key, serialized)
+                        : null;
+
+                if (backupSavedAt !== null) {
+                    lastWrittenRef.current = serialized;
+
+                    return record({
+                        status: 'already-current',
+                        savedAt: backupSavedAt,
+                        fingerprint: serialized,
+                    });
+                }
+
+                return record({
+                    status: 'skipped',
+                    reason: 'backup-pending',
+                    fingerprint: serialized,
+                });
+            }
+
+            // Jangan hidupkan ulang data yang baru saja disimpan ke server
+            // atau sengaja dibuang pengguna sampai ada perubahan baru.
+            // Isi yang ditekan ini TIDAK diklaim tercadangkan: ia memang
+            // sengaja tidak ada di storage.
+            if (suppressedSerializedRef.current !== null) {
+                if (serialized === suppressedSerializedRef.current) {
+                    return record({
+                        status: 'skipped',
+                        reason: 'suppressed',
+                        fingerprint: serialized,
+                    });
+                }
+
+                suppressedSerializedRef.current = null;
+            }
+
+            // Autosave nonaktif (mis. submit sedang berjalan): hanya aman
+            // bila snapshot terverifikasi di storage persis memuat isi
+            // terkini. Snapshot lama untuk isi berbeda tidak cukup.
+            if (!enabledRef.current) {
+                const savedAt =
+                    lastWrittenRef.current === serialized
+                        ? verifiedSnapshotSavedAt(key, serialized)
+                        : null;
+
+                return record(
+                    savedAt !== null
+                        ? {
+                              status: 'already-current',
+                              savedAt,
+                              fingerprint: serialized,
+                          }
+                        : {
+                              status: 'skipped',
+                              reason: 'disabled',
+                              fingerprint: serialized,
+                          },
+                );
+            }
+
+            // Isi tak berubah sejak tulis terakhir: tetap verifikasi
+            // baca-ulang, karena snapshot bisa terhapus/ditimpa tab lain.
+            // Bila tak terverifikasi, lanjut menulis ulang di bawah.
+            if (lastWrittenRef.current === serialized) {
+                const savedAt = verifiedSnapshotSavedAt(key, serialized);
+
+                if (savedAt !== null) {
+                    return record({
+                        status: 'already-current',
+                        savedAt,
+                        fingerprint: serialized,
+                    });
+                }
             }
 
             try {
-                const serialized = JSON.stringify(dataRef.current);
-
-                // Jangan hidupkan ulang data yang baru saja disimpan ke server
-                // atau sengaja dibuang pengguna sampai ada perubahan baru.
-                if (suppressedSerializedRef.current !== null) {
-                    if (serialized === suppressedSerializedRef.current) {
-                        return;
-                    }
-
-                    suppressedSerializedRef.current = null;
-                }
-
-                // Tulis hanya bila berubah agar waktu simpan bermakna.
-                if (serialized === lastWrittenRef.current) {
-                    return;
-                }
-
                 const savedAt = Date.now();
                 const written = JSON.stringify({
                     version: AUTOSAVE_SCHEMA_VERSION,
@@ -502,25 +711,50 @@ export function useLocalAutosave<T>(
                         window.localStorage.removeItem(key);
                     }
 
-                    return;
+                    return record({
+                        status: 'skipped',
+                        reason: 'logged-out',
+                        fingerprint: serialized,
+                    });
                 }
 
-                // Tandai SETELAH tulis sukses agar kegagalan bisa dicoba lagi.
+                // Baca-ulang: setItem yang tak melempar belum membuktikan
+                // snapshot utuh (tab lain bisa menimpa di sela). Hanya
+                // tulisan persis ini yang boleh diklaim terverifikasi.
+                if (window.localStorage.getItem(key) !== written) {
+                    return record({
+                        status: 'failed',
+                        reason: 'verification-failed',
+                        fingerprint: serialized,
+                    });
+                }
+
+                // Tandai SETELAH tulis terverifikasi agar kegagalan bisa
+                // dicoba lagi pada flush/interval berikutnya.
                 lastWrittenRef.current = serialized;
 
-                if (!skipStateUpdate) {
-                    setLastSavedAt(savedAt);
-                }
+                return record({
+                    status: 'verified',
+                    savedAt,
+                    fingerprint: serialized,
+                });
             } catch {
-                // Penyimpanan penuh/diblokir: abaikan diam-diam, form tetap jalan.
+                // Penyimpanan penuh/diblokir: form tetap jalan, tetapi
+                // status gagal wajib terlihat — jangan klaim tercadangkan.
+                return record({
+                    status: 'failed',
+                    reason: 'storage-error',
+                    fingerprint: serialized,
+                });
             }
         },
         [key],
     );
 
-    const writeSnapshot = useCallback(() => {
-        performWrite(false);
-    }, [performWrite]);
+    const writeSnapshot = useCallback(
+        (): AutosaveFlushResult => performWrite(false),
+        [performWrite],
+    );
 
     useEffect(() => {
         const timer = window.setInterval(writeSnapshot, intervalMs);
@@ -593,6 +827,7 @@ export function useLocalAutosave<T>(
     const discard = useCallback(() => {
         removeStoredSnapshot();
         setLastSavedAt(null);
+        setLastFlushResult(null);
         setRestored(false);
         setRestoredBase(null);
         setRestoredLockBase(null);
@@ -602,6 +837,7 @@ export function useLocalAutosave<T>(
     const clear = useCallback(() => {
         removeStoredSnapshot();
         setLastSavedAt(null);
+        setLastFlushResult(null);
         setRestored(false);
         setRestoredBase(null);
         setRestoredLockBase(null);
@@ -618,6 +854,9 @@ export function useLocalAutosave<T>(
 
         baseEpochRef.current = backup.baseVersion;
         baseLockRef.current = backup.baseLockVersion;
+        // Isi form akan berubah menjadi isi backup; hasil flush lama tak
+        // lagi menggambarkan isi terkini sampai flush berikutnya.
+        setLastFlushResult(null);
         setRestored(true);
         setRestoredBase(backup.baseVersion);
         setRestoredLockBase(backup.baseLockVersion);
@@ -695,11 +934,49 @@ export function useLocalAutosave<T>(
         hasServerBase &&
         isUnknownBase(restoredLockBase, restoredBase);
 
+    // Keadaan cadangan untuk isi form SAAT INI. Snapshot terverifikasi
+    // untuk fingerprint lama hanya `stale` — ketikan sesudahnya belum
+    // tercadangkan dan tak boleh diklaim aman oleh dialog/indikator.
+    const currentFingerprint = fingerprintOf(data);
+    let snapshotState: AutosaveSnapshotState = { status: 'none' };
+
+    if (lastFlushResult !== null) {
+        if (
+            lastFlushResult.status === 'verified' ||
+            lastFlushResult.status === 'already-current'
+        ) {
+            snapshotState =
+                currentFingerprint !== null &&
+                lastFlushResult.fingerprint === currentFingerprint
+                    ? {
+                          status: 'verified-current',
+                          savedAt: lastFlushResult.savedAt,
+                      }
+                    : { status: 'stale', savedAt: lastFlushResult.savedAt };
+        } else if (
+            currentFingerprint !== null &&
+            lastFlushResult.fingerprint === currentFingerprint
+        ) {
+            snapshotState =
+                lastFlushResult.status === 'failed'
+                    ? { status: 'failed', reason: lastFlushResult.reason }
+                    : { status: 'skipped', reason: lastFlushResult.reason };
+        }
+    }
+
     return {
         /** Cadangan yang menunggu keputusan (null bila tak ada/kadaluarsa). */
         backup,
-        /** Waktu simpan terakhir sesi ini, epoch ms (null bila belum). */
+        /**
+         * Waktu snapshot terverifikasi terakhir sesi ini, epoch ms (null
+         * bila belum). Bisa lebih lama dari isi terkini — untuk klaim aman
+         * pakai snapshotState, bukan field ini sendirian.
+         */
         lastSavedAt,
+        /** Hasil upaya flush/tulis terakhir (null bila belum pernah). */
+        lastFlushResult,
+        /** Keadaan cadangan relatif terhadap isi form saat ini. */
+        snapshotState,
         /** True bila server berubah setelah versi dasar draft dibuat. */
         hasConflict,
         /** True bila dasar draft tak dapat divalidasi (token/versi hilang). */
@@ -713,7 +990,11 @@ export function useLocalAutosave<T>(
          * form. Konflik hilang; autosave ulang memakai token baru.
          */
         rebase,
-        /** Simpan paksa snapshot terkini ke penyimpanan lokal dengan seluruh guard. */
+        /**
+         * Simpan paksa snapshot terkini dengan seluruh guard dan kembalikan
+         * status aktualnya. Hanya verified/already-current (dengan
+         * fingerprint yang masih cocok) yang berarti ketikan tercadangkan.
+         */
         flush: writeSnapshot,
         /** Hapus cadangan — panggil saat simpan server sukses. */
         clear,

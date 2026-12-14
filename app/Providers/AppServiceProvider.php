@@ -5,8 +5,13 @@ namespace App\Providers;
 use App\Enums\AiTask;
 use App\Enums\UserRole;
 use App\Models\AiConfig;
+use App\Models\MediaLibraryItem;
+use App\Models\Page;
+use App\Models\Post;
+use App\Models\Testimonial;
 use App\Models\User;
 use App\Services\Ai\AiClient;
+use App\Services\Media\SharedMediaPreserver;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Logout;
@@ -49,6 +54,44 @@ class AppServiceProvider extends ServiceProvider
 
         $this->configureRateLimiting();
         $this->configureAuthActivityLog();
+        $this->configureSharedMediaPreservation();
+    }
+
+    /**
+     * Berkas terikat model yang URL-nya dipakai ulang di tempat lain tidak
+     * boleh ikut hilang saat model pemiliknya dihapus permanen. Listener
+     * didaftarkan lewat nama event agar berjalan sebelum trait
+     * InteractsWithMedia menghapus media pada event deleting Testimonial/
+     * MediaLibraryItem; untuk Post/Page event forceDeleting mendahului
+     * penghapusan media (soft delete tidak menyentuh media).
+     */
+    protected function configureSharedMediaPreservation(): void
+    {
+        $actorId = static fn (): ?int => auth()->id() !== null ? (int) auth()->id() : null;
+
+        Event::listen(
+            'eloquent.forceDeleting: '.Post::class,
+            fn (Post $post) => app(SharedMediaPreserver::class)
+                ->preserveForDeletingParent($post, $post->author_id ?? $actorId()),
+        );
+
+        Event::listen(
+            'eloquent.forceDeleting: '.Page::class,
+            fn (Page $page) => app(SharedMediaPreserver::class)
+                ->preserveForDeletingParent($page, $actorId()),
+        );
+
+        Event::listen(
+            'eloquent.deleting: '.Testimonial::class,
+            fn (Testimonial $testimonial) => app(SharedMediaPreserver::class)
+                ->preserveForDeletingParent($testimonial, $actorId()),
+        );
+
+        Event::listen(
+            'eloquent.deleting: '.MediaLibraryItem::class,
+            fn (MediaLibraryItem $item) => app(SharedMediaPreserver::class)
+                ->preserveForDeletingParent($item, $item->uploaded_by),
+        );
     }
 
     /**

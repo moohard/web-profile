@@ -19,6 +19,8 @@ use App\Models\PostTranslation;
 use App\Models\Tag;
 use App\Models\User;
 use App\Services\Html\Sanitizer;
+use App\Services\Media\InlineMediaDuplicator;
+use App\Services\Media\MediaUsageFinder;
 use App\Support\Categories\CategoryTree;
 use App\Support\ContentSlug;
 use App\Support\LocaleUrl;
@@ -30,6 +32,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -182,6 +185,7 @@ class PostController extends Controller
     public function store(
         PostRequest $request,
         SyncPostFeaturedMedia $syncFeaturedMedia,
+        MediaUsageFinder $mediaUsageFinder,
     ): RedirectResponse {
         $data = $request->validated();
         $userId = $request->user()?->id;
@@ -199,6 +203,8 @@ class PostController extends Controller
                 : null);
             $this->syncTranslations($post, $data['translations']);
         });
+        // Upload sementara yang kini direferensikan isi post menjadi permanen.
+        $mediaUsageFinder->promoteReferencedTemporaryMedia();
         PublicLayoutProps::flushCache();
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Post berhasil dibuat.']);
@@ -231,6 +237,7 @@ class PostController extends Controller
         PostRequest $request,
         Post $post,
         SyncPostFeaturedMedia $syncFeaturedMedia,
+        MediaUsageFinder $mediaUsageFinder,
     ): RedirectResponse {
         $data = $request->validated();
 
@@ -254,6 +261,8 @@ class PostController extends Controller
         } catch (StaleRecordException $e) {
             return OptimisticLock::rejectedUpdateRedirect($e, $data);
         }
+        // Upload sementara yang kini direferensikan isi post menjadi permanen.
+        $mediaUsageFinder->promoteReferencedTemporaryMedia();
         PublicLayoutProps::flushCache();
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Post berhasil diperbarui.']);
@@ -303,55 +312,76 @@ class PostController extends Controller
     }
 
     /**
-     * Gandakan post sebagai draf baru milik pengguna aktif.
+     * Gandakan post sebagai draf baru milik pengguna aktif. Media terikat
+     * yang dirujuk body (gambar inline legacy) ikut disalin dan URL-nya
+     * ditulis ulang ke berkas salinan, sehingga salinan tetap utuh walau
+     * post asal dihapus permanen beserta berkasnya. Bila penyalinan media
+     * gagal, seluruh transaksi dibatalkan — tidak ada salinan setengah
+     * jadi yang diam-diam masih menunjuk berkas asal.
      */
-    public function duplicate(Request $request, Post $post): RedirectResponse
-    {
+    public function duplicate(
+        Request $request,
+        Post $post,
+        InlineMediaDuplicator $inlineMediaDuplicator,
+    ): RedirectResponse {
         $this->authorize('create', Post::class);
         $this->authorize('update', $post);
 
-        $post->load(['translations', 'tags', 'media']);
+        $post->load(['translations', 'tags']);
         $userId = $request->user()?->id;
 
-        $copy = DB::transaction(function () use ($post, $userId): Post {
-            $cloned = Post::query()->create([
-                'type_id' => $post->type_id,
-                'category_id' => $post->category_id,
-                'author_id' => $userId,
-            ]);
+        try {
+            $copy = DB::transaction(function () use ($post, $userId, $inlineMediaDuplicator): Post {
+                $cloned = Post::query()->create([
+                    'type_id' => $post->type_id,
+                    'category_id' => $post->category_id,
+                    'author_id' => $userId,
+                ]);
 
-            $cloned->tags()->sync($post->tags->pluck('id')->all());
+                $cloned->tags()->sync($post->tags->pluck('id')->all());
 
-            $featured = $post->getFirstMedia('featured');
-
-            if ($featured !== null) {
-                $featured->copy($cloned, 'featured');
-            }
-
-            foreach ($post->translations as $tr) {
-                $newTitle = trim($tr->title) !== '' ? "{$tr->title} (Salinan)" : "Draf #{$cloned->id} (Salinan)";
-                $newSlug = ContentSlug::unique(
-                    PostTranslation::class,
-                    $newTitle,
-                    null,
-                    'slug',
-                    ['language_id' => $tr->language_id],
+                $bodies = $inlineMediaDuplicator->copyBoundMediaAndRewrite(
+                    $post,
+                    $cloned,
+                    $post->translations
+                        ->mapWithKeys(fn (PostTranslation $tr): array => [$tr->id => $tr->body])
+                        ->all(),
+                    ['featured'],
                 );
 
-                $cloned->translations()->create([
-                    'language_id' => $tr->language_id,
-                    'title' => $newTitle,
-                    'slug' => $newSlug,
-                    'body' => $tr->body,
-                    'status' => PostStatus::Draft->value,
-                    'published_at' => null,
-                    'meta_title' => $tr->meta_title,
-                    'meta_description' => $tr->meta_description,
-                ]);
-            }
+                foreach ($post->translations as $tr) {
+                    $newTitle = trim($tr->title) !== '' ? "{$tr->title} (Salinan)" : "Draf #{$cloned->id} (Salinan)";
+                    $newSlug = ContentSlug::unique(
+                        PostTranslation::class,
+                        $newTitle,
+                        null,
+                        'slug',
+                        ['language_id' => $tr->language_id],
+                    );
 
-            return $cloned;
-        });
+                    $cloned->translations()->create([
+                        'language_id' => $tr->language_id,
+                        'title' => $newTitle,
+                        'slug' => $newSlug,
+                        'body' => $bodies[$tr->id] ?? $tr->body,
+                        'status' => PostStatus::Draft->value,
+                        'published_at' => null,
+                        'meta_title' => $tr->meta_title,
+                        'meta_description' => $tr->meta_description,
+                    ]);
+                }
+
+                return $cloned;
+            });
+        } catch (ValidationException $e) {
+            Inertia::flash('toast', [
+                'type' => 'error',
+                'message' => $e->validator->errors()->first('duplicate')
+                    ?: 'Duplikasi dibatalkan karena berkas media gagal disalin.',
+            ]);
+
+            return back()->withErrors($e->errors());
+        }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Konten berhasil diduplikat sebagai draf.']);
 

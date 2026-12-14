@@ -20,6 +20,7 @@ use App\Support\SettingTranslationKeys;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -204,8 +205,42 @@ class HomepageManagerController extends Controller
         abort_unless(in_array($section, HomepageSectionRequest::SUPPORTED_SECTIONS, true), 404);
 
         $data = $request->validated();
-        $site = app(SiteSettings::class);
 
+        // Seluruh read-modify-write satu bagian (termasuk JSON judul section
+        // per bahasa yang dipakai bersama antar-section) berjalan dalam satu
+        // transaksi dengan row locking, sehingga request section paralel
+        // terserialisasi dan tidak saling menimpa: request kedua membaca
+        // nilai terbaru setelah request pertama commit.
+        DB::transaction(function () use ($data, $section): void {
+            $this->applySectionUpdate($section, $data, $this->lockedSiteSettings());
+        });
+
+        setting_translated_flush_keys(SettingTranslationKeys::ALL);
+        PublicLayoutProps::flushCache();
+
+        activity('homepage')
+            ->causedBy($request->user())
+            ->event('updated')
+            ->withProperties(['section' => $section])
+            ->log("Bagian beranda [{$section}] diperbarui");
+
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => 'Bagian beranda berhasil disimpan.',
+        ]);
+
+        return back()->with('success', 'Bagian beranda berhasil disimpan.');
+    }
+
+    /**
+     * Terapkan perubahan satu bagian beranda. Wajib dipanggil di dalam
+     * transaksi updateSection() agar row locking pada settings dan
+     * setting_translations efektif sampai commit.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function applySectionUpdate(string $section, array $data, SiteSettings $site): void
+    {
         switch ($section) {
             case 'hero':
                 $site->hero_enabled = (bool) $data['hero_enabled'];
@@ -222,7 +257,10 @@ class HomepageManagerController extends Controller
             case 'ticker_marquee':
                 self::mergeScalarTranslations($data['announcement_ticker'] ?? [], SettingTranslationKeys::ANNOUNCEMENT_TICKER);
 
-                foreach ($data['marquee_items'] ?? [] as $entry) {
+                /** @var list<array{language_id: int|string, items?: mixed}> $marqueeEntries */
+                $marqueeEntries = is_array($data['marquee_items'] ?? null) ? $data['marquee_items'] : [];
+
+                foreach (self::entriesByLanguage($marqueeEntries) as $entry) {
                     $rawItems = is_array($entry['items'] ?? null) ? $entry['items'] : [];
                     $normalized = [];
 
@@ -234,9 +272,10 @@ class HomepageManagerController extends Controller
                         }
                     }
 
-                    SettingTranslation::query()->updateOrCreate(
-                        ['key' => SettingTranslationKeys::MARQUEE_ITEMS, 'language_id' => (int) $entry['language_id']],
-                        ['value' => json_encode($normalized, JSON_UNESCAPED_UNICODE) ?: '[]'],
+                    self::upsertSettingTranslation(
+                        SettingTranslationKeys::MARQUEE_ITEMS,
+                        (int) $entry['language_id'],
+                        json_encode($normalized, JSON_UNESCAPED_UNICODE) ?: '[]',
                     );
                 }
                 break;
@@ -252,7 +291,10 @@ class HomepageManagerController extends Controller
                 break;
 
             case 'hours_agenda':
-                foreach ($data['service_hours'] ?? [] as $entry) {
+                /** @var list<array{language_id: int|string, rows?: mixed}> $serviceHourEntries */
+                $serviceHourEntries = is_array($data['service_hours'] ?? null) ? $data['service_hours'] : [];
+
+                foreach (self::entriesByLanguage($serviceHourEntries) as $entry) {
                     $rawRows = is_array($entry['rows'] ?? null) ? $entry['rows'] : [];
                     $normalized = [];
 
@@ -284,9 +326,10 @@ class HomepageManagerController extends Controller
                         $normalized[] = $item;
                     }
 
-                    SettingTranslation::query()->updateOrCreate(
-                        ['key' => SettingTranslationKeys::SERVICE_HOURS, 'language_id' => (int) $entry['language_id']],
-                        ['value' => json_encode($normalized, JSON_UNESCAPED_UNICODE) ?: '[]'],
+                    self::upsertSettingTranslation(
+                        SettingTranslationKeys::SERVICE_HOURS,
+                        (int) $entry['language_id'],
+                        json_encode($normalized, JSON_UNESCAPED_UNICODE) ?: '[]',
                     );
                 }
 
@@ -322,42 +365,51 @@ class HomepageManagerController extends Controller
                 self::mergeSingleSectionHeading($section, $data['section_heading'] ?? []);
                 break;
         }
-
-        setting_translated_flush_keys(SettingTranslationKeys::ALL);
-        PublicLayoutProps::flushCache();
-
-        activity('homepage')
-            ->causedBy($request->user())
-            ->event('updated')
-            ->withProperties(['section' => $section])
-            ->log("Bagian beranda [{$section}] diperbarui");
-
-        Inertia::flash('toast', [
-            'type' => 'success',
-            'message' => 'Bagian beranda berhasil disimpan.',
-        ]);
-
-        return back()->with('success', 'Bagian beranda berhasil disimpan.');
     }
 
     /**
-     * Gabungkan judul/subjudul satu section tanpa menimpa section lain atau bahasa lain.
+     * Kunci seluruh row settings grup site lalu muat ulang SiteSettings,
+     * supaya nilai yang diubah request paralel lain tidak tertimpa oleh
+     * salinan lama di memori request ini. Urutan kunci selalu settings
+     * lebih dulu, baru setting_translations, di semua section.
+     */
+    private function lockedSiteSettings(): SiteSettings
+    {
+        $table = config('settings.repositories.database.table') ?? 'settings';
+
+        DB::table(is_string($table) && $table !== '' ? $table : 'settings')
+            ->where('group', SiteSettings::group())
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get(['id']);
+
+        app()->forgetInstance(SiteSettings::class);
+
+        return app(SiteSettings::class);
+    }
+
+    /**
+     * Gabungkan judul/subjudul satu section tanpa menimpa section lain atau
+     * bahasa lain. Read-modify-write JSON per bahasa dilakukan di bawah
+     * row lock (di dalam transaksi updateSection) agar update section lain
+     * yang paralel menunggu, lalu menggabungkan di atas nilai terbaru —
+     * bukan menimpa hasil request yang baru commit.
      *
      * @param  list<array{language_id: int, eyebrow?: ?string, title?: ?string, subtitle?: ?string}>  $entries
      */
     private static function mergeSingleSectionHeading(string $sectionKey, array $entries): void
     {
-        foreach ($entries as $entry) {
+        foreach (self::entriesByLanguage($entries) as $entry) {
             $languageId = (int) $entry['language_id'];
-            $existingRaw = SettingTranslation::query()
-                ->where('key', SettingTranslationKeys::HOMEPAGE_SECTION_TEXTS)
-                ->where('language_id', $languageId)
-                ->value('value');
+            $row = self::lockedSettingTranslation(
+                SettingTranslationKeys::HOMEPAGE_SECTION_TEXTS,
+                $languageId,
+            );
 
-            $decoded = is_string($existingRaw) ? json_decode($existingRaw, true) : [];
+            $decoded = is_string($row->value) ? json_decode($row->value, true) : [];
             $rowsByKey = collect(is_array($decoded) ? $decoded : [])
-                ->filter(fn (mixed $row): bool => is_array($row) && isset($row['key']) && $row['key'] !== '')
-                ->keyBy(fn (array $row): string => (string) $row['key']);
+                ->filter(fn (mixed $item): bool => is_array($item) && isset($item['key']) && $item['key'] !== '')
+                ->keyBy(fn (array $item): string => (string) $item['key']);
 
             $eyebrow = trim((string) ($entry['eyebrow'] ?? ''));
             $title = trim((string) ($entry['title'] ?? ''));
@@ -370,10 +422,8 @@ class HomepageManagerController extends Controller
                 'subtitle' => $subtitle !== '' ? $subtitle : null,
             ]);
 
-            SettingTranslation::query()->updateOrCreate(
-                ['key' => SettingTranslationKeys::HOMEPAGE_SECTION_TEXTS, 'language_id' => $languageId],
-                ['value' => json_encode($rowsByKey->values()->all(), JSON_UNESCAPED_UNICODE) ?: '[]'],
-            );
+            $row->value = json_encode($rowsByKey->values()->all(), JSON_UNESCAPED_UNICODE) ?: '[]';
+            $row->save();
         }
     }
 
@@ -382,12 +432,69 @@ class HomepageManagerController extends Controller
      */
     private static function mergeScalarTranslations(array $entries, string $key): void
     {
-        foreach ($entries as $entry) {
-            SettingTranslation::query()->updateOrCreate(
-                ['key' => $key, 'language_id' => (int) $entry['language_id']],
-                ['value' => ($entry['value'] ?? '') !== '' ? $entry['value'] : null],
+        foreach (self::entriesByLanguage($entries) as $entry) {
+            self::upsertSettingTranslation(
+                $key,
+                (int) $entry['language_id'],
+                ($entry['value'] ?? '') !== '' ? $entry['value'] : null,
             );
         }
+    }
+
+    /**
+     * Urutkan entri per bahasa secara deterministik supaya dua request
+     * paralel selalu mengambil row lock dengan urutan yang sama
+     * (menghindari deadlock antar-bahasa).
+     *
+     * @template TEntry of array{language_id: int|string}
+     *
+     * @param  list<TEntry>  $entries
+     * @return list<TEntry>
+     */
+    private static function entriesByLanguage(array $entries): array
+    {
+        return array_values(collect($entries)
+            ->sortBy(fn (array $entry): int => (int) $entry['language_id'])
+            ->values()
+            ->all());
+    }
+
+    /**
+     * Tulis nilai satu key+bahasa di bawah row lock yang sama dengan
+     * jalur merge JSON, agar tidak ada jalur tulis yang melewati lock.
+     */
+    private static function upsertSettingTranslation(string $key, int $languageId, ?string $value): void
+    {
+        $row = self::lockedSettingTranslation($key, $languageId);
+        $row->value = $value;
+        $row->save();
+    }
+
+    /**
+     * Ambil row setting_translations (key, bahasa) dengan lockForUpdate,
+     * membuat row kosong terlebih dahulu bila belum ada. insertOrIgnore
+     * menjaga pembuatan pertama yang paralel tidak gagal unique violation
+     * dan tidak ada jendela tanpa row untuk dikunci. Wajib dipanggil di
+     * dalam transaksi; di SQLite lockForUpdate tidak menghasilkan klausa
+     * lock, tetapi transaksi SQLite sendiri menyerialisasi penulis.
+     */
+    private static function lockedSettingTranslation(string $key, int $languageId): SettingTranslation
+    {
+        $now = now();
+
+        SettingTranslation::query()->insertOrIgnore([
+            'key' => $key,
+            'language_id' => $languageId,
+            'value' => null,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        return SettingTranslation::query()
+            ->where('key', $key)
+            ->where('language_id', $languageId)
+            ->lockForUpdate()
+            ->firstOrFail();
     }
 
     /**

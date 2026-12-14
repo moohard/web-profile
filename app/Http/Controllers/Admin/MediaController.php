@@ -12,12 +12,14 @@ use App\Models\Page;
 use App\Models\Post;
 use App\Models\Testimonial;
 use App\Services\Media\MediaUsageFinder;
+use App\Services\Media\SharedMediaPreserver;
 use App\Support\SqlLike;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -37,7 +39,10 @@ class MediaController extends Controller
         'Testimonial' => ['photo'],
     ];
 
-    public function __construct(private readonly MediaUsageFinder $usageFinder) {}
+    public function __construct(
+        private readonly MediaUsageFinder $usageFinder,
+        private readonly SharedMediaPreserver $sharedMediaPreserver,
+    ) {}
 
     /**
      * Daftar pustaka media bersama dengan pencarian, filter jenis berkas, dan pelacakan pemakaian.
@@ -128,6 +133,15 @@ class MediaController extends Controller
             $file = $request->file('file');
 
             abort_unless($file instanceof UploadedFile, 422, 'Berkas unggahan tidak valid.');
+
+            // Koleksi tujuan bersifat singleFile: berkas lama yang URL-nya
+            // dipakai ulang di tempat lain dipindahkan ke pustaka lebih dulu
+            // agar tidak ikut terhapus saat diganti.
+            $this->sharedMediaPreserver->preserveCollectionMedia(
+                $model,
+                $validated['collection'],
+                $request->user()?->id,
+            );
 
             $media = $model
                 ->addMedia($file)
@@ -259,17 +273,45 @@ class MediaController extends Controller
 
     /**
      * Hapus berkas media dari pustaka.
+     *
+     * Berkas yang masih direferensikan di tempat lain (konten pengguna lain,
+     * beranda/pengaturan, revisi, konten di Sampah, URL mentah di body/JSON)
+     * tidak boleh dihapus oleh siapa pun lewat endpoint ini — tidak ada
+     * parameter force. Pesan penolakan hanya menyebut jumlah pemakaian agar
+     * judul/isi konten yang tidak berhak dilihat penghapus tidak bocor.
      */
     public function destroy(Request $request, Media $media): RedirectResponse
     {
         $this->authorizeMediaMutation($request, $media);
-        $parent = $this->resolveMediaParentWithTrashed($media);
 
-        $media->delete();
+        DB::transaction(function () use ($request, $media): void {
+            $lockedMedia = Media::query()
+                ->whereKey($media->id)
+                ->lockForUpdate()
+                ->first();
 
-        if ($parent instanceof MediaLibraryItem && $parent->media()->count() === 0) {
-            $parent->delete();
-        }
+            if (! $lockedMedia instanceof Media) {
+                return;
+            }
+
+            $blockingUsages = $this->usageFinder->blockingUsagesFor($lockedMedia, $request->user());
+
+            if ($blockingUsages !== []) {
+                throw ValidationException::withMessages([
+                    'media' => 'Berkas masih digunakan di '.count($blockingUsages)
+                        .' tempat lain dan tidak dapat dihapus. '
+                        .'Hapus atau ganti referensinya terlebih dahulu.',
+                ]);
+            }
+
+            $parent = $this->resolveMediaParentWithTrashed($lockedMedia);
+
+            $lockedMedia->delete();
+
+            if ($parent instanceof MediaLibraryItem && $parent->media()->count() === 0) {
+                $parent->delete();
+            }
+        });
 
         return back()->with('success', 'Berkas media berhasil dihapus.');
     }

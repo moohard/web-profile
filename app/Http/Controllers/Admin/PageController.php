@@ -14,6 +14,8 @@ use App\Models\Page;
 use App\Models\PageTranslation;
 use App\Models\User;
 use App\Services\Html\Sanitizer;
+use App\Services\Media\InlineMediaDuplicator;
+use App\Services\Media\MediaUsageFinder;
 use App\Support\ContentSlug;
 use App\Support\LocaleUrl;
 use App\Support\OptimisticLock;
@@ -25,6 +27,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -131,7 +134,7 @@ class PageController extends Controller
     /**
      * Simpan halaman baru + translation per bahasa yang diisi.
      */
-    public function store(PageRequest $request): RedirectResponse
+    public function store(PageRequest $request, MediaUsageFinder $mediaUsageFinder): RedirectResponse
     {
         $data = $request->validated();
 
@@ -146,6 +149,8 @@ class PageController extends Controller
 
             $this->syncTranslations($page, $data['translations']);
         });
+        // Upload sementara yang kini direferensikan isi halaman menjadi permanen.
+        $mediaUsageFinder->promoteReferencedTemporaryMedia();
         PublicLayoutProps::flushCache();
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Halaman berhasil dibuat.']);
@@ -154,11 +159,20 @@ class PageController extends Controller
     }
 
     /**
-     * Form perubahan halaman.
+     * Form perubahan halaman. Halaman Code existing hanya boleh dibuka
+     * pengguna berhak `use-page-code-mode` (PagePolicy::update menegakkan
+     * hal yang sama; pemeriksaan eksplisit di sini menjaga maksudnya tetap
+     * terbaca di titik masuk GET edit) — akses langsung ke URL edit oleh
+     * WebsiteManager/Editor tanpa hak tersebut ditolak 403 dan editor Code
+     * tidak pernah dirender untuk mereka.
      */
     public function edit(Page $page): Response
     {
         $this->authorize('update', $page);
+
+        if ($page->mode === PageMode::Code) {
+            abort_unless(Gate::allows('use-page-code-mode'), 403);
+        }
 
         $page->load('translations');
 
@@ -173,7 +187,7 @@ class PageController extends Controller
     /**
      * Perbarui halaman: upsert translations, ganti hero image/mode/template.
      */
-    public function update(PageRequest $request, Page $page): RedirectResponse
+    public function update(PageRequest $request, Page $page, MediaUsageFinder $mediaUsageFinder): RedirectResponse
     {
         $data = $request->validated();
 
@@ -196,6 +210,8 @@ class PageController extends Controller
         } catch (StaleRecordException $e) {
             return OptimisticLock::rejectedUpdateRedirect($e, $data);
         }
+        // Upload sementara yang kini direferensikan isi halaman menjadi permanen.
+        $mediaUsageFinder->promoteReferencedTemporaryMedia();
         PublicLayoutProps::flushCache();
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Halaman berhasil diperbarui.']);
@@ -244,9 +260,16 @@ class PageController extends Controller
     }
 
     /**
-     * Gandakan halaman sebagai draf baru.
+     * Gandakan halaman sebagai draf baru. Media terikat yang dirujuk
+     * content (gambar inline legacy), URL hero legacy, maupun tautan CTA
+     * ikut disalin dan URL-nya ditulis ulang ke berkas salinan — termasuk
+     * media koleksi `hero_image` yang sebelumnya tidak ikut tersalin —
+     * sehingga salinan tetap utuh walau halaman asal dihapus permanen
+     * beserta berkasnya. Bila penyalinan media gagal, seluruh transaksi
+     * dibatalkan agar tidak ada salinan setengah jadi yang masih menunjuk
+     * berkas asal.
      */
-    public function duplicate(Page $page): RedirectResponse
+    public function duplicate(Page $page, InlineMediaDuplicator $inlineMediaDuplicator): RedirectResponse
     {
         $this->authorize('create', Page::class);
         $this->authorize('update', $page);
@@ -257,46 +280,107 @@ class PageController extends Controller
 
         $page->load('translations');
 
-        $copy = DB::transaction(function () use ($page): Page {
-            $cloned = Page::query()->create([
-                'mode' => $page->mode,
-                'template_key' => $page->template_key,
-                'hero_enabled' => $page->hero_enabled,
-                'hero_image' => $page->hero_image,
-                'sidebar_enabled' => $page->sidebar_enabled,
-            ]);
+        try {
+            $copy = DB::transaction(function () use ($page, $inlineMediaDuplicator): Page {
+                $cloned = Page::query()->create([
+                    'mode' => $page->mode,
+                    'template_key' => $page->template_key,
+                    'hero_enabled' => $page->hero_enabled,
+                    'hero_image' => $page->hero_image,
+                    'sidebar_enabled' => $page->sidebar_enabled,
+                ]);
 
-            foreach ($page->translations as $tr) {
-                $newTitle = trim($tr->title) !== '' ? "{$tr->title} (Salinan)" : "Halaman #{$cloned->id} (Salinan)";
-                $newSlug = ContentSlug::unique(
-                    PageTranslation::class,
-                    $newTitle,
-                    null,
-                    'slug',
-                    ['language_id' => $tr->language_id],
+                $documents = ['hero_image' => $page->hero_image];
+
+                foreach ($page->translations as $tr) {
+                    $documents["content:{$tr->id}"] = $this->translationHtml($tr);
+                    $documents["hero_cta_link:{$tr->id}"] = $tr->hero_cta_link;
+                }
+
+                $rewritten = $inlineMediaDuplicator->copyBoundMediaAndRewrite(
+                    $page,
+                    $cloned,
+                    $documents,
+                    ['hero_image'],
                 );
 
-                $cloned->translations()->create([
-                    'language_id' => $tr->language_id,
-                    'title' => $newTitle,
-                    'slug' => $newSlug,
-                    'content' => $tr->content,
-                    'hero_heading' => $tr->hero_heading,
-                    'hero_subheading' => $tr->hero_subheading,
-                    'hero_cta_text' => $tr->hero_cta_text,
-                    'hero_cta_link' => $tr->hero_cta_link,
-                    'status' => 'Draft',
-                    'meta_title' => $tr->meta_title,
-                    'meta_description' => $tr->meta_description,
-                ]);
-            }
+                if (($rewritten['hero_image'] ?? null) !== $page->hero_image) {
+                    $cloned->update(['hero_image' => $rewritten['hero_image']]);
+                }
 
-            return $cloned;
-        });
+                foreach ($page->translations as $tr) {
+                    $newTitle = trim($tr->title) !== '' ? "{$tr->title} (Salinan)" : "Halaman #{$cloned->id} (Salinan)";
+                    $newSlug = ContentSlug::unique(
+                        PageTranslation::class,
+                        $newTitle,
+                        null,
+                        'slug',
+                        ['language_id' => $tr->language_id],
+                    );
+
+                    $cloned->translations()->create([
+                        'language_id' => $tr->language_id,
+                        'title' => $newTitle,
+                        'slug' => $newSlug,
+                        'content' => $this->rewrittenContent($tr, $rewritten["content:{$tr->id}"] ?? null),
+                        'hero_heading' => $tr->hero_heading,
+                        'hero_subheading' => $tr->hero_subheading,
+                        'hero_cta_text' => $tr->hero_cta_text,
+                        'hero_cta_link' => $rewritten["hero_cta_link:{$tr->id}"] ?? $tr->hero_cta_link,
+                        'status' => 'Draft',
+                        'meta_title' => $tr->meta_title,
+                        'meta_description' => $tr->meta_description,
+                    ]);
+                }
+
+                return $cloned;
+            });
+        } catch (ValidationException $e) {
+            Inertia::flash('toast', [
+                'type' => 'error',
+                'message' => $e->validator->errors()->first('duplicate')
+                    ?: 'Duplikasi dibatalkan karena berkas media gagal disalin.',
+            ]);
+
+            return back()->withErrors($e->errors());
+        }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Halaman berhasil diduplikat sebagai draf.']);
 
         return redirect()->route('admin.pages.edit', $copy->id);
+    }
+
+    /**
+     * HTML mentah translation halaman (content tersimpan sebagai JSON
+     * `['html' => ...]`).
+     */
+    private function translationHtml(PageTranslation $translation): ?string
+    {
+        $content = $translation->content;
+
+        return is_array($content) && isset($content['html']) && is_string($content['html'])
+            ? $content['html']
+            : null;
+    }
+
+    /**
+     * Content salinan dengan HTML yang sudah ditulis ulang; kunci lain di
+     * JSON content dipertahankan persis seperti asal.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function rewrittenContent(PageTranslation $translation, ?string $rewrittenHtml): ?array
+    {
+        $content = $translation->content;
+
+        if ($rewrittenHtml === null) {
+            return $content;
+        }
+
+        $content = is_array($content) ? $content : [];
+        $content['html'] = $rewrittenHtml;
+
+        return $content;
     }
 
     /**

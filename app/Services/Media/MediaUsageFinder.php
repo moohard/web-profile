@@ -7,37 +7,166 @@ namespace App\Services\Media;
 use App\Enums\UserRole;
 use App\Models\Award;
 use App\Models\Banner;
+use App\Models\ContentRevision;
 use App\Models\GalleryImage;
 use App\Models\HomepageLink;
 use App\Models\Innovation;
 use App\Models\IntegrityZone;
 use App\Models\Language;
+use App\Models\MediaLibraryItem;
 use App\Models\MenuItem;
 use App\Models\Page;
 use App\Models\PageTranslation;
 use App\Models\Post;
 use App\Models\PostTranslation;
+use App\Models\SettingTranslation;
 use App\Models\Testimonial;
 use App\Models\User;
+use App\Models\Widget;
 use App\Models\WidgetTranslation;
 use App\Settings\SeoSettings;
 use App\Settings\SiteSettings;
+use App\Settings\WhatsappSettings;
 use App\Support\SqlLike;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
+use Throwable;
 
 class MediaUsageFinder
 {
     /**
-     * Petakan lokasi pemakaian setiap item media secara batch (termasuk Galeri, Menu,
-     * Widget, Inovasi, Beranda, Post, Halaman, Testimoni, dan Pengaturan).
-     * Bila $viewer diberikan, label & URL disamarkan untuk bagian yang tidak berhak diakses $viewer.
+     * Petakan lokasi pemakaian setiap item media secara batch.
+     *
+     * Cakupan referensi retained yang diaudit: keterkaitan model langsung
+     * (featured/hero/photo + photo_media_id), URL mentah di body PostTranslation
+     * (termasuk post di Sampah), JSON content + hero_cta_link PageTranslation
+     * (termasuk halaman di Sampah), hero_image halaman withTrashed, body/payload
+     * ContentRevision, Galeri, Widget (content terjemahan + config JSON), Menu
+     * (url + link_ref), Banner (image/video/CTA), Penghargaan & Zona Integritas
+     * (image + link), Inovasi, Tautan Beranda, isi Testimoni, SettingTranslation,
+     * dan seluruh properti string/array Site/Seo/Whatsapp settings (logo,
+     * favicon, hero beranda, OG image, JSON beranda, tautan sosial, dll).
+     *
+     * Bila $viewer diberikan, label & URL disamarkan untuk bagian yang tidak
+     * berhak diakses $viewer (judul/isi konten pengguna lain tidak bocor).
      *
      * @param  Collection<int, Media>  $mediaItems
      * @return array<int, list<array{type: string, label: string, url: ?string}>>
      */
     public function mapFor(Collection $mediaItems, ?User $viewer = null): array
+    {
+        $result = [];
+
+        foreach ($this->collectUsages($mediaItems, $viewer) as $mediaId => $usages) {
+            $result[$mediaId] = array_map(
+                static fn (array $usage): array => [
+                    'type' => $usage['type'],
+                    'label' => $usage['label'],
+                    'url' => $usage['url'],
+                ],
+                $usages,
+            );
+        }
+
+        return $result;
+    }
+
+    /**
+     * Pemakaian yang menghalangi penghapusan berkas: seluruh referensi selain
+     * keterkaitan kepemilikan langsungnya sendiri (mis. media featured milik
+     * sebuah Post). Referensi URL mentah — termasuk dari model pemilik yang
+     * sama, revisi, konten di Sampah, dan beranda/pengaturan — tetap menghalangi.
+     *
+     * @return list<array{type: string, label: string, url: ?string, key: string}>
+     */
+    public function blockingUsagesFor(Media $media, ?User $viewer = null): array
+    {
+        $usages = $this->collectUsages(collect([$media]), $viewer)[$media->id] ?? [];
+
+        return array_values(array_map(
+            static fn (array $usage): array => [
+                'type' => $usage['type'],
+                'label' => $usage['label'],
+                'url' => $usage['url'],
+                'key' => $usage['key'],
+            ],
+            array_filter($usages, static fn (array $usage): bool => ! $usage['owner']),
+        ));
+    }
+
+    /**
+     * Promosikan upload sementara menjadi permanen bila nyata direferensikan.
+     * Titik integrasi untuk jalur simpan konten (Post/Page/beranda/dll) agar
+     * media yang baru dipakai tidak lagi berstatus sementara; prune juga
+     * mempromosikan saat menemukan referensi, jadi ini pertahanan berlapis.
+     */
+    public function promoteIfReferenced(Media $media): bool
+    {
+        if ($media->model_type !== MediaLibraryItem::class) {
+            return false;
+        }
+
+        $item = MediaLibraryItem::query()->find($media->model_id);
+
+        if (! $item instanceof MediaLibraryItem || ! $item->is_temporary) {
+            return false;
+        }
+
+        if ($this->blockingUsagesFor($media) === []) {
+            return false;
+        }
+
+        $item->update(['is_temporary' => false]);
+
+        return true;
+    }
+
+    /**
+     * Promosikan semua upload sementara yang kini nyata direferensikan.
+     * Dipanggil setelah jalur simpan konten utama (Post/Page) berhasil,
+     * agar media yang baru dipakai tidak lagi berstatus sementara dan
+     * tidak bergantung pada promosi saat prune. Mengembalikan jumlah item
+     * yang dipromosikan.
+     */
+    public function promoteReferencedTemporaryMedia(): int
+    {
+        $temporaryItems = MediaLibraryItem::query()
+            ->with('media')
+            ->where('is_temporary', true)
+            ->get();
+
+        $allMedia = $temporaryItems
+            ->flatMap(fn (MediaLibraryItem $item) => $item->media)
+            ->values();
+
+        if ($allMedia->isEmpty()) {
+            return 0;
+        }
+
+        $usagesByMediaId = $this->collectUsages($allMedia);
+        $promotedCount = 0;
+
+        foreach ($temporaryItems as $item) {
+            $isReferenced = $item->media->contains(
+                fn (Media $media): bool => collect($usagesByMediaId[$media->id] ?? [])
+                    ->contains(fn (array $usage): bool => ! $usage['owner']),
+            );
+
+            if ($isReferenced) {
+                $item->update(['is_temporary' => false]);
+                $promotedCount++;
+            }
+        }
+
+        return $promotedCount;
+    }
+
+    /**
+     * @param  Collection<int, Media>  $mediaItems
+     * @return array<int, list<array{key: string, type: string, label: string, url: ?string, owner: bool}>>
+     */
+    private function collectUsages(Collection $mediaItems, ?User $viewer = null): array
     {
         if ($mediaItems->isEmpty()) {
             return [];
@@ -48,20 +177,22 @@ class MediaUsageFinder
 
         // Kumpulkan seluruh path & URL kandidat untuk filter query database yang hemat memori.
         $needlesByMediaId = [];
-        $allPathNeedles = [];
+        $allPrefilterNeedles = [];
+        $allFileNameTokens = [];
 
         foreach ($mediaItems as $media) {
-            $fullUrl = $media->getUrl();
-            $pathUrl = (string) (parse_url($fullUrl, PHP_URL_PATH) ?: $fullUrl);
-            $pair = array_values(array_unique(array_filter([$fullUrl, $pathUrl])));
-            $needlesByMediaId[$media->id] = $pair;
+            $needles = $this->needlesFor($media);
+            $needlesByMediaId[$media->id] = $needles['verify'];
+            $allPrefilterNeedles = [...$allPrefilterNeedles, ...$needles['prefilter']];
 
-            if ($pathUrl !== '') {
-                $allPathNeedles[] = $pathUrl;
+            if ($needles['file_name'] !== '') {
+                $allFileNameTokens[] = $needles['file_name'];
             }
         }
 
-        $uniquePathNeedles = array_values(array_unique($allPathNeedles));
+        $uniquePrefilterNeedles = array_values(array_unique($allPrefilterNeedles));
+        $uniqueFileNameTokens = array_values(array_unique($allFileNameTokens));
+        $mediaIds = $mediaItems->pluck('id')->all();
 
         $postIds = $mediaItems
             ->filter(fn (Media $m): bool => $m->model_type === Post::class)
@@ -108,109 +239,170 @@ class MediaUsageFinder
             : collect();
 
         $testimonialsByPhotoMedia = Testimonial::query()
-            ->whereIn('photo_media_id', $mediaItems->pluck('id')->all())
+            ->whereIn('photo_media_id', $mediaIds)
             ->get(['id', 'author_name', 'photo_media_id'])
             ->groupBy('photo_media_id');
 
-        // Hanya tarik baris yang nyata mengandung salah satu path media pada batch halaman ini.
-        $postBodies = $uniquePathNeedles === []
-            ? collect()
-            : PostTranslation::query()
-                ->with(['post' => fn ($q) => $q->withTrashed()])
-                ->whereNotNull('body')
-                ->where(function (Builder $query) use ($uniquePathNeedles): void {
-                    foreach ($uniquePathNeedles as $needle) {
-                        $query->orWhereRaw("LOWER(body) LIKE ? ESCAPE '\\'", [SqlLike::contains($needle)]);
-                    }
-                })
-                ->get(['post_id', 'language_id', 'title', 'body']);
-
-        $pageTranslations = $uniquePathNeedles === []
-            ? collect()
-            : PageTranslation::query()
-                ->where(function ($query) use ($uniquePathNeedles): void {
-                    foreach ($uniquePathNeedles as $needle) {
-                        $fileName = basename($needle);
-                        $token = $fileName !== '' ? $fileName : $needle;
-                        $query->orWhereRaw("LOWER(CAST(content AS TEXT)) LIKE ? ESCAPE '\\'", [SqlLike::contains($token)]);
-                    }
-                })
-                ->get(['page_id', 'language_id', 'title', 'content']);
-
-        $pagesWithHero = $uniquePathNeedles === []
+        // Hanya tarik baris yang nyata mengandung salah satu path media pada batch ini.
+        $postBodies = $uniquePrefilterNeedles === []
             ? collect()
             : $this->whereMatchesNeedles(
-                Page::query()->with('translations')->whereNotNull('hero_image'),
-                "LOWER(hero_image) LIKE ? ESCAPE '\\'",
-                $uniquePathNeedles,
-            )->get(['id', 'hero_image']);
+                PostTranslation::query()
+                    ->with(['post' => fn ($q) => $q->withTrashed()])
+                    ->whereNotNull('body'),
+                ['body'],
+                $uniquePrefilterNeedles,
+            )->get(['post_id', 'language_id', 'title', 'body']);
 
-        $galleryImages = $uniquePathNeedles === []
+        // JSON content dicari lewat token nama berkas (slash ter-escape di JSON
+        // mentah), lalu diverifikasi di PHP terhadap seluruh struktur content —
+        // bukan hanya key `html` — plus hero_cta_link sebagai URL mentah.
+        $pageTranslations = ($uniqueFileNameTokens === [] && $uniquePrefilterNeedles === [])
+            ? collect()
+            : PageTranslation::query()
+                ->with(['page' => fn ($q) => $q->withTrashed()])
+                ->where(function ($query) use ($uniqueFileNameTokens, $uniquePrefilterNeedles): void {
+                    foreach ($uniqueFileNameTokens as $token) {
+                        $query->orWhereRaw("LOWER(CAST(content AS TEXT)) LIKE ? ESCAPE '\\'", [SqlLike::contains($token)]);
+                    }
+
+                    foreach ($uniquePrefilterNeedles as $needle) {
+                        $query->orWhereRaw("LOWER(hero_cta_link) LIKE ? ESCAPE '\\'", [SqlLike::contains($needle)]);
+                    }
+                })
+                ->get(['page_id', 'language_id', 'title', 'content', 'hero_cta_link']);
+
+        // hero_image halaman di Sampah tetap retained: halaman bisa dipulihkan.
+        $pagesWithHero = $uniquePrefilterNeedles === []
+            ? collect()
+            : $this->whereMatchesNeedles(
+                Page::withTrashed()->with('translations')->whereNotNull('hero_image'),
+                ['hero_image'],
+                $uniquePrefilterNeedles,
+            )->get(['id', 'hero_image', 'deleted_at']);
+
+        // Revisi retained (maks. 50 per terjemahan) dapat dipulihkan, jadi
+        // referensi di body maupun payload JSON sama-sama menghalangi hapus.
+        $revisions = ($uniqueFileNameTokens === [] && $uniquePrefilterNeedles === [])
+            ? collect()
+            : ContentRevision::query()
+                ->where(function ($query) use ($uniqueFileNameTokens, $uniquePrefilterNeedles): void {
+                    foreach ($uniquePrefilterNeedles as $needle) {
+                        $query->orWhereRaw("LOWER(body) LIKE ? ESCAPE '\\'", [SqlLike::contains($needle)]);
+                    }
+
+                    foreach ($uniqueFileNameTokens as $token) {
+                        $query->orWhereRaw("LOWER(CAST(payload AS TEXT)) LIKE ? ESCAPE '\\'", [SqlLike::contains($token)]);
+                    }
+                })
+                ->get(['id', 'revisionable_type', 'revisionable_id', 'title', 'body', 'payload']);
+
+        $revisionPostIds = $revisions
+            ->where('revisionable_type', Post::class)
+            ->pluck('revisionable_id')
+            ->unique()
+            ->values();
+
+        $revisionPageIds = $revisions
+            ->where('revisionable_type', Page::class)
+            ->pluck('revisionable_id')
+            ->unique()
+            ->values();
+
+        $revisionPostsById = $revisionPostIds->isNotEmpty()
+            ? Post::withTrashed()->whereIn('id', $revisionPostIds)->get(['id', 'author_id', 'deleted_at'])->keyBy('id')
+            : collect();
+
+        $revisionPagesById = $revisionPageIds->isNotEmpty()
+            ? Page::withTrashed()->whereIn('id', $revisionPageIds)->get(['id', 'deleted_at'])->keyBy('id')
+            : collect();
+
+        $galleryImages = $uniquePrefilterNeedles === []
             ? collect()
             : $this->whereMatchesNeedles(
                 GalleryImage::query()->with('gallery.translations'),
-                "LOWER(path) LIKE ? ESCAPE '\\'",
-                $uniquePathNeedles,
+                ['path'],
+                $uniquePrefilterNeedles,
             )->get(['id', 'gallery_id', 'path']);
 
-        $widgetTranslations = $uniquePathNeedles === []
+        $widgetTranslations = $uniquePrefilterNeedles === []
             ? collect()
             : $this->whereMatchesNeedles(
                 WidgetTranslation::query()->whereNotNull('content'),
-                "LOWER(content) LIKE ? ESCAPE '\\'",
-                $uniquePathNeedles,
+                ['content'],
+                $uniquePrefilterNeedles,
             )->get(['id', 'widget_id', 'title', 'content']);
 
-        $menuItems = $uniquePathNeedles === []
+        $widgets = $uniqueFileNameTokens === []
+            ? collect()
+            : $this->whereJsonTextMatchesTokens(Widget::query(), 'config', $uniqueFileNameTokens)
+                ->get(['id', 'config']);
+
+        $menuItems = $uniquePrefilterNeedles === []
             ? collect()
             : $this->whereMatchesNeedles(
-                MenuItem::query()->with('translations')->whereNotNull('url'),
-                "LOWER(url) LIKE ? ESCAPE '\\'",
-                $uniquePathNeedles,
-            )->get(['id', 'menu_id', 'url']);
+                MenuItem::query()->with('translations'),
+                ['url', 'link_ref'],
+                $uniquePrefilterNeedles,
+            )->get(['id', 'menu_id', 'url', 'link_ref']);
 
-        $banners = $uniquePathNeedles === []
+        $banners = $uniquePrefilterNeedles === []
             ? collect()
             : $this->whereMatchesNeedles(
-                Banner::query()->whereNotNull('image_path'),
-                "LOWER(image_path) LIKE ? ESCAPE '\\'",
-                $uniquePathNeedles,
-            )->get(['id', 'title', 'image_path']);
+                Banner::query(),
+                ['image_path', 'video_path', 'cta_link', 'secondary_cta_link'],
+                $uniquePrefilterNeedles,
+            )->get(['id', 'title', 'image_path', 'video_path', 'cta_link', 'secondary_cta_link']);
 
-        $awards = $uniquePathNeedles === []
+        $awards = $uniquePrefilterNeedles === []
             ? collect()
             : $this->whereMatchesNeedles(
-                Award::query()->whereNotNull('image_path'),
-                "LOWER(image_path) LIKE ? ESCAPE '\\'",
-                $uniquePathNeedles,
-            )->get(['id', 'title', 'image_path']);
+                Award::query(),
+                ['image_path', 'link'],
+                $uniquePrefilterNeedles,
+            )->get(['id', 'title', 'image_path', 'link']);
 
-        $zones = $uniquePathNeedles === []
+        $zones = $uniquePrefilterNeedles === []
             ? collect()
             : $this->whereMatchesNeedles(
-                IntegrityZone::query()->whereNotNull('image_path'),
-                "LOWER(image_path) LIKE ? ESCAPE '\\'",
-                $uniquePathNeedles,
-            )->get(['id', 'title', 'image_path']);
+                IntegrityZone::query(),
+                ['image_path', 'link'],
+                $uniquePrefilterNeedles,
+            )->get(['id', 'title', 'image_path', 'link']);
 
-        $innovations = $uniquePathNeedles === []
+        $innovations = $uniquePrefilterNeedles === []
             ? collect()
             : $this->whereMatchesNeedles(
                 Innovation::query()->whereNotNull('link'),
-                "LOWER(link) LIKE ? ESCAPE '\\'",
-                $uniquePathNeedles,
+                ['link'],
+                $uniquePrefilterNeedles,
             )->get(['id', 'title', 'link']);
 
-        $homepageLinks = $uniquePathNeedles === []
+        $homepageLinks = $uniquePrefilterNeedles === []
             ? collect()
             : $this->whereMatchesNeedles(
                 HomepageLink::query()->whereNotNull('url'),
-                "LOWER(url) LIKE ? ESCAPE '\\'",
-                $uniquePathNeedles,
+                ['url'],
+                $uniquePrefilterNeedles,
             )->get(['id', 'title', 'url']);
 
-        $site = app(SiteSettings::class);
-        $seo = app(SeoSettings::class);
+        $testimonialsByContent = $uniquePrefilterNeedles === []
+            ? collect()
+            : $this->whereMatchesNeedles(
+                Testimonial::query(),
+                ['content'],
+                $uniquePrefilterNeedles,
+            )->get(['id', 'author_name', 'content']);
+
+        $settingTranslations = $uniquePrefilterNeedles === []
+            ? collect()
+            : $this->whereMatchesNeedles(
+                SettingTranslation::query()->whereNotNull('value'),
+                ['value'],
+                $uniquePrefilterNeedles,
+            )->get(['id', 'key', 'value']);
+
+        $settingsValues = $this->settingsValues();
 
         $viewerAuthorScoped = UserRole::isAuthorScoped($viewer);
         $canViewPages = $viewer === null || $viewer->can('pages.viewAny');
@@ -223,7 +415,7 @@ class MediaUsageFinder
 
         foreach ($mediaItems as $media) {
             $usages = [];
-            $seenKeys = [];
+            $usageIndexByKey = [];
             $needles = $needlesByMediaId[$media->id] ?? [];
 
             $addUsage = static function (
@@ -232,18 +424,25 @@ class MediaUsageFinder
                 string $label,
                 ?string $url,
                 bool $allowed = true,
-            ) use (&$usages, &$seenKeys): void {
-                if (isset($seenKeys[$key])) {
+                bool $owner = false,
+            ) use (&$usages, &$usageIndexByKey): void {
+                if (isset($usageIndexByKey[$key])) {
+                    // Referensi eksternal pada entitas yang sama menaikkan
+                    // keterkaitan kepemilikan menjadi pemakaian penghalang.
+                    if ($usages[$usageIndexByKey[$key]]['owner'] && ! $owner) {
+                        $usages[$usageIndexByKey[$key]]['owner'] = false;
+                    }
+
                     return;
                 }
 
-                $seenKeys[$key] = true;
+                $usageIndexByKey[$key] = count($usages);
                 $usages[] = $allowed
-                    ? ['type' => $type, 'label' => $label, 'url' => $url]
-                    : ['type' => 'Restricted', 'label' => 'Digunakan pada bagian lain website', 'url' => null];
+                    ? ['key' => $key, 'type' => $type, 'label' => $label, 'url' => $url, 'owner' => $owner]
+                    : ['key' => $key, 'type' => 'Restricted', 'label' => 'Digunakan pada bagian lain website', 'url' => null, 'owner' => $owner];
             };
 
-            // 1. Keterkaitan model langsung
+            // 1. Keterkaitan model langsung (kepemilikan, bukan penghalang hapus)
             if ($media->model_type === Post::class) {
                 $post = $postsById->get((int) $media->model_id);
 
@@ -256,6 +455,7 @@ class MediaUsageFinder
                         "Konten: {$title}",
                         $post->trashed() ? null : route('admin.posts.edit', $post->id),
                         $allowed,
+                        owner: true,
                     );
                 }
             } elseif ($media->model_type === Page::class) {
@@ -269,6 +469,7 @@ class MediaUsageFinder
                         "Halaman: {$title}",
                         $page->trashed() ? null : route('admin.pages.edit', $page->id),
                         $canViewPages,
+                        owner: true,
                     );
                 }
             } elseif ($media->model_type === Testimonial::class) {
@@ -281,17 +482,22 @@ class MediaUsageFinder
                         "Testimoni: {$testimonial->author_name}",
                         route('admin.testimonials.index'),
                         $canViewTestimonials,
+                        owner: true,
                     );
                 }
             }
 
             foreach ($testimonialsByPhotoMedia->get($media->id, collect()) as $testimonial) {
+                $isOwner = $media->model_type === Testimonial::class
+                    && (int) $media->model_id === $testimonial->id;
+
                 $addUsage(
                     "testimonial:{$testimonial->id}",
                     'Testimonial',
                     "Testimoni: {$testimonial->author_name}",
                     route('admin.testimonials.index'),
                     $canViewTestimonials,
+                    owner: $isOwner,
                 );
             }
 
@@ -312,15 +518,16 @@ class MediaUsageFinder
             }
 
             foreach ($pageTranslations as $tr) {
-                $html = is_array($tr->content) ? (string) ($tr->content['html'] ?? '') : '';
+                $contentText = $this->jsonText($tr->content);
 
-                if ($html !== '' && $this->containsAny($html, $needles)) {
+                if ($this->containsAny($contentText, $needles)
+                    || $this->containsAny((string) $tr->hero_cta_link, $needles)) {
                     $title = $tr->title !== '' ? $tr->title : "Halaman #{$tr->page_id}";
                     $addUsage(
                         "page:{$tr->page_id}",
                         'Page',
                         "Halaman: {$title}",
-                        route('admin.pages.edit', $tr->page_id),
+                        ($tr->page !== null && $tr->page->trashed()) ? null : route('admin.pages.edit', $tr->page_id),
                         $canViewPages,
                     );
                 }
@@ -333,8 +540,53 @@ class MediaUsageFinder
                         "page:{$page->id}",
                         'Page',
                         "Halaman: {$title}",
-                        route('admin.pages.edit', $page->id),
+                        $page->trashed() ? null : route('admin.pages.edit', $page->id),
                         $canViewPages,
+                    );
+                }
+            }
+
+            foreach ($revisions as $revision) {
+                if (! $this->containsAny((string) $revision->body, $needles)
+                    && ! $this->containsAny($this->jsonText($revision->payload), $needles)) {
+                    continue;
+                }
+
+                $title = ($revision->title ?? '') !== '' ? $revision->title : 'Konten';
+                $label = "Riwayat revisi: {$title}";
+
+                if ($revision->revisionable_type === Post::class) {
+                    $post = $revisionPostsById->get((int) $revision->revisionable_id);
+                    $allowed = $post instanceof Post
+                        && (! $viewerAuthorScoped || ($viewer !== null && $post->author_id === $viewer->id));
+                    $addUsage(
+                        "revision:post:{$revision->revisionable_id}",
+                        'Revision',
+                        $label,
+                        ($post instanceof Post && ! $post->trashed())
+                            ? route('admin.posts.edit', $revision->revisionable_id)
+                            : null,
+                        $viewer === null || $allowed,
+                    );
+                } elseif ($revision->revisionable_type === Page::class) {
+                    $page = $revisionPagesById->get((int) $revision->revisionable_id);
+                    $addUsage(
+                        "revision:page:{$revision->revisionable_id}",
+                        'Revision',
+                        $label,
+                        ($page instanceof Page && ! $page->trashed())
+                            ? route('admin.pages.edit', $revision->revisionable_id)
+                            : null,
+                        $canViewPages,
+                    );
+                } else {
+                    // Revisi yatim/tipe tak dikenal: fail-closed, tetap menghalangi.
+                    $addUsage(
+                        "revision:unknown:{$revision->id}",
+                        'Revision',
+                        $label,
+                        null,
+                        $viewer === null,
                     );
                 }
             }
@@ -369,8 +621,21 @@ class MediaUsageFinder
                 }
             }
 
+            foreach ($widgets as $widget) {
+                if ($this->containsAny($this->jsonText($widget->config), $needles)) {
+                    $addUsage(
+                        "widget:{$widget->id}",
+                        'Widget',
+                        "Konfigurasi widget #{$widget->id}",
+                        route('admin.widgets.index'),
+                        $canViewAppearance,
+                    );
+                }
+            }
+
             foreach ($menuItems as $mi) {
-                if ($this->containsAny((string) $mi->url, $needles)) {
+                if ($this->containsAny((string) $mi->url, $needles)
+                    || $this->containsAny((string) $mi->link_ref, $needles)) {
                     $menuTr = $mi->translations->firstWhere('language_id', $langId)
                         ?? $mi->translations->first();
                     $mLabel = $menuTr !== null ? $menuTr->label : "Item Menu #{$mi->id}";
@@ -385,7 +650,10 @@ class MediaUsageFinder
             }
 
             foreach ($banners as $banner) {
-                if ($this->containsAny((string) $banner->image_path, $needles)) {
+                if ($this->containsAny((string) $banner->image_path, $needles)
+                    || $this->containsAny((string) $banner->video_path, $needles)
+                    || $this->containsAny((string) $banner->cta_link, $needles)
+                    || $this->containsAny((string) $banner->secondary_cta_link, $needles)) {
                     $addUsage(
                         "banner:{$banner->id}",
                         'Banner',
@@ -397,7 +665,8 @@ class MediaUsageFinder
             }
 
             foreach ($awards as $award) {
-                if ($this->containsAny((string) $award->image_path, $needles)) {
+                if ($this->containsAny((string) $award->image_path, $needles)
+                    || $this->containsAny((string) $award->link, $needles)) {
                     $addUsage(
                         "award:{$award->id}",
                         'Award',
@@ -409,7 +678,8 @@ class MediaUsageFinder
             }
 
             foreach ($zones as $zone) {
-                if ($this->containsAny((string) $zone->image_path, $needles)) {
+                if ($this->containsAny((string) $zone->image_path, $needles)
+                    || $this->containsAny((string) $zone->link, $needles)) {
                     $addUsage(
                         "zone:{$zone->id}",
                         'IntegrityZone',
@@ -444,17 +714,36 @@ class MediaUsageFinder
                 }
             }
 
-            foreach ([
-                'Logo Website' => $site->logo_path,
-                'Favicon Website' => $site->favicon_path,
-                'Media Hero Beranda' => $site->hero_media_path,
-                'Gambar OG SEO' => $seo->og_default_image_path,
-            ] as $settingLabel => $settingPath) {
-                if (is_string($settingPath) && $settingPath !== '' && $this->containsAny($settingPath, $needles)) {
+            foreach ($testimonialsByContent as $testimonial) {
+                if ($this->containsAny((string) $testimonial->content, $needles)) {
                     $addUsage(
-                        "setting:{$settingLabel}",
+                        "testimonial:{$testimonial->id}",
+                        'Testimonial',
+                        "Testimoni: {$testimonial->author_name}",
+                        route('admin.testimonials.index'),
+                        $canViewTestimonials,
+                    );
+                }
+            }
+
+            foreach ($settingTranslations as $settingTranslation) {
+                if ($this->containsAny((string) $settingTranslation->value, $needles)) {
+                    $addUsage(
+                        "setting_translation:{$settingTranslation->key}",
                         'Setting',
-                        "Pengaturan: {$settingLabel}",
+                        'Pengaturan: Terjemahan website',
+                        null,
+                        $canViewSettings,
+                    );
+                }
+            }
+
+            foreach ($settingsValues as $setting) {
+                if ($this->containsAny($setting['value'], $needles)) {
+                    $addUsage(
+                        $setting['key'],
+                        'Setting',
+                        "Pengaturan: {$setting['label']}",
                         null,
                         $canViewSettings,
                     );
@@ -468,18 +757,167 @@ class MediaUsageFinder
     }
 
     /**
+     * Varian URL/path yang mungkin tersimpan sebagai referensi mentah:
+     * URL penuh, path absolut, path relatif, bentuk ter-encode per segmen,
+     * dan direktori media (mencakup URL konversi/responsive di bawahnya).
+     *
+     * @return array{verify: list<string>, prefilter: list<string>, file_name: string}
+     */
+    private function needlesFor(Media $media): array
+    {
+        $fullUrl = $media->getUrl();
+        $pathUrl = (string) (parse_url($fullUrl, PHP_URL_PATH) ?: $fullUrl);
+        $relativePath = ltrim($pathUrl, '/');
+        $encodedPath = implode('/', array_map(
+            static fn (string $segment): string => rawurlencode($segment),
+            explode('/', $pathUrl),
+        ));
+
+        // Path generator bawaan: {media_id}/{file_name} (+ conversions/ di
+        // bawahnya). Direktori hanya dipakai bila segmen terakhirnya memang
+        // ID media ini, agar tidak menyapu berkas media lain. Bila direktori
+        // tersedia, ia mencakup seluruh varian path di atas sehingga cukup
+        // menjadi needle prefilter query.
+        $directory = dirname($pathUrl);
+        $directoryNeedles = basename($directory) === (string) $media->id
+            ? [$directory.'/', ltrim($directory, '/').'/']
+            : [];
+
+        $prefilter = $directoryNeedles !== []
+            ? $directoryNeedles
+            : [$pathUrl, $relativePath, $encodedPath];
+
+        $prefilter = array_values(array_unique(array_filter($prefilter)));
+        $verify = array_values(array_unique(array_filter([
+            $fullUrl,
+            $pathUrl,
+            $relativePath,
+            $encodedPath,
+            ...$directoryNeedles,
+        ])));
+
+        return [
+            'verify' => $verify,
+            'prefilter' => $prefilter,
+            'file_name' => basename($pathUrl),
+        ];
+    }
+
+    /**
+     * Seluruh nilai string (termasuk di dalam array/JSON string) dari
+     * settings website, agar referensi beranda/pengaturan tidak terlewat
+     * hanya karena tersimpan di properti selain logo/hero/OG.
+     *
+     * @return list<array{key: string, label: string, value: string}>
+     */
+    private function settingsValues(): array
+    {
+        $knownLabels = [
+            'logo_path' => 'Logo Website',
+            'favicon_path' => 'Favicon Website',
+            'hero_media_path' => 'Media Hero Beranda',
+            'og_default_image_path' => 'Gambar OG SEO',
+        ];
+
+        $values = [];
+
+        foreach ([SiteSettings::class, SeoSettings::class, WhatsappSettings::class] as $settingsClass) {
+            try {
+                $settings = app($settingsClass);
+            } catch (Throwable) {
+                // Settings belum termigrasi/terisi di lingkungan ini: lewati
+                // grup tersebut agar prune/force-delete tidak ikut crash.
+                continue;
+            }
+
+            foreach (get_object_vars($settings) as $property => $value) {
+                foreach ($this->flattenStrings($value) as $stringValue) {
+                    if ($stringValue === '') {
+                        continue;
+                    }
+
+                    $values[] = [
+                        'key' => 'setting:'.class_basename($settings::class).':'.$property,
+                        'label' => $knownLabels[$property] ?? 'Pengaturan Website',
+                        'value' => $stringValue,
+                    ];
+                }
+            }
+        }
+
+        return $values;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function flattenStrings(mixed $value): array
+    {
+        if (is_string($value)) {
+            return [$value];
+        }
+
+        if (! is_array($value)) {
+            return [];
+        }
+
+        $strings = [];
+
+        foreach ($value as $item) {
+            $strings = [...$strings, ...$this->flattenStrings($item)];
+        }
+
+        return $strings;
+    }
+
+    /**
+     * Teks JSON tanpa escape slash agar URL di dalamnya cocok dengan needle.
+     */
+    private function jsonText(mixed $value): string
+    {
+        if (is_string($value)) {
+            return $value;
+        }
+
+        if (! is_array($value)) {
+            return '';
+        }
+
+        return (string) json_encode($value, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+    }
+
+    /**
      * @template TModel of \Illuminate\Database\Eloquent\Model
      *
      * @param  Builder<TModel>  $query
-     * @param  literal-string  $sqlCondition
+     * @param  list<literal-string>  $columns  Nama kolom literal dari kode, bukan input pengguna.
      * @param  list<string>  $needles
      * @return Builder<TModel>
      */
-    private function whereMatchesNeedles(Builder $query, string $sqlCondition, array $needles): Builder
+    private function whereMatchesNeedles(Builder $query, array $columns, array $needles): Builder
     {
-        return $query->where(function ($sub) use ($sqlCondition, $needles): void {
-            foreach ($needles as $needle) {
-                $sub->orWhereRaw($sqlCondition, [SqlLike::contains($needle)]);
+        return $query->where(function ($sub) use ($columns, $needles): void {
+            foreach ($columns as $column) {
+                foreach ($needles as $needle) {
+                    $sub->orWhereRaw("LOWER({$column}) LIKE ? ESCAPE '\\'", [SqlLike::contains($needle)]);
+                }
+            }
+        });
+    }
+
+    /**
+     * @template TModel of \Illuminate\Database\Eloquent\Model
+     *
+     * @param  Builder<TModel>  $query
+     * @param  literal-string  $column  Nama kolom JSON literal dari kode, bukan input pengguna.
+     * @param  list<string>  $tokens
+     * @return Builder<TModel>
+     */
+    private function whereJsonTextMatchesTokens(Builder $query, string $column, array $tokens): Builder
+    {
+        return $query->where(function ($sub) use ($column, $tokens): void {
+            foreach ($tokens as $token) {
+                $sub->orWhereRaw("LOWER(CAST({$column} AS TEXT)) LIKE ? ESCAPE '\\'", [SqlLike::contains($token)]);
             }
         });
     }
@@ -489,8 +927,12 @@ class MediaUsageFinder
      */
     private function containsAny(string $haystack, array $needles): bool
     {
+        if ($haystack === '') {
+            return false;
+        }
+
         foreach ($needles as $needle) {
-            if ($needle !== '' && str_contains($haystack, $needle)) {
+            if ($needle !== '' && mb_stripos($haystack, $needle) !== false) {
                 return true;
             }
         }
