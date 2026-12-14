@@ -1,5 +1,6 @@
 import { router } from '@inertiajs/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { AutosaveFlushResult } from '@/hooks/use-local-autosave';
 
 type UseUnsavedChangesGuardOptions = {
     /** Apakah form memiliki perubahan yang belum disimpan ke server. */
@@ -12,9 +13,25 @@ type UseUnsavedChangesGuardOptions = {
      * ke pemanggil agar dialog memperingatkan hasil yang belum pasti.
      */
     isProcessing: boolean;
-    /** Callback opsional untuk mengamankan draf lokal tepat sebelum keluar. */
-    onBeforeLeave?: () => void;
+    /**
+     * Apakah dialog saat ini merender klaim draf lokal tercadangkan (aman).
+     * Bila false, tombol keluar sudah berupa konfirmasi risiko kehilangan data.
+     */
+    isAutosaveSafe?: boolean;
+    /**
+     * Callback opsional untuk mengamankan draf lokal tepat sebelum keluar.
+     * Bila mengembalikan AutosaveFlushResult, hasil flush final diperiksa
+     * sebelum navigasi benar-benar dijalankan.
+     */
+    onBeforeLeave?: () => AutosaveFlushResult | void;
 };
+
+function isVerifiedFlushResult(result: AutosaveFlushResult | void): boolean {
+    return (
+        result !== undefined &&
+        (result.status === 'verified' || result.status === 'already-current')
+    );
+}
 
 /**
  * Menjaga pekerjaan editor agar tidak hilang saat pengguna berpindah halaman
@@ -23,16 +40,28 @@ type UseUnsavedChangesGuardOptions = {
 export function useUnsavedChangesGuard({
     isDirty,
     isProcessing,
+    isAutosaveSafe,
     onBeforeLeave,
 }: UseUnsavedChangesGuardOptions) {
     const [pendingUrl, setPendingUrl] = useState<string | null>(null);
     const isDirtyRef = useRef(isDirty);
+    const isProcessingRef = useRef(isProcessing);
+    const isAutosaveSafeRef = useRef(isAutosaveSafe);
     const onBeforeLeaveRef = useRef(onBeforeLeave);
     const bypassRef = useRef(false);
+    // True hanya bila dialog dibuka dalam mode "aman" (flush awal terverifikasi
+    // dan tidak sedang processing) serta belum beralih ke peringatan risiko.
+    const dialogSafeConsentOnlyRef = useRef(false);
 
     useEffect(() => {
         isDirtyRef.current = isDirty;
+        isProcessingRef.current = isProcessing;
+        isAutosaveSafeRef.current = isAutosaveSafe;
         onBeforeLeaveRef.current = onBeforeLeave;
+
+        if (isProcessing || isAutosaveSafe === false) {
+            dialogSafeConsentOnlyRef.current = false;
+        }
     });
 
     useEffect(() => {
@@ -58,7 +87,9 @@ export function useUnsavedChangesGuard({
             }
 
             // Amankan ketikan terakhir ke draf lokal sebelum meminta konfirmasi.
-            onBeforeLeaveRef.current?.();
+            const initialFlush = onBeforeLeaveRef.current?.();
+            dialogSafeConsentOnlyRef.current =
+                !isProcessingRef.current && isVerifiedFlushResult(initialFlush);
             setPendingUrl(visit.url.toString());
             event.preventDefault();
 
@@ -83,6 +114,7 @@ export function useUnsavedChangesGuard({
     }, []);
 
     const cancelLeave = useCallback(() => {
+        dialogSafeConsentOnlyRef.current = false;
         setPendingUrl(null);
     }, []);
 
@@ -92,7 +124,26 @@ export function useUnsavedChangesGuard({
         }
 
         const targetUrl = pendingUrl;
-        onBeforeLeaveRef.current?.();
+        const userConsentedOnlyToSafeLeave =
+            dialogSafeConsentOnlyRef.current &&
+            !isProcessingRef.current &&
+            (isAutosaveSafeRef.current ?? true);
+        const finalFlush = onBeforeLeaveRef.current?.();
+        const finalFlushIsSafe =
+            !isProcessingRef.current && isVerifiedFlushResult(finalFlush);
+
+        // Bila dialog awal mengklaim draf aman tetapi flush konfirmasi final
+        // ternyata gagal/skipped (mis. storage gagal, snapshot tertimpa tab
+        // lain, atau logout lintas tab), jangan keluar diam-diam: perbarui
+        // dialog ke peringatan risiko dan minta konfirmasi eksplisit. Jika
+        // pengguna sebelumnya sudah menekan tombol risiko, lanjut tanpa loop.
+        if (userConsentedOnlyToSafeLeave && !finalFlushIsSafe) {
+            dialogSafeConsentOnlyRef.current = false;
+
+            return;
+        }
+
+        dialogSafeConsentOnlyRef.current = false;
         bypassRef.current = true;
         setPendingUrl(null);
         router.visit(targetUrl, {

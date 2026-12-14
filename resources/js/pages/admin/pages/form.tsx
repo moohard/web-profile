@@ -319,6 +319,7 @@ export default function PageForm({
     const unsavedGuard = useUnsavedChangesGuard({
         isDirty: form.isDirty,
         isProcessing: form.processing,
+        isAutosaveSafe: autosave.snapshotState.status === 'verified-current',
         onBeforeLeave: () => autosave.flush(),
     });
 

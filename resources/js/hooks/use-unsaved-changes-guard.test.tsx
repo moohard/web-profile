@@ -213,4 +213,118 @@ describe('useUnsavedChangesGuard', () => {
         window.dispatchEvent(event);
         expect(event.defaultPrevented).toBe(true);
     });
+
+    it('menahan navigasi dan meminta konfirmasi risiko bila flush awal aman tetapi flush konfirmasi final gagal atau skipped, tanpa loop setelah dikonfirmasi', () => {
+        const onBeforeLeave = vi
+            .fn()
+            .mockReturnValueOnce({
+                status: 'verified',
+                savedAt: 1_000,
+                fingerprint: '{"judul":"aman"}',
+            })
+            .mockReturnValueOnce({
+                status: 'failed',
+                reason: 'storage-error',
+                fingerprint: '{"judul":"aman"}',
+            })
+            .mockReturnValueOnce({
+                status: 'failed',
+                reason: 'storage-error',
+                fingerprint: '{"judul":"aman"}',
+            });
+
+        const { result } = renderHook(() =>
+            useUnsavedChangesGuard({
+                isDirty: true,
+                isProcessing: false,
+                onBeforeLeave,
+            }),
+        );
+
+        triggerBeforeVisit('http://localhost/admin');
+        expect(result.current.pendingUrl).toBe('http://localhost/admin');
+        expect(onBeforeLeave).toHaveBeenCalledTimes(1);
+
+        // Klik pertama saat dialog masih mengklaim aman, tetapi flush final gagal:
+        // navigasi wajib ditahan agar dialog beralih ke konfirmasi risiko.
+        act(() => {
+            result.current.confirmLeave();
+        });
+
+        expect(onBeforeLeave).toHaveBeenCalledTimes(2);
+        expect(visitSpy).not.toHaveBeenCalled();
+        expect(result.current.pendingUrl).toBe('http://localhost/admin');
+
+        // Klik kedua setelah pengguna melihat peringatan risiko kehilangan data:
+        // tidak boleh membuat loop dialog walau storage masih gagal.
+        act(() => {
+            result.current.confirmLeave();
+        });
+
+        expect(onBeforeLeave).toHaveBeenCalledTimes(3);
+        expect(result.current.pendingUrl).toBeNull();
+        expect(visitSpy).toHaveBeenCalledTimes(1);
+        expect(visitSpy).toHaveBeenCalledWith(
+            'http://localhost/admin',
+            expect.objectContaining({ onFinish: expect.any(Function) }),
+        );
+    });
+
+    it('menahan navigasi saat flush awal aman lalu flush final skipped karena logout lintas tab', () => {
+        const onBeforeLeave = vi
+            .fn()
+            .mockReturnValueOnce({
+                status: 'already-current',
+                savedAt: 1_000,
+                fingerprint: '{"judul":"aman"}',
+            })
+            .mockReturnValueOnce({
+                status: 'skipped',
+                reason: 'logged-out',
+                fingerprint: '{"judul":"aman"}',
+            });
+
+        const { result } = renderHook(() =>
+            useUnsavedChangesGuard({
+                isDirty: true,
+                isProcessing: false,
+                onBeforeLeave,
+            }),
+        );
+
+        triggerBeforeVisit('http://localhost/admin/media');
+
+        act(() => {
+            result.current.confirmLeave();
+        });
+
+        expect(visitSpy).not.toHaveBeenCalled();
+        expect(result.current.pendingUrl).toBe('http://localhost/admin/media');
+    });
+
+    it('langsung keluar tanpa loop bila flush pertama sudah gagal sejak dialog pertama dibuka', () => {
+        const onBeforeLeave = vi.fn().mockReturnValue({
+            status: 'failed',
+            reason: 'storage-error',
+            fingerprint: '{"judul":"gagal"}',
+        });
+
+        const { result } = renderHook(() =>
+            useUnsavedChangesGuard({
+                isDirty: true,
+                isProcessing: false,
+                onBeforeLeave,
+            }),
+        );
+
+        triggerBeforeVisit('http://localhost/admin');
+        expect(result.current.pendingUrl).toBe('http://localhost/admin');
+
+        act(() => {
+            result.current.confirmLeave();
+        });
+
+        expect(result.current.pendingUrl).toBeNull();
+        expect(visitSpy).toHaveBeenCalledTimes(1);
+    });
 });

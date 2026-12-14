@@ -97,47 +97,42 @@ function fingerprintOf(value: unknown): string | null {
 }
 
 /**
- * Verifikasi snapshot di storage benar-benar memuat fingerprint ini.
- * Mengembalikan savedAt snapshot bila cocok, null bila tidak ada, berbeda,
- * atau storage tak terbaca. Tanpa baca-ulang ini, "sudah tersimpan" hanya
- * asumsi — snapshot bisa terhapus/ditimpa tab lain.
+ * Verifikasi snapshot di storage benar-benar memuat fingerprint ini DAN
+ * masih layak dipulihkan menurut aturan yang sama persis dengan readBackup()
+ * (skema, savedAt valid, belum lewat TTL 7 hari, baseVersion & baseLockVersion
+ * valid, aturan fallback serverEpoch, serta kecocokan token lock sesi).
+ * Mengembalikan savedAt snapshot bila lolos semua syarat, null bila tidak.
  */
 function verifiedSnapshotSavedAt(
     key: string,
     fingerprint: string,
+    serverEpoch: number | null,
+    now: number,
+    expectedLockBase?: number | null,
 ): number | null {
-    let raw: string | null;
+    const snapshot = readRecoverableSnapshot<unknown>(
+        key,
+        serverEpoch,
+        now,
+        false,
+    );
 
-    try {
-        raw = window.localStorage.getItem(key);
-    } catch {
+    if (snapshot === null) {
         return null;
     }
 
-    if (!raw) {
+    if (fingerprintOf(snapshot.data) !== fingerprint) {
         return null;
     }
 
-    try {
-        const parsed = JSON.parse(raw) as {
-            version?: unknown;
-            savedAt?: unknown;
-            data?: unknown;
-        };
-
-        if (
-            parsed.version !== AUTOSAVE_SCHEMA_VERSION ||
-            typeof parsed.savedAt !== 'number' ||
-            !('data' in parsed) ||
-            fingerprintOf(parsed.data) !== fingerprint
-        ) {
-            return null;
-        }
-
-        return parsed.savedAt;
-    } catch {
+    if (
+        expectedLockBase !== undefined &&
+        snapshot.baseLockVersion !== expectedLockBase
+    ) {
         return null;
     }
+
+    return snapshot.savedAt;
 }
 
 /**
@@ -313,10 +308,17 @@ function parseEpoch(value: string | null): number | null {
     return Number.isNaN(epoch) ? null : epoch;
 }
 
-function readBackup<T>(
+/**
+ * Validator tunggal kelayakan pemulihan snapshot — dipakai bersama oleh
+ * readBackup() saat mount dan verifiedSnapshotSavedAt() saat dedup/flush,
+ * sehingga tidak pernah ada snapshot yang diklaim already-current padahal
+ * akan ditolak atau dihapus saat halaman dimuat ulang.
+ */
+function readRecoverableSnapshot<T>(
     key: string,
     serverEpoch: number | null,
     now: number,
+    removeIfExpired: boolean,
 ): AutosaveBackup<T> | null {
     if (typeof window === 'undefined') {
         return null;
@@ -407,13 +409,14 @@ function readBackup<T>(
         baseLockVersion = snapshot.baseLockVersion;
     }
 
-    // Kedaluwarsa: lebih tua dari TTL — hapus dari storage agar tak
-    // menumpuk, bukan sekadar diabaikan.
+    // Kedaluwarsa: lebih tua dari TTL.
     if (now - snapshot.savedAt > AUTOSAVE_TTL_MS) {
-        try {
-            window.localStorage.removeItem(key);
-        } catch {
-            // Abaikan; snapshot tetap ditolak di bawah.
+        if (removeIfExpired) {
+            try {
+                window.localStorage.removeItem(key);
+            } catch {
+                // Abaikan; snapshot tetap ditolak di bawah.
+            }
         }
 
         return null;
@@ -437,6 +440,18 @@ function readBackup<T>(
         baseVersion,
         baseLockVersion,
     };
+}
+
+function readBackup<T>(
+    key: string,
+    serverEpoch: number | null,
+    now: number,
+): AutosaveBackup<T> | null {
+    return readRecoverableSnapshot<T>(key, serverEpoch, now, true);
+}
+
+function currentTimestampMs(): number {
+    return Date.now();
 }
 
 /**
@@ -609,9 +624,16 @@ export function useLocalAutosave<T>(
             // pending dan terverifikasi di storage, jadi ketikan terkini
             // memang sudah tercadangkan sebagai backup itu sendiri.
             if (backupRef.current !== null) {
+                const now = Date.now();
                 const backupSavedAt =
                     fingerprintOf(backupRef.current.data) === serialized
-                        ? verifiedSnapshotSavedAt(key, serialized)
+                        ? verifiedSnapshotSavedAt(
+                              key,
+                              serialized,
+                              serverEpochRef.current,
+                              now,
+                              backupRef.current.baseLockVersion,
+                          )
                         : null;
 
                 if (backupSavedAt !== null) {
@@ -649,11 +671,17 @@ export function useLocalAutosave<T>(
 
             // Autosave nonaktif (mis. submit sedang berjalan): hanya aman
             // bila snapshot terverifikasi di storage persis memuat isi
-            // terkini. Snapshot lama untuk isi berbeda tidak cukup.
+            // terkini dan belum melewati TTL / syarat recoverability.
             if (!enabledRef.current) {
                 const savedAt =
                     lastWrittenRef.current === serialized
-                        ? verifiedSnapshotSavedAt(key, serialized)
+                        ? verifiedSnapshotSavedAt(
+                              key,
+                              serialized,
+                              serverEpochRef.current,
+                              Date.now(),
+                              baseLockRef.current,
+                          )
                         : null;
 
                 return record(
@@ -672,10 +700,17 @@ export function useLocalAutosave<T>(
             }
 
             // Isi tak berubah sejak tulis terakhir: tetap verifikasi
-            // baca-ulang, karena snapshot bisa terhapus/ditimpa tab lain.
-            // Bila tak terverifikasi, lanjut menulis ulang di bawah.
+            // baca-ulang (termasuk TTL & validitas token), karena snapshot
+            // bisa terhapus/ditimpa tab lain atau kedaluwarsa. Bila tak
+            // terverifikasi, lanjut menulis ulang (refresh) di bawah.
             if (lastWrittenRef.current === serialized) {
-                const savedAt = verifiedSnapshotSavedAt(key, serialized);
+                const savedAt = verifiedSnapshotSavedAt(
+                    key,
+                    serialized,
+                    serverEpochRef.current,
+                    Date.now(),
+                    baseLockRef.current,
+                );
 
                 if (savedAt !== null) {
                     return record({
@@ -945,9 +980,14 @@ export function useLocalAutosave<T>(
             lastFlushResult.status === 'verified' ||
             lastFlushResult.status === 'already-current'
         ) {
+            const withinTtl =
+                currentTimestampMs() - lastFlushResult.savedAt <=
+                AUTOSAVE_TTL_MS;
+
             snapshotState =
                 currentFingerprint !== null &&
-                lastFlushResult.fingerprint === currentFingerprint
+                lastFlushResult.fingerprint === currentFingerprint &&
+                withinTtl
                     ? {
                           status: 'verified-current',
                           savedAt: lastFlushResult.savedAt,

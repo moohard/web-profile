@@ -1901,4 +1901,149 @@ describe('status flush autosave (klaim aman hanya untuk snapshot terverifikasi)'
         expect(result.current.snapshotState.status).toBe('failed');
         expect(result.current.lastSavedAt).toBeNull();
     });
+
+    it('snapshot identik yang melewati TTL 7 hari tidak diklaim already-current, di-refresh saat masih dirty, dan tetap pulih setelah reload', () => {
+        vi.useFakeTimers();
+        const t0 = Date.parse('2026-12-12T10:00:00Z');
+        vi.setSystemTime(t0);
+
+        try {
+            const { result, rerender, unmount } = renderHook(
+                ({ enabled }: { enabled: boolean }) =>
+                    useLocalAutosave(
+                        { judul: 'draft tahan melintasi 7 hari' },
+                        {
+                            key: KEY,
+                            serverUpdatedAt: '2026-12-12T09:00:00Z',
+                            serverLockVersion: 4,
+                            enabled,
+                        },
+                    ),
+                { initialProps: { enabled: true } },
+            );
+
+            expect(flushNow(result)).toEqual(
+                expect.objectContaining({
+                    status: 'verified',
+                    savedAt: t0,
+                }),
+            );
+            expect(result.current.snapshotState.status).toBe(
+                'verified-current',
+            );
+
+            // Perangkat tidur >7 hari tanpa ketikan baru.
+            const afterTtl = t0 + 7 * 24 * 60 * 60 * 1000 + 60_000;
+            vi.setSystemTime(afterTtl);
+            rerender({ enabled: true });
+
+            // Snapshot lama yang sudah kedaluwarsa tidak boleh diklaim verified-current.
+            expect(result.current.snapshotState.status).toBe('stale');
+
+            // Flush pada form yang masih dirty wajib me-refresh savedAt di storage, bukan already-current basi.
+            expect(flushNow(result)).toEqual(
+                expect.objectContaining({
+                    status: 'verified',
+                    savedAt: afterTtl,
+                }),
+            );
+            expect(result.current.snapshotState).toEqual({
+                status: 'verified-current',
+                savedAt: afterTtl,
+            });
+
+            unmount();
+
+            // Reload halaman pada afterTtl: cadangan wajib pulih utuh, tidak dibuang readBackup().
+            const reloaded = renderHook(() =>
+                useLocalAutosave(
+                    { judul: 'versi server' },
+                    {
+                        key: KEY,
+                        serverUpdatedAt: '2026-12-12T09:00:00Z',
+                        serverLockVersion: 4,
+                        enabled: false,
+                    },
+                ),
+            );
+
+            expect(reloaded.result.current.backup).not.toBeNull();
+            expect(reloaded.result.current.backup?.data).toEqual({
+                judul: 'draft tahan melintasi 7 hari',
+            });
+            expect(reloaded.result.current.backup?.baseLockVersion).toBe(4);
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
+    it('saat disabled setelah snapshot melewati TTL, flush tidak mengklaim already-current palsu', () => {
+        vi.useFakeTimers();
+        const t0 = Date.parse('2026-12-12T10:00:00Z');
+        vi.setSystemTime(t0);
+
+        try {
+            const { result, rerender } = renderHook(
+                ({ enabled }: { enabled: boolean }) =>
+                    useLocalAutosave(
+                        { judul: 'isi sama tapi kadaluarsa' },
+                        { key: KEY, serverUpdatedAt: null, enabled },
+                    ),
+                { initialProps: { enabled: true } },
+            );
+
+            expect(flushNow(result).status).toBe('verified');
+
+            const afterTtl = t0 + 7 * 24 * 60 * 60 * 1000 + 60_000;
+            vi.setSystemTime(afterTtl);
+            rerender({ enabled: false });
+
+            expect(flushNow(result)).toEqual(
+                expect.objectContaining({
+                    status: 'skipped',
+                    reason: 'disabled',
+                }),
+            );
+            expect(result.current.snapshotState.status).not.toBe(
+                'verified-current',
+            );
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
+    it('validator recoverability konsisten: token baseLockVersion rusak di storage tidak diklaim already-current dan ditulis ulang', () => {
+        const { result } = renderHook(() =>
+            useLocalAutosave(
+                { judul: 'periksa token valid' },
+                {
+                    key: KEY,
+                    serverUpdatedAt: '2026-12-12T09:00:00Z',
+                    serverLockVersion: 2,
+                    enabled: true,
+                },
+            ),
+        );
+
+        expect(flushNow(result).status).toBe('verified');
+
+        // Rusak baseLockVersion di storage (akan ditolak readBackup saat reload) tanpa mengubah data.
+        window.localStorage.setItem(
+            KEY,
+            JSON.stringify({
+                version: 1,
+                savedAt: Date.now(),
+                baseVersion: Date.parse('2026-12-12T09:00:00Z'),
+                baseLockVersion: -5,
+                data: { judul: 'periksa token valid' },
+            }),
+        );
+
+        expect(flushNow(result).status).toBe('verified');
+
+        const repaired = JSON.parse(
+            window.localStorage.getItem(KEY) ?? 'null',
+        ) as { baseLockVersion: number | null } | null;
+        expect(repaired?.baseLockVersion).toBe(2);
+    });
 });

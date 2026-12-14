@@ -184,4 +184,197 @@ test.describe('Roadmap UX CMS Admin Non-Developer (Issue #7)', () => {
         await expect(itemButton).toBeVisible();
         await itemButton.click();
     });
+
+    test('Safe Editor Navigation saat storage gagal & transisi konfirmasi final: tidak mengklaim aman dan menahan keluar sampai risiko dikonfirmasi', async ({
+        page,
+    }) => {
+        test.setTimeout(120000);
+        await loginAs(page, 'editor@e2e.test');
+        await page.goto('/admin/posts/create');
+
+        // 1. Storage penuh sejak awal: dialog tidak boleh mengklaim draf aman.
+        await page.evaluate(() => {
+            const originalSetItem = Storage.prototype.setItem;
+            (
+                window as Window & {
+                    __origSetItem?: typeof Storage.prototype.setItem;
+                }
+            ).__origSetItem = originalSetItem;
+            Storage.prototype.setItem = function (key: string, value: string) {
+                if (key.startsWith('autosave:')) {
+                    throw new DOMException(
+                        'Quota exceeded',
+                        'QuotaExceededError',
+                    );
+                }
+
+                return originalSetItem.call(this, key, value);
+            };
+        });
+
+        const title = `E2E Storage Fail ${Date.now()}`;
+        await page.locator('#post-title-1').fill(title);
+
+        await page
+            .getByRole('navigation', { name: 'Navigasi admin' })
+            .getByRole('link', { name: 'Dashboard' })
+            .click();
+
+        const dialog = page.getByTestId('unsaved-changes-dialog');
+        await expect(dialog).toBeVisible();
+        await expect(dialog).toHaveAttribute('data-autosave-state', 'failed');
+        await expect(dialog).not.toContainText(
+            'telah dicadangkan sebagai draf lokal',
+        );
+        await expect(dialog).toContainText('tidak tercadangkan');
+        await expect(page.getByTestId('unsaved-leave-button')).toHaveText(
+            'Keluar dan risiko kehilangan perubahan',
+        );
+
+        await page.getByTestId('unsaved-stay-button').click();
+        await expect(dialog).toHaveCount(0);
+
+        // 2. Pulihkan storage: flush awal aman, lalu gagal tepat saat konfirmasi final.
+        await page.evaluate(() => {
+            const orig = (
+                window as Window & {
+                    __origSetItem?: typeof Storage.prototype.setItem;
+                }
+            ).__origSetItem;
+
+            if (orig) {
+                Storage.prototype.setItem = orig;
+            }
+        });
+
+        await page
+            .getByRole('navigation', { name: 'Navigasi admin' })
+            .getByRole('link', { name: 'Dashboard' })
+            .click();
+
+        await expect(dialog).toBeVisible();
+        await expect(dialog).toHaveAttribute(
+            'data-autosave-state',
+            'verified-current',
+        );
+        await expect(page.getByTestId('unsaved-leave-button')).toHaveText(
+            'Tinggalkan halaman',
+        );
+
+        // Tab lain menghapus snapshot & storage penuh sebelum klik Tinggalkan halaman.
+        await page.evaluate(() => {
+            window.localStorage.clear();
+            const originalSetItem = Storage.prototype.setItem;
+            Storage.prototype.setItem = function (key: string, value: string) {
+                if (key.startsWith('autosave:')) {
+                    throw new DOMException(
+                        'Quota exceeded',
+                        'QuotaExceededError',
+                    );
+                }
+
+                return originalSetItem.call(this, key, value);
+            };
+        });
+
+        await page.getByTestId('unsaved-leave-button').click();
+
+        // Navigasi ditahan: tetap di editor dan dialog berubah ke konfirmasi risiko.
+        await expect(page).toHaveURL(/\/admin\/posts\/create/);
+        await expect(dialog).toBeVisible();
+        await expect(dialog).toHaveAttribute('data-autosave-state', 'failed');
+        await expect(page.getByTestId('unsaved-leave-button')).toHaveText(
+            'Keluar dan risiko kehilangan perubahan',
+        );
+
+        // Konfirmasi risiko secara eksplisit: keluar tanpa loop dialog.
+        await page.getByTestId('unsaved-leave-button').click();
+        await page.waitForURL('**/admin');
+    });
+
+    test('Pengaturan per bagian: simpan satu tab menjaga dirty state & guard tab lain sampai keduanya disimpan', async ({
+        page,
+    }) => {
+        test.setTimeout(120000);
+        await loginAs(page, 'manager@e2e.test');
+        await page.goto('/admin/website-settings');
+
+        const originalSiteName = await page.locator('#site_name').inputValue();
+        const updatedSiteName = `PA Penajam E2E ${Date.now()}`;
+
+        // Edit tab Identitas tanpa menyimpan.
+        await page.locator('#site_name').fill(updatedSiteName);
+        await expect(
+            page.getByTestId('settings-tab-dirty-identity'),
+        ).toBeVisible();
+
+        // Pindah ke tab Kontak & Layanan, ubah telepon, lalu simpan Kontak saja.
+        await page.getByTestId('settings-tab-contact').click();
+        const originalPhone = await page.locator('#phone').inputValue();
+        const updatedPhone = '0542-721999';
+        await page.locator('#phone').fill(updatedPhone);
+        await expect(
+            page.getByTestId('settings-tab-dirty-contact'),
+        ).toBeVisible();
+
+        await page.getByTestId('save-settings-contact').click();
+        await expect(
+            page.getByTestId('settings-tab-dirty-contact'),
+        ).toHaveCount(0);
+
+        // Tab Identitas WAJIB masih dirty dan guard navigasi tetap aktif.
+        await expect(
+            page.getByTestId('settings-tab-dirty-identity'),
+        ).toBeVisible();
+
+        await page
+            .getByRole('navigation', { name: 'Navigasi admin' })
+            .getByRole('link', { name: 'Dashboard' })
+            .click();
+        await expect(page.getByTestId('unsaved-changes-dialog')).toBeVisible();
+        await page.getByTestId('unsaved-stay-button').click();
+
+        // Error validasi pada tab Kontak tidak menghilangkan perubahan tab Identitas.
+        const originalEmail = await page.locator('#email').inputValue();
+        await page.locator('#email').fill('format-email-salah');
+        await page.locator('#email').evaluate((el: HTMLInputElement) => {
+            el.type = 'text';
+        });
+        await page.getByTestId('save-settings-contact').click();
+        await expect(
+            page.getByTestId('settings-tab-dirty-identity'),
+        ).toBeVisible();
+        await page.locator('#email').fill(originalEmail);
+        await page.getByTestId('save-settings-contact').click();
+        await expect(
+            page.getByTestId('settings-tab-dirty-contact'),
+        ).toHaveCount(0);
+
+        // Kembali ke tab Identitas, pastikan nilai belum hilang, lalu simpan Identitas.
+        await page.getByTestId('settings-tab-identity').click();
+        await expect(page.locator('#site_name')).toHaveValue(updatedSiteName);
+        await page.getByTestId('save-settings-identity').click();
+        await expect(
+            page.getByTestId('settings-tab-dirty-identity'),
+        ).toHaveCount(0);
+
+        // Reload penuh: pastikan kedua perubahan benar-benar tersimpan di server.
+        await page.reload();
+        await expect(page.locator('#site_name')).toHaveValue(updatedSiteName);
+        await page.getByTestId('settings-tab-contact').click();
+        await expect(page.locator('#phone')).toHaveValue(updatedPhone);
+
+        // Kembalikan nilai awal agar tidak mengotori skenario lain.
+        await page.locator('#phone').fill(originalPhone);
+        await page.getByTestId('save-settings-contact').click();
+        await expect(
+            page.getByTestId('settings-tab-dirty-contact'),
+        ).toHaveCount(0);
+        await page.getByTestId('settings-tab-identity').click();
+        await page.locator('#site_name').fill(originalSiteName);
+        await page.getByTestId('save-settings-identity').click();
+        await expect(
+            page.getByTestId('settings-tab-dirty-identity'),
+        ).toHaveCount(0);
+    });
 });
