@@ -237,20 +237,17 @@ class MediaUsageFinder
         // Kumpulkan seluruh path & URL kandidat untuk filter query database yang hemat memori.
         $needlesByMediaId = [];
         $allPrefilterNeedles = [];
-        $allFileNameTokens = [];
+        $allJsonTokens = [];
 
         foreach ($mediaItems as $media) {
             $needles = $this->needlesFor($media);
             $needlesByMediaId[$media->id] = $needles['verify'];
             $allPrefilterNeedles = [...$allPrefilterNeedles, ...$needles['prefilter']];
-
-            if ($needles['file_name'] !== '') {
-                $allFileNameTokens[] = $needles['file_name'];
-            }
+            $allJsonTokens = [...$allJsonTokens, ...$needles['json_tokens']];
         }
 
         $uniquePrefilterNeedles = array_values(array_unique($allPrefilterNeedles));
-        $uniqueFileNameTokens = array_values(array_unique($allFileNameTokens));
+        $uniqueFileNameTokens = array_values(array_unique($allJsonTokens));
         $mediaIds = $mediaItems->pluck('id')->all();
 
         $postIds = $mediaItems
@@ -883,7 +880,14 @@ class MediaUsageFinder
      * URL penuh, path absolut, path relatif, bentuk ter-encode per segmen,
      * dan direktori media (mencakup URL konversi/responsive di bawahnya).
      *
-     * @return array{verify: list<string>, prefilter: list<string>, file_name: string}
+     * Untuk kolom JSON mentah (`PageTranslation.content`, `ContentRevision.payload`,
+     * `Widget.config`), slash bisa tidak di-escape (`/{id}/`) maupun di-escape
+     * (`\/{id}\/`), dan URL di dalamnya bisa berupa path URL-encoded (`%20`)
+     * atau konversi (`/conversions/...-thumb.webp`). Karena itu `json_tokens`
+     * memakai token segmen ID direktori (`/{id}/` & `\/{id}\/`) bila tersedia,
+     * atau pasangan nama berkas mentah + `rawurlencode` untuk path non-standar.
+     *
+     * @return array{verify: list<string>, prefilter: list<string>, json_tokens: list<string>}
      */
     private function needlesFor(Media $media): array
     {
@@ -895,12 +899,6 @@ class MediaUsageFinder
             explode('/', $pathUrl),
         ));
 
-        // Path generator bawaan: {media_id}/{file_name} (+ conversions/ di
-        // bawahnya). Direktori hanya dipakai bila segmen terakhirnya memang
-        // ID media ini, agar tidak menyapu berkas media lain. `storage/{id}/`
-        // sudah merupakan substring dari `/storage/{id}/`, URL penuh, maupun
-        // path konversi, sehingga satu needle direktori relatif sudah mencakup
-        // seluruh varian tanpa menduplikasi klausa pencarian SQL/PHP.
         $directory = dirname($pathUrl);
         $relativeDirectory = ltrim($directory, '/');
         $encodedRelativeDirectory = implode('/', array_map(
@@ -918,10 +916,15 @@ class MediaUsageFinder
             return [
                 'verify' => $dirTokens,
                 'prefilter' => $dirTokens,
-                'file_name' => basename($pathUrl),
+                'json_tokens' => [
+                    "/{$media->id}/",
+                    "\\/{$media->id}\\/",
+                ],
             ];
         }
 
+        $rawFileName = basename($pathUrl);
+        $encodedFileName = rawurlencode($rawFileName);
         $fallback = array_values(array_unique(array_filter([
             $pathUrl,
             $relativePath,
@@ -932,7 +935,7 @@ class MediaUsageFinder
         return [
             'verify' => $fallback,
             'prefilter' => array_values(array_unique(array_filter([$pathUrl, $relativePath, $encodedPath]))),
-            'file_name' => basename($pathUrl),
+            'json_tokens' => array_values(array_unique(array_filter([$rawFileName, $encodedFileName]))),
         ];
     }
 

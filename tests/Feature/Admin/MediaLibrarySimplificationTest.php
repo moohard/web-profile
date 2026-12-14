@@ -21,7 +21,10 @@ use App\Models\Widget;
 use App\Services\Media\MediaUsageFinder;
 use App\Settings\SiteSettings;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
@@ -1148,4 +1151,140 @@ it('mempromosikan media sementara secara terarah di dalam transaksi tanpa melaku
     ])->assertSessionHasNoErrors()->assertRedirect();
 
     expect(MediaLibraryItem::query()->find($targetHeroMedia->model_id)?->is_temporary)->toBeFalse();
+});
+
+it('fault injection pada item kedua dalam batch prune tidak menghapus berkas fisik item pertama apabila transaksi batch rollback', function () {
+    Storage::fake('public');
+
+    $editor = User::factory()->create()->assignRole(UserRole::Editor->value);
+
+    $resp1 = $this->actingAs($editor)->postJson('/admin/media/quick-upload', [
+        'file' => UploadedFile::fake()->image('orphan-batch-1.jpg', 500, 400),
+    ])->assertSuccessful();
+    $media1 = Media::query()->findOrFail((int) $resp1->json('data.id'));
+    $item1 = MediaLibraryItem::query()->findOrFail((int) $media1->model_id);
+    $item1->forceFill(['created_at' => now()->subDays(14)])->save();
+
+    $resp2 = $this->actingAs($editor)->postJson('/admin/media/quick-upload', [
+        'file' => UploadedFile::fake()->image('orphan-batch-2.jpg', 500, 400),
+    ])->assertSuccessful();
+    $media2 = Media::query()->findOrFail((int) $resp2->json('data.id'));
+    $item2 = MediaLibraryItem::query()->findOrFail((int) $media2->model_id);
+    $item2->forceFill(['created_at' => now()->subDays(14)])->save();
+
+    $path1 = $media1->getPathRelativeToRoot();
+    $thumb1 = $media1->getPathRelativeToRoot('thumb');
+    $path2 = $media2->getPathRelativeToRoot();
+
+    Storage::disk('public')->assertExists($path1);
+    Storage::disk('public')->assertExists($thumb1);
+    Storage::disk('public')->assertExists($path2);
+
+    $injectFault = true;
+    Event::listen(
+        'eloquent.deleting: '.MediaLibraryItem::class,
+        function (MediaLibraryItem $deleting) use ($item2, &$injectFault): void {
+            if ($injectFault && $deleting->id === $item2->id) {
+                throw new RuntimeException('Simulasi kegagalan DB pada item kedua setelah item pertama diproses.');
+            }
+        },
+    );
+
+    expect(fn () => Artisan::call('media:prune-orphans', ['--days' => 7]))
+        ->toThrow(RuntimeException::class);
+
+    // Transaksi rollback: metadata item 1 & 2 kembali, DAN berkas fisik + konversi item 1 WAJIB tetap utuh!
+    expect(MediaLibraryItem::query()->whereKey($item1->id)->exists())->toBeTrue()
+        ->and(Media::query()->whereKey($media1->id)->exists())->toBeTrue()
+        ->and(MediaLibraryItem::query()->whereKey($item2->id)->exists())->toBeTrue()
+        ->and(Media::query()->whereKey($media2->id)->exists())->toBeTrue();
+    Storage::disk('public')->assertExists($path1);
+    Storage::disk('public')->assertExists($thumb1);
+    Storage::disk('public')->assertExists($path2);
+
+    // Setelah gangguan hilang, prune berikutnya menghapus DB beserta seluruh berkas fisik & konversi setelah commit.
+    $injectFault = false;
+    $this->artisan('media:prune-orphans', ['--days' => 7])
+        ->expectsOutputToContain('2')
+        ->assertSuccessful();
+
+    expect(MediaLibraryItem::query()->whereKey($item1->id)->exists())->toBeFalse()
+        ->and(Media::query()->whereKey($media1->id)->exists())->toBeFalse()
+        ->and(MediaLibraryItem::query()->whereKey($item2->id)->exists())->toBeFalse()
+        ->and(Media::query()->whereKey($media2->id)->exists())->toBeFalse();
+    Storage::disk('public')->assertMissing($path1);
+    Storage::disk('public')->assertMissing($thumb1);
+    Storage::disk('public')->assertMissing($path2);
+});
+
+it('paritas prefilter PostgreSQL regex dan SQLite LIKE mendeteksi metacharacter literal, URL encoded, konversi, JSON, dan referensi retained', function () {
+    Storage::fake('public');
+
+    $manager = User::factory()->create()->assignRole(UserRole::WebsiteManager->value);
+    $type = ContentType::query()->where('slug', 'berita')->firstOrFail();
+    $langId = Language::current()->id;
+
+    // 1. Nama berkas dengan metacharacter regex & SQL LIKE: ( ) [ ] + . $ % _
+    $metaItem = MediaLibraryItem::query()->create(['uploaded_by' => $manager->id, 'is_temporary' => true]);
+    $metaMedia = $metaItem->addMedia(
+        UploadedFile::fake()->create('laporan (2026) [final]+v1.2$_100%.pdf', 64, 'application/pdf'),
+    )->toMediaCollection('documents');
+
+    $post = Post::factory()->create(['type_id' => $type->id, 'author_id' => $manager->id]);
+    PostTranslation::query()->create([
+        'post_id' => $post->id,
+        'language_id' => $langId,
+        'title' => 'Artikel Dokumen Metacharacter',
+        'slug' => 'artikel-dokumen-metacharacter',
+        'body' => '<p><a href="'.$metaMedia->getUrl().'">Unduh Laporan</a></p>',
+        'status' => PostStatus::Published,
+        'published_at' => now(),
+    ]);
+
+    // 2. Nama berkas berspasi yang direferensikan dalam bentuk URL-encoded (%20) di dalam JSON PageTranslation.content
+    $encodedItem = MediaLibraryItem::query()->create(['uploaded_by' => $manager->id, 'is_temporary' => true]);
+    $encodedMedia = $encodedItem->addMedia(
+        UploadedFile::fake()->image('spanduk kegiatan [2026].jpg', 600, 400),
+    )->toMediaCollection('library');
+    $encodedPath = implode('/', array_map(
+        static fn (string $seg): string => rawurlencode($seg),
+        explode('/', (string) parse_url($encodedMedia->getUrl(), PHP_URL_PATH)),
+    ));
+
+    $page = Page::factory()->create();
+    PageTranslation::factory()->for($page)->create([
+        'language_id' => $langId,
+        'title' => 'Halaman JSON Encoded',
+        'slug' => 'halaman-json-encoded',
+        'content' => ['html' => '<p><img src="'.$encodedPath.'" alt="Encoded" /></p>'],
+        'status' => 'Published',
+    ]);
+
+    // 3. Hanya URL konversi (/conversions/...-thumb.webp) di dalam JSON ContentRevision.payload & Widget.config
+    $convItem = MediaLibraryItem::query()->create(['uploaded_by' => $manager->id, 'is_temporary' => true]);
+    $convMedia = $convItem->addMedia(
+        UploadedFile::fake()->image('foto+sidang(1).jpg', 800, 600),
+    )->toMediaCollection('library');
+    $thumbUrl = $convMedia->getUrl('thumb');
+
+    $trashedPage = Page::factory()->create();
+    $trashedPage->delete();
+    ContentRevision::query()->create([
+        'revisionable_type' => Page::class,
+        'revisionable_id' => $trashedPage->id,
+        'language_id' => $langId,
+        'title' => 'Revisi Halaman Sampah Konversi',
+        'body' => null,
+        'payload' => ['hero_thumb' => $thumbUrl],
+    ]);
+    Widget::factory()->create(['config' => ['banner_thumb' => $thumbUrl]]);
+
+    $usageMap = app(MediaUsageFinder::class)->mapFor(
+        collect([$metaMedia, $encodedMedia, $convMedia]),
+        $manager,
+    );
+
+    expect(collect($usageMap[$metaMedia->id] ?? [])->pluck('type')->all())->toContain('Post')
+        ->and(collect($usageMap[$encodedMedia->id] ?? [])->pluck('type')->all())->toContain('Page')
+        ->and(collect($usageMap[$convMedia->id] ?? [])->pluck('type')->all())->toContain('Revision', 'Widget');
 });

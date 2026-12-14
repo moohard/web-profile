@@ -9,7 +9,9 @@ use App\Services\Media\MediaUsageFinder;
 use Illuminate\Console\Command;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Spatie\MediaLibrary\MediaCollections\Filesystem as MediaFilesystem;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
+use Throwable;
 
 class PruneOrphanMediaCommand extends Command
 {
@@ -73,17 +75,15 @@ class PruneOrphanMediaCommand extends Command
     }
 
     /**
-     * Recheck referensi tepat sebelum menghapus, di dalam transaksi dengan
-     * baris item + media terkunci. Item yang kini terpakai (termasuk hanya
-     * di revisi atau konten di Sampah) dipromosikan menjadi permanen,
-     * bukan dihapus. Mengembalikan jumlah berkas yang benar-benar dihapus.
+     * Recheck referensi satu kandidat di bawah row lock (`media` -> `media_library_items`).
+     * Penghapusan baris DB dilakukan dengan `deleteQuietly()` di dalam transaksi,
+     * sedangkan penghapusan berkas fisik + konversi dijalankan SETELAH transaksi
+     * commit agar rollback DB tidak pernah meninggalkan metadata tanpa berkas.
      */
     private function pruneItemIfStillOrphan(MediaLibraryItem $item, MediaUsageFinder $usageFinder): int
     {
-        return DB::transaction(function () use ($item, $usageFinder): int {
-            // Kunci baris media lebih dulu (id ASC), baru media_library_items —
-            // urutan kunci yang sama persis dengan MediaReferenceGuard dan
-            // MediaController::destroy() agar tidak pernah deadlock.
+        /** @var array{deletedCount: int, mediaToPurge: list<Media>} $outcome */
+        $outcome = DB::transaction(function () use ($item, $usageFinder): array {
             $mediaItems = Media::query()
                 ->where('model_type', MediaLibraryItem::class)
                 ->where('model_id', $item->id)
@@ -97,33 +97,48 @@ class PruneOrphanMediaCommand extends Command
                 ->first();
 
             if (! $lockedItem instanceof MediaLibraryItem || ! $lockedItem->is_temporary) {
-                return 0;
+                return ['deletedCount' => 0, 'mediaToPurge' => []];
             }
 
             foreach ($mediaItems as $media) {
                 if ($usageFinder->blockingUsagesFor($media) !== []) {
                     $lockedItem->update(['is_temporary' => false]);
 
-                    return 0;
+                    return ['deletedCount' => 0, 'mediaToPurge' => []];
                 }
             }
 
+            $mediaToPurge = [];
             $deletedCount = max(1, $mediaItems->count());
 
             foreach ($mediaItems as $media) {
-                $media->delete();
+                // Simpan relasi model di memori agar resolusi konversi setelah
+                // commit tidak perlu query ke baris MediaLibraryItem yang sudah dihapus.
+                $media->setRelation('model', $lockedItem);
+                $media->deleteQuietly();
+                $mediaToPurge[] = $media;
             }
 
+            $lockedItem->unsetRelation('media');
             $lockedItem->delete();
 
-            return $deletedCount;
+            return [
+                'deletedCount' => $deletedCount,
+                'mediaToPurge' => $mediaToPurge,
+            ];
         });
+
+        $this->removeCommittedMediaFiles($outcome['mediaToPurge']);
+
+        return $outcome['deletedCount'];
     }
 
     /**
      * Kunci seluruh baris `media` (id ASC) lalu `media_library_items` (id ASC)
-     * pada sub-batch ini, kemudian jalankan satu recheck `mapFor()` terkoordinasi
-     * di bawah row lock sebelum mempromosikan atau menghapus.
+     * pada sub-batch ini, jalankan satu recheck `mapFor()` di bawah row lock,
+     * dan tunda penghapusan berkas fisik sampai transaksi DB benar-benar commit.
+     * Bila terjadi kegagalan di tengah batch, rollback DB mengembalikan seluruh
+     * metadata dengan seluruh berkas fisik yang belum tersentuh.
      *
      * @param  Collection<int, MediaLibraryItem>  $candidates
      */
@@ -140,7 +155,8 @@ class PruneOrphanMediaCommand extends Command
             return 0;
         }
 
-        return DB::transaction(function () use ($itemIds, $usageFinder): int {
+        /** @var array{deletedCount: int, mediaToPurge: list<Media>} $outcome */
+        $outcome = DB::transaction(function () use ($itemIds, $usageFinder): array {
             $lockedMedia = Media::query()
                 ->where('model_type', MediaLibraryItem::class)
                 ->whereIn('model_id', $itemIds)
@@ -160,7 +176,7 @@ class PruneOrphanMediaCommand extends Command
             );
 
             if ($activeTemporaryItems->isEmpty()) {
-                return 0;
+                return ['deletedCount' => 0, 'mediaToPurge' => []];
             }
 
             $activeMedia = $activeTemporaryItems
@@ -169,6 +185,7 @@ class PruneOrphanMediaCommand extends Command
             $freshUsageMap = $usageFinder->mapFor($activeMedia);
 
             $deletedCount = 0;
+            $mediaToPurge = [];
 
             foreach ($activeTemporaryItems as $lockedItem) {
                 /** @var Collection<int, Media> $itemMedia */
@@ -186,13 +203,50 @@ class PruneOrphanMediaCommand extends Command
                 $deletedCount += max(1, $itemMedia->count());
 
                 foreach ($itemMedia as $media) {
-                    $media->delete();
+                    $media->setRelation('model', $lockedItem);
+                    $media->deleteQuietly();
+                    $mediaToPurge[] = $media;
                 }
 
+                $lockedItem->unsetRelation('media');
                 $lockedItem->delete();
             }
 
-            return $deletedCount;
+            return [
+                'deletedCount' => $deletedCount,
+                'mediaToPurge' => $mediaToPurge,
+            ];
         });
+
+        $this->removeCommittedMediaFiles($outcome['mediaToPurge']);
+
+        return $outcome['deletedCount'];
+    }
+
+    /**
+     * Bersihkan berkas asli, konversi, dan responsive images setelah transaksi
+     * penghapusan metadata berhasil commit. Kegagalan I/O pada satu berkas
+     * dilaporkan tanpa menggagalkan pembersihan berkas lainnya di batch yang sama.
+     *
+     * @param  list<Media>  $committedDeletedMedia
+     */
+    private function removeCommittedMediaFiles(array $committedDeletedMedia): void
+    {
+        if ($committedDeletedMedia === []) {
+            return;
+        }
+
+        $mediaFilesystem = app(MediaFilesystem::class);
+
+        foreach ($committedDeletedMedia as $deletedMedia) {
+            try {
+                $mediaFilesystem->removeAllFiles($deletedMedia);
+            } catch (Throwable $e) {
+                report($e);
+                $this->warn(
+                    "Gagal membersihkan berkas fisik media #{$deletedMedia->id} ({$deletedMedia->file_name}): {$e->getMessage()}",
+                );
+            }
+        }
     }
 }
