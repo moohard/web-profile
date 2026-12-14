@@ -15,15 +15,42 @@ use App\Models\PostTranslation;
 use App\Models\User;
 use App\Services\Media\MediaUsageFinder;
 use App\Settings\SiteSettings;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 beforeEach(function () {
     $this->withoutVite();
+
+    // Isolasi penuh filesystem: gunakan direktori sementara unik per-run di luar
+    // `storage/app/public`, seragamkan disk media & konversi, lalu bersihkan saat teardown.
+    $realPublicRoot = realpath(storage_path('app/public')) ?: storage_path('app/public');
+    $this->isolatedPublicRoot = sys_get_temp_dir().'/webprofile-scale-bench-'.Str::uuid();
+    File::ensureDirectoryExists($this->isolatedPublicRoot);
+
+    config([
+        'filesystems.disks.public.root' => $this->isolatedPublicRoot,
+        'media-library.disk_name' => 'public',
+        'media-library.conversions_disk_name' => 'public',
+    ]);
+    Storage::forgetDisk('public');
+
+    expect(rtrim(Storage::disk('public')->path(''), '/'))
+        ->not->toBe(rtrim($realPublicRoot, '/'));
+
     $this->seed();
+});
+
+afterEach(function () {
+    if (isset($this->isolatedPublicRoot) && is_string($this->isolatedPublicRoot) && File::isDirectory($this->isolatedPublicRoot)) {
+        File::deleteDirectory($this->isolatedPublicRoot);
+    }
+    Storage::forgetDisk('public');
 });
 
 /**
@@ -140,6 +167,46 @@ it('memiliki indeks komposit (is_temporary, created_at) pada media_library_items
 
     $migration->up();
     expect(Schema::hasIndex('media_library_items', ['is_temporary', 'created_at']))->toBeTrue();
+});
+
+it('mengisolasi filesystem disk public benchmark sehingga berkas sentinel pada storage existing tidak tersentuh walau ID/path bertabrakan', function () {
+    $realPublicRoot = realpath(storage_path('app/public')) ?: storage_path('app/public');
+    $activeBenchmarkRoot = Storage::disk('public')->path('');
+
+    // Root disk aktif benchmark WAJIB terpisah dari storage/app/public aplikasi.
+    expect(rtrim($activeBenchmarkRoot, '/'))->not->toBe(rtrim($realPublicRoot, '/'))
+        ->and(config('media-library.disk_name'))->toBe('public')
+        ->and(config('media-library.conversions_disk_name'))->toBe('public');
+
+    // Simulasikan direktori storage existing dengan sentinel pada path yang sengaja bertabrakan `{media_id}/{file_name}`.
+    $simulatedExistingRoot = sys_get_temp_dir().'/webprofile-sentinel-'.Str::uuid();
+    File::ensureDirectoryExists($simulatedExistingRoot);
+
+    try {
+        $editor = User::factory()->create()->assignRole(UserRole::Editor->value);
+        $uploadResp = $this->actingAs($editor)->postJson('/admin/media/quick-upload', [
+            'file' => UploadedFile::fake()->image('tabrakan-sentinel.jpg', 400, 300),
+        ])->assertSuccessful();
+
+        $media = Media::query()->findOrFail((int) $uploadResp->json('data.id'));
+        $collidingRelativePath = $media->getPathRelativeToRoot();
+        $sentinelFullPath = $simulatedExistingRoot.'/'.$collidingRelativePath;
+
+        File::ensureDirectoryExists(dirname($sentinelFullPath));
+        file_put_contents($sentinelFullPath, 'DATA-SENTINEL-PRODUKSI-UTUH');
+
+        // Berkas quick-upload hanya ada di disk terisolasi benchmark, lalu terhapus oleh prune tanpa menyentuh sentinel.
+        Storage::disk('public')->assertExists($collidingRelativePath);
+        MediaLibraryItem::query()->whereKey($media->model_id)->update(['created_at' => now()->subDays(14)]);
+
+        $this->artisan('media:prune-orphans', ['--days' => 7])->assertSuccessful();
+
+        Storage::disk('public')->assertMissing($collidingRelativePath);
+        expect(file_exists($sentinelFullPath))->toBeTrue()
+            ->and(file_get_contents($sentinelFullPath))->toBe('DATA-SENTINEL-PRODUKSI-UTUH');
+    } finally {
+        File::deleteDirectory($simulatedExistingRoot);
+    }
 });
 
 it('membatasi jumlah parameter SQL per query saat MediaUsageFinder::mapFor dipanggil dengan ratusan item sekaligus', function () {

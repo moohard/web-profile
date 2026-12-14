@@ -12,24 +12,37 @@ use App\Models\MediaLibraryItem;
 use App\Models\Menu;
 use App\Models\Post;
 use App\Models\User;
-use Dotenv\Dotenv;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
+/**
+ * Benchmark korpus produksi Joomla bersifat OPT-IN dan HANYA untuk environment
+ * pengujian terisolasi (JANGAN dijalankan pada deployment aktif):
+ *   1. Target database WAJIB berupa database uji disposable (`APP_ENV=testing`,
+ *      mis. container PostgreSQL uji sementara atau SQLite `:memory:`) yang
+ *      terpisah dari database sumber Joomla maupun database aplikasi aktif.
+ *   2. Sumber MySQL Joomla dibaca menggunakan akun khusus `SELECT`-only lewat
+ *      variabel lingkungan eksplisit `JOOMLA_BENCHMARK_DB`, `JOOMLA_BENCHMARK_USER`
+ *      (akun `root` dan fallback kredensial `.env` sengaja ditolak),
+ *      `JOOMLA_BENCHMARK_PASSWORD`, `JOOMLA_BENCHMARK_HOST`, `JOOMLA_BENCHMARK_PORT`,
+ *      ditambah `SET SESSION TRANSACTION READ ONLY` + `START TRANSACTION READ ONLY`.
+ *   3. Filesystem media & konversi diarahkan ke direktori sementara unik per-run
+ *      di luar `storage/app/public` dan dibersihkan otomatis pada `afterEach`.
+ *   4. Tidak pernah mencetak isi artikel/revisi maupun kredensial ke log/output.
+ */
 beforeEach(function () {
     $this->withoutVite();
+});
 
-    $joomlaDb = (string) (getenv('JOOMLA_BENCHMARK_DB') ?: '');
-
-    if ($joomlaDb === '') {
-        $this->markTestSkipped(
-            'Benchmark korpus produksi Joomla bersifat opt-in: jalankan dengan JOOMLA_BENCHMARK_DB=papenaja_web.',
-        );
+afterEach(function () {
+    if (isset($this->isolatedPublicRoot) && is_string($this->isolatedPublicRoot) && File::isDirectory($this->isolatedPublicRoot)) {
+        File::deleteDirectory($this->isolatedPublicRoot);
     }
-
-    $this->seed();
+    Storage::forgetDisk('public');
 });
 
 /**
@@ -58,20 +71,21 @@ function latencyStats(array $samplesMs): array
 }
 
 /**
- * Buka koneksi PDO MySQL READ-ONLY ke database Joomla sumber (mis. papenaja_web).
- * `SET SESSION TRANSACTION READ ONLY` menjamin di level mesin MySQL tidak ada
- * mutasi apa pun yang dapat terjadi pada database sumber.
+ * Buka koneksi PDO MySQL READ-ONLY ke database Joomla sumber memakai kredensial
+ * khusus `SELECT`-only dari environment (tanpa fallback ke `.env` atau `root`).
  */
 function openReadOnlyJoomlaPdo(string $dbName): PDO
 {
-    $dotenvVars = file_exists(base_path('.env'))
-        ? Dotenv::parse((string) file_get_contents(base_path('.env')))
-        : [];
+    $host = trim((string) (getenv('JOOMLA_BENCHMARK_HOST') ?: '127.0.0.1'));
+    $port = trim((string) (getenv('JOOMLA_BENCHMARK_PORT') ?: '3306'));
+    $user = trim((string) (getenv('JOOMLA_BENCHMARK_USER') ?: ''));
+    $pass = (string) (getenv('JOOMLA_BENCHMARK_PASSWORD') ?: '');
 
-    $host = (string) (getenv('JOOMLA_BENCHMARK_HOST') ?: ($dotenvVars['DB_HOST'] ?? '127.0.0.1'));
-    $port = (string) (getenv('JOOMLA_BENCHMARK_PORT') ?: ($dotenvVars['DB_PORT'] ?? '3306'));
-    $user = (string) (getenv('JOOMLA_BENCHMARK_USER') ?: ($dotenvVars['DB_USERNAME'] ?? 'root'));
-    $pass = (string) (getenv('JOOMLA_BENCHMARK_PASSWORD') ?: ($dotenvVars['DB_PASSWORD'] ?? ''));
+    if ($user === '' || strtolower($user) === 'root') {
+        throw new InvalidArgumentException(
+            'Wajib menyediakan JOOMLA_BENCHMARK_USER khusus dengan hak SELECT-only (penggunaan akun root atau fallback kredensial default ditolak).',
+        );
+    }
 
     $pdo = new PDO(
         "mysql:host={$host};port={$port};dbname={$dbName};charset=utf8mb4",
@@ -89,8 +103,60 @@ function openReadOnlyJoomlaPdo(string $dbName): PDO
     return $pdo;
 }
 
+it('menolak kredensial kosong atau akun root pada koneksi sumber benchmark Joomla', function () {
+    $prevUser = getenv('JOOMLA_BENCHMARK_USER');
+
+    try {
+        putenv('JOOMLA_BENCHMARK_USER=');
+        expect(fn () => openReadOnlyJoomlaPdo('papenaja_web'))
+            ->toThrow(InvalidArgumentException::class);
+
+        putenv('JOOMLA_BENCHMARK_USER=root');
+        expect(fn () => openReadOnlyJoomlaPdo('papenaja_web'))
+            ->toThrow(InvalidArgumentException::class);
+
+        putenv('JOOMLA_BENCHMARK_USER=ROOT');
+        expect(fn () => openReadOnlyJoomlaPdo('papenaja_web'))
+            ->toThrow(InvalidArgumentException::class);
+    } finally {
+        if ($prevUser === false) {
+            putenv('JOOMLA_BENCHMARK_USER');
+        } else {
+            putenv("JOOMLA_BENCHMARK_USER={$prevUser}");
+        }
+    }
+});
+
 it('membenchmark CMS menggunakan korpus produksi Joomla nyata (papenaja_web) secara read-only pada database uji', function () {
-    $joomlaDb = (string) getenv('JOOMLA_BENCHMARK_DB');
+    $joomlaDb = trim((string) (getenv('JOOMLA_BENCHMARK_DB') ?: ''));
+
+    if ($joomlaDb === '') {
+        $this->markTestSkipped(
+            'Benchmark korpus produksi Joomla bersifat opt-in: set JOOMLA_BENCHMARK_DB dan akun MySQL SELECT-only JOOMLA_BENCHMARK_USER.',
+        );
+    }
+
+    abort_if(app()->isProduction() || ! app()->environment('testing'), 403, 'Benchmark hanya boleh dijalankan pada APP_ENV=testing.');
+
+    $targetDbName = (string) DB::connection()->getDatabaseName();
+    expect($targetDbName)->not->toBe($joomlaDb, 'Database target uji tidak boleh sama dengan database sumber Joomla.');
+
+    $realPublicRoot = realpath(storage_path('app/public')) ?: storage_path('app/public');
+    $this->isolatedPublicRoot = sys_get_temp_dir().'/webprofile-joomla-bench-'.Str::uuid();
+    File::ensureDirectoryExists($this->isolatedPublicRoot);
+
+    config([
+        'filesystems.disks.public.root' => $this->isolatedPublicRoot,
+        'media-library.disk_name' => 'public',
+        'media-library.conversions_disk_name' => 'public',
+    ]);
+    Storage::forgetDisk('public');
+
+    expect(rtrim(Storage::disk('public')->path(''), '/'))
+        ->not->toBe(rtrim($realPublicRoot, '/'));
+
+    $this->seed();
+
     $pdo = openReadOnlyJoomlaPdo($joomlaDb);
 
     $manager = User::factory()->create()->assignRole(UserRole::WebsiteManager->value);
@@ -504,6 +570,7 @@ it('membenchmark CMS menggunakan korpus produksi Joomla nyata (papenaja_web) sec
     $pruneExecMs = round((hrtime(true) - $tPrune0) / 1_000_000, 2);
 
     $report = [
+        'methodology_note' => 'Ringkasan sampel workload request berbeda pada korpus teks produksi dengan metadata media sintetis di disk uji terisolasi (bukan SLA waktu respons production).',
         'target_driver' => $driver,
         'source_joomla_db' => $joomlaDb,
         'corpus' => [
