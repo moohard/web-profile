@@ -134,9 +134,32 @@ curl http://<app-domain>/up
 
 Buka domain aplikasi di browser → harus muncul halaman portal publik.
 
-### Urutan wajib saat update: migrasi dulu, baru kode baru melayani trafik
+### Urutan wajib saat update: backup, migrasi, sinkronisasi role/permission, baru trafik live
 
-Rilis yang menambah kolom baru (mis. `lock_version` untuk optimistic locking artikel/halaman) **wajib** menjalankan migrasi sebelum kode baru live. Di Coolify urutan ini otomatis karena `start.sh` menjalankan `php artisan migrate --force --isolated` saat container boot, sebelum web server menerima trafik. Untuk deploy manual di luar alur ini, jalankan `php artisan migrate --force` **terlebih dahulu**.
+Rilis yang menambah tabel/kolom baru (mis. `lock_version` untuk optimistic locking artikel/halaman, atau `media_library_items` dan role **Pengelola Website** / `Website Manager`) **wajib** mengikuti runbook terverifikasi berikut pada instalasi existing:
+
+1. **Backup database & media terlebih dahulu** sebelum deploy:
+   ```bash
+   php artisan backup:run
+   ```
+2. **Jalankan migrasi database** sebelum kode baru melayani trafik. Di Coolify urutan ini otomatis karena `start.sh` menjalankan `php artisan migrate --force --isolated` saat container boot. Untuk deploy manual di luar alur ini, jalankan:
+   ```bash
+   php artisan migrate --force
+   ```
+3. **Sinkronkan role & permission (`RolePermissionSeeder`)** pada deployment existing. `start.sh` hanya menjalankan seeder awal ketika tabel `users` masih kosong, sehingga instalasi yang sudah memiliki akun **wajib** menjalankan seeder idempoten ini setiap kali ada penambahan role atau permission baru (aman dijalankan berulang, tidak mengubah akun maupun penugasan role existing):
+   ```bash
+   php artisan db:seed --class=RolePermissionSeeder --force
+   php artisan permission:cache-reset
+   ```
+4. **Verifikasi role `Website Manager` dan permission** sudah terdaftar:
+   ```bash
+   php artisan tinker --execute 'dump(\Spatie\Permission\Models\Role::withCount("permissions")->pluck("permissions_count", "name")->all());'
+   ```
+   Pastikan `Admin`, `Website Manager`, `Editor`, dan `Author` semuanya muncul dengan jumlah permission > 0.
+5. **Audit media sementara (opsional, dry-run saja):** `media:prune-orphans` tidak dijadwalkan otomatis di `routes/console.php`. Gunakan `--dry-run` terlebih dahulu untuk memeriksa kandidat upload sementara yatim tanpa menghapus berkas:
+   ```bash
+   php artisan media:prune-orphans --days=7 --dry-run
+   ```
 
 Tab editor yang dibuka sebelum deploy masih memakai form lama tanpa token `lock_version`, sehingga simpanan pertamanya setelah deploy **ditolak dan data server tidak berubah**. **Sebelum deploy, minta setiap editor menyimpan pekerjaannya dan menutup semua tab editor (artikel dan halaman)** — itu satu-satunya cara menjamin tidak ada ketikan yang hilang.
 
