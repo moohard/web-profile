@@ -266,7 +266,12 @@ const translations: HomepageTranslations = {
     footer_cta_complaint: scalar,
 };
 
-function renderSettings() {
+function renderSettings(
+    props: {
+        initialTab?: string;
+        canAccessSystem?: boolean;
+    } = {},
+) {
     return render(
         <SiteSettingsIndex
             site={site}
@@ -275,6 +280,7 @@ function renderSettings() {
             whatsapp={whatsapp}
             languages={[{ id: 1, code: 'id', name: 'Indonesia' }]}
             translations={translations}
+            {...props}
         />,
     );
 }
@@ -482,5 +488,106 @@ describe('SiteSettingsIndex partial save per section', () => {
             expect(panelEl?.getAttribute('aria-labelledby')).toBe(tabEl.id);
             expect(panelEl?.hidden).toBe(key !== 'identity');
         }
+    });
+
+    it('menyinkronkan activeTab saat prop initialTab berubah melalui navigasi Inertia pada halaman yang sudah termuat', () => {
+        const { rerender } = renderSettings({ initialTab: 'identity' });
+
+        expect(
+            screen
+                .getByTestId('settings-tab-identity')
+                .getAttribute('aria-selected'),
+        ).toBe('true');
+        expect(document.getElementById('settings-panel-identity')?.hidden).toBe(
+            false,
+        );
+        expect(document.getElementById('settings-panel-contact')?.hidden).toBe(
+            true,
+        );
+
+        // Navigasi Inertia ke /admin/website-settings?tab=contact memperbarui initialTab tanpa reload penuh.
+        rerender(
+            <SiteSettingsIndex
+                site={site}
+                seo={seo}
+                footerText={[{ language_id: 1, value: 'Footer awal' }]}
+                whatsapp={whatsapp}
+                languages={[{ id: 1, code: 'id', name: 'Indonesia' }]}
+                translations={translations}
+                initialTab="contact"
+            />,
+        );
+
+        expect(
+            screen
+                .getByTestId('settings-tab-contact')
+                .getAttribute('aria-selected'),
+        ).toBe('true');
+        expect(document.getElementById('settings-panel-contact')?.hidden).toBe(
+            false,
+        );
+        expect(document.getElementById('settings-panel-identity')?.hidden).toBe(
+            true,
+        );
+
+        // Navigasi Inertia berikutnya ke /admin/settings?tab=seo ikut mengaktifkan panel SEO.
+        rerender(
+            <SiteSettingsIndex
+                site={site}
+                seo={seo}
+                footerText={[{ language_id: 1, value: 'Footer awal' }]}
+                whatsapp={whatsapp}
+                languages={[{ id: 1, code: 'id', name: 'Indonesia' }]}
+                translations={translations}
+                initialTab="seo"
+            />,
+        );
+
+        expect(
+            screen
+                .getByTestId('settings-tab-seo')
+                .getAttribute('aria-selected'),
+        ).toBe('true');
+        expect(document.getElementById('settings-panel-seo')?.hidden).toBe(
+            false,
+        );
+        expect(document.getElementById('settings-panel-contact')?.hidden).toBe(
+            true,
+        );
+
+        // Mengabaikan initialTab yang tidak diizinkan ketika canAccessSystem=false.
+        rerender(
+            <SiteSettingsIndex
+                site={site}
+                seo={seo}
+                footerText={[{ language_id: 1, value: 'Footer awal' }]}
+                whatsapp={whatsapp}
+                languages={[{ id: 1, code: 'id', name: 'Indonesia' }]}
+                translations={translations}
+                canAccessSystem={false}
+                initialTab="contact"
+            />,
+        );
+        rerender(
+            <SiteSettingsIndex
+                site={site}
+                seo={seo}
+                footerText={[{ language_id: 1, value: 'Footer awal' }]}
+                whatsapp={whatsapp}
+                languages={[{ id: 1, code: 'id', name: 'Indonesia' }]}
+                translations={translations}
+                canAccessSystem={false}
+                initialTab="seo"
+            />,
+        );
+
+        expect(
+            screen
+                .getByTestId('settings-tab-contact')
+                .getAttribute('aria-selected'),
+        ).toBe('true');
+        expect(document.getElementById('settings-panel-contact')?.hidden).toBe(
+            false,
+        );
     });
 });

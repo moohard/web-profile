@@ -229,6 +229,15 @@ export default function SiteSettingsIndex({
             ? (initialTab as SettingsTab)
             : 'identity',
     );
+    const [prevInitialTab, setPrevInitialTab] = useState(initialTab);
+
+    if (prevInitialTab !== initialTab) {
+        setPrevInitialTab(initialTab);
+
+        if (allowedTabs.includes(initialTab as SettingsTab)) {
+            setActiveTab(initialTab as SettingsTab);
+        }
+    }
 
     const normalizedTranslations = normalizeHomepageTranslations(
         languages,
