@@ -16,6 +16,7 @@ use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\ExportController;
 use App\Http\Controllers\Admin\FaqChatLogController;
 use App\Http\Controllers\Admin\GalleryController;
+use App\Http\Controllers\Admin\GlobalSearchController;
 use App\Http\Controllers\Admin\HomepageLinkController;
 use App\Http\Controllers\Admin\HomepageManagerController;
 use App\Http\Controllers\Admin\InnovationController;
@@ -42,6 +43,10 @@ use App\Http\Controllers\Admin\WritingStyleController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+
+Route::get('/search', GlobalSearchController::class)
+    ->middleware('throttle:60,1')
+    ->name('search');
 
 Route::get('/visits/export', [ExportController::class, 'visits'])->name('visits.export');
 
