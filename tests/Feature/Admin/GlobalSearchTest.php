@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Enums\MenuLocation;
+use App\Enums\PageMode;
 use App\Enums\PostStatus;
 use App\Enums\UserRole;
 use App\Models\ContentType;
@@ -21,6 +22,7 @@ use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 beforeEach(function () {
     Storage::fake('public');
@@ -550,7 +552,7 @@ it('membatasi Author hanya pada post miliknya sendiri dan media miliknya sendiri
         ]);
 });
 
-it('memperlakukan karakter wildcard % dan _ secara literal melalui SqlLike::contains()', function () {
+it('memperlakukan karakter wildcard %, _, dan \\ secara literal melalui SqlLike::contains()', function () {
     $admin = User::factory()->create()->assignRole(UserRole::Admin->value);
     $type = ContentType::query()->where('slug', 'berita')->firstOrFail();
     $langId = Language::idFor('id');
@@ -614,4 +616,228 @@ it('memperlakukan karakter wildcard % dan _ secara literal melalui SqlLike::cont
         ->firstWhere('key', 'pages')['items'] ?? [];
     expect(collect($underscorePageIds)->pluck('id')->all())
         ->toBe(["page:{$exactUnderscorePage->id}"]);
+
+    $exactBackslashPost = Post::factory()->create([
+        'type_id' => $type->id,
+        'author_id' => $admin->id,
+    ]);
+    PostTranslation::factory()->create([
+        'post_id' => $exactBackslashPost->id,
+        'language_id' => $langId,
+        'title' => 'Folder arsip\\2026',
+        'slug' => 'folder-arsip-2026',
+        'status' => PostStatus::Published,
+    ]);
+
+    $falsePositiveBackslashPost = Post::factory()->create([
+        'type_id' => $type->id,
+        'author_id' => $admin->id,
+    ]);
+    PostTranslation::factory()->create([
+        'post_id' => $falsePositiveBackslashPost->id,
+        'language_id' => $langId,
+        'title' => 'Folder arsip2026',
+        'slug' => 'folder-arsip2026',
+        'status' => PostStatus::Published,
+    ]);
+
+    foreach (['arsip\\', 'arsip\\2026'] as $backslashQuery) {
+        $backslashResponse = $this->actingAs($admin)
+            ->getJson('/admin/search?q='.urlencode($backslashQuery))
+            ->assertSuccessful();
+
+        $backslashPostIds = collect($backslashResponse->json('groups'))
+            ->firstWhere('key', 'posts')['items'] ?? [];
+        expect(collect($backslashPostIds)->pluck('id')->all())
+            ->toBe(["post:{$exactBackslashPost->id}"]);
+    }
+});
+
+it('membatasi kolom eager load posts dan pages agar tidak memuat kolom TOAST body atau content namun tetap meresolusi judul terjemahan dengan benar', function () {
+    $admin = User::factory()->create()->assignRole(UserRole::Admin->value);
+    $type = ContentType::query()->where('slug', 'berita')->firstOrFail();
+    $idLangId = Language::idFor('id');
+    $enLangId = Language::idFor('en');
+
+    app()->setLocale('id');
+
+    $post = Post::factory()->create([
+        'type_id' => $type->id,
+        'author_id' => $admin->id,
+    ]);
+    PostTranslation::factory()->create([
+        'post_id' => $post->id,
+        'language_id' => $idLangId,
+        'title' => 'Pengantar Umum Pengadilan',
+        'slug' => 'pengantar-umum-pengadilan',
+        'body' => str_repeat('<p>Konten body panjang sekali.</p>', 100),
+        'meta_title' => 'Meta Judul Pengantar',
+        'meta_description' => 'Meta deskripsi panjang untuk pengujian TOAST.',
+        'status' => PostStatus::Published,
+        'published_at' => now()->subMinute(),
+    ]);
+    PostTranslation::factory()->create([
+        'post_id' => $post->id,
+        'language_id' => $enLangId,
+        'title' => 'Digital Courtroom Blueprint',
+        'slug' => 'digital-courtroom-blueprint',
+        'body' => str_repeat('<p>Large English body payload.</p>', 100),
+        'meta_title' => 'Blueprint Meta Title',
+        'meta_description' => 'Blueprint meta description.',
+        'status' => PostStatus::Draft,
+        'published_at' => null,
+    ]);
+
+    $page = Page::factory()->create([
+        'mode' => PageMode::Template,
+    ]);
+    PageTranslation::factory()->create([
+        'page_id' => $page->id,
+        'language_id' => $idLangId,
+        'title' => 'Profil Singkat Satker',
+        'slug' => 'profil-singkat-satker',
+        'content' => ['blocks' => [['type' => 'paragraph', 'html' => str_repeat('Isi halaman besar. ', 100)]]],
+        'hero_heading' => 'Hero Profil',
+        'meta_title' => 'Meta Halaman',
+        'meta_description' => 'Deskripsi meta halaman.',
+        'status' => 'Published',
+    ]);
+    PageTranslation::factory()->create([
+        'page_id' => $page->id,
+        'language_id' => $enLangId,
+        'title' => 'Courtroom Blueprint Overview',
+        'slug' => 'courtroom-blueprint-overview',
+        'content' => ['blocks' => [['type' => 'paragraph', 'html' => str_repeat('Large JSONB content. ', 100)]]],
+        'hero_heading' => 'Blueprint Hero',
+        'meta_title' => 'Blueprint Page Meta',
+        'meta_description' => 'Blueprint page meta description.',
+        'status' => 'Scheduled',
+    ]);
+
+    DB::enableQueryLog();
+    DB::flushQueryLog();
+
+    $response = $this->actingAs($admin)
+        ->getJson('/admin/search?q=Blueprint')
+        ->assertSuccessful();
+
+    $normalizedQueries = collect(DB::getQueryLog())
+        ->map(fn (array $entry): string => str_replace(['`', '"'], '', strtolower((string) $entry['query'])))
+        ->values();
+
+    DB::disableQueryLog();
+
+    $postsParentQuery = $normalizedQueries->first(
+        fn (string $sql): bool => str_starts_with($sql, 'select ') && str_contains($sql, ' from posts where '),
+    );
+    expect($postsParentQuery)->not->toBeNull()
+        ->and(Str::before($postsParentQuery ?? '', ' from '))->toBe('select id, type_id, author_id, updated_at');
+
+    $postTranslationsEagerQuery = $normalizedQueries->first(
+        fn (string $sql): bool => str_contains($sql, ' from post_translations where post_translations.post_id in '),
+    );
+    expect($postTranslationsEagerQuery)->not->toBeNull()
+        ->and(Str::before($postTranslationsEagerQuery ?? '', ' from '))->toBe('select id, post_id, language_id, title, slug, status, published_at')
+        ->and($postTranslationsEagerQuery)->not->toContain('body')
+        ->and($postTranslationsEagerQuery)->not->toContain('meta_title')
+        ->and($postTranslationsEagerQuery)->not->toContain('meta_description');
+
+    $contentTypesEagerQuery = $normalizedQueries->first(
+        fn (string $sql): bool => str_contains($sql, ' from content_types where content_types.id in '),
+    );
+    expect($contentTypesEagerQuery)->not->toBeNull()
+        ->and(Str::before($contentTypesEagerQuery ?? '', ' from '))->toBe('select id, slug');
+
+    $contentTypeTranslationsEagerQuery = $normalizedQueries->last(
+        fn (string $sql): bool => str_contains($sql, ' from content_type_translations where content_type_translations.content_type_id in '),
+    );
+    expect($contentTypeTranslationsEagerQuery)->not->toBeNull()
+        ->and(Str::before($contentTypeTranslationsEagerQuery ?? '', ' from '))->toBe('select id, content_type_id, language_id, name')
+        ->and($contentTypeTranslationsEagerQuery)->not->toContain('description');
+
+    $pagesParentQuery = $normalizedQueries->first(
+        fn (string $sql): bool => str_starts_with($sql, 'select ') && str_contains($sql, ' from pages where '),
+    );
+    expect($pagesParentQuery)->not->toBeNull()
+        ->and(Str::before($pagesParentQuery ?? '', ' from '))->toBe('select id, mode, updated_at');
+
+    $pageTranslationsEagerQuery = $normalizedQueries->first(
+        fn (string $sql): bool => str_contains($sql, ' from page_translations where page_translations.page_id in '),
+    );
+    expect($pageTranslationsEagerQuery)->not->toBeNull()
+        ->and(Str::before($pageTranslationsEagerQuery ?? '', ' from '))->toBe('select id, page_id, language_id, title, slug, status')
+        ->and($pageTranslationsEagerQuery)->not->toContain('content')
+        ->and($pageTranslationsEagerQuery)->not->toContain('hero_heading')
+        ->and($pageTranslationsEagerQuery)->not->toContain('meta_title')
+        ->and($pageTranslationsEagerQuery)->not->toContain('meta_description');
+
+    $groups = collect($response->json('groups'))->keyBy('key');
+    expect($groups->get('posts')['items'][0])->toBe([
+        'id' => "post:{$post->id}",
+        'title' => 'Digital Courtroom Blueprint',
+        'subtitle' => 'Berita',
+        'badge' => 'Draf',
+        'href' => "/admin/posts/{$post->id}/edit",
+    ])->and($groups->get('pages')['items'][0])->toBe([
+        'id' => "page:{$page->id}",
+        'title' => 'Courtroom Blueprint Overview',
+        'subtitle' => 'Halaman Statis',
+        'badge' => 'Terjadwal',
+        'href' => "/admin/pages/{$page->id}/edit",
+    ]);
+});
+
+it('mengarahkan halaman PageMode::Code ke daftar halaman berfilter search bagi peran tanpa gate use-page-code-mode namun tetap ke edit bagi SuperAdmin dan halaman visual', function () {
+    $superAdmin = User::factory()->create()->assignRole(UserRole::Admin->value);
+    $websiteManager = User::factory()->create()->assignRole(UserRole::WebsiteManager->value);
+    $editor = User::factory()->create()->assignRole(UserRole::Editor->value);
+    $langId = Language::idFor('id');
+
+    $codePage = Page::factory()->create([
+        'mode' => PageMode::Code,
+    ]);
+    PageTranslation::factory()->create([
+        'page_id' => $codePage->id,
+        'language_id' => $langId,
+        'title' => 'Tata Letak Kode Integritas',
+        'slug' => 'tata-letak-kode-integritas',
+        'status' => 'Published',
+    ]);
+    $codePage->forceFill(['updated_at' => now()])->saveQuietly();
+
+    $visualPage = Page::factory()->create([
+        'mode' => PageMode::Template,
+    ]);
+    PageTranslation::factory()->create([
+        'page_id' => $visualPage->id,
+        'language_id' => $langId,
+        'title' => 'Panduan Visual Integritas',
+        'slug' => 'panduan-visual-integritas',
+        'status' => 'Published',
+    ]);
+    $visualPage->forceFill(['updated_at' => now()->subMinute()])->saveQuietly();
+
+    $adminResponse = $this->actingAs($superAdmin)
+        ->getJson('/admin/search?q=Integritas')
+        ->assertSuccessful();
+
+    $adminPageItems = collect($adminResponse->json('groups'))
+        ->firstWhere('key', 'pages')['items'] ?? [];
+    expect(collect($adminPageItems)->keyBy('id')->map(fn (array $item): string => $item['href'])->all())->toBe([
+        "page:{$codePage->id}" => route('admin.pages.edit', $codePage->id, false),
+        "page:{$visualPage->id}" => route('admin.pages.edit', $visualPage->id, false),
+    ]);
+
+    foreach ([$websiteManager, $editor] as $nonCodeActor) {
+        $actorResponse = $this->actingAs($nonCodeActor)
+            ->getJson('/admin/search?q=Integritas')
+            ->assertSuccessful();
+
+        $actorPageItems = collect($actorResponse->json('groups'))
+            ->firstWhere('key', 'pages')['items'] ?? [];
+        expect(collect($actorPageItems)->keyBy('id')->map(fn (array $item): string => $item['href'])->all())->toBe([
+            "page:{$codePage->id}" => route('admin.pages.index', ['search' => 'Tata Letak Kode Integritas'], false),
+            "page:{$visualPage->id}" => route('admin.pages.edit', $visualPage->id, false),
+        ]);
+    }
 });

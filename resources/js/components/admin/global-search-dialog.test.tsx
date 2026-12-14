@@ -654,4 +654,52 @@ describe('GlobalSearchDialog', () => {
 
         expect(document.activeElement).toBe(trigger);
     });
+
+    it('tetap memanggil preventDefault namun tidak menutup atau mereset dialog saat Ctrl+K ditahan (repeat: true)', () => {
+        render(<GlobalSearchDialog />);
+
+        fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
+        const input = screen.getByTestId(
+            'global-search-input',
+        ) as HTMLInputElement;
+        fireEvent.change(input, { target: { value: 'kontak' } });
+
+        const repeatedEvent = new KeyboardEvent('keydown', {
+            key: 'k',
+            ctrlKey: true,
+            repeat: true,
+            bubbles: true,
+            cancelable: true,
+        });
+
+        act(() => {
+            window.dispatchEvent(repeatedEvent);
+        });
+
+        expect(repeatedEvent.defaultPrevented).toBe(true);
+        expect(screen.getByTestId('global-search-dialog')).toBeDefined();
+        expect(input.value).toBe('kontak');
+    });
+
+    it('mengabaikan tombol Enter dan navigasi panah selama komposisi IME aktif (isComposing: true)', () => {
+        render(<GlobalSearchDialog />);
+
+        fireEvent.click(screen.getByTestId('global-search-trigger'));
+        const input = screen.getByTestId('global-search-input');
+        const options = screen.getAllByRole('option');
+
+        expect(options.length).toBeGreaterThan(1);
+        expect(options[0]?.getAttribute('aria-selected')).toBe('true');
+
+        fireEvent.keyDown(input, { key: 'ArrowDown', isComposing: true });
+        expect(options[0]?.getAttribute('aria-selected')).toBe('true');
+
+        fireEvent.keyDown(input, { key: 'Enter', isComposing: true });
+        expect(mockState.visitSpy).not.toHaveBeenCalled();
+        expect(screen.getByTestId('global-search-dialog')).toBeDefined();
+
+        fireEvent.keyDown(input, { key: 'Enter', isComposing: false });
+        expect(mockState.visitSpy).toHaveBeenCalledTimes(1);
+        expect(screen.queryByTestId('global-search-dialog')).toBeNull();
+    });
 });

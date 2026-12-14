@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin;
 
 use App\Enums\MenuLocation;
+use App\Enums\PageMode;
 use App\Enums\PostStatus;
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
@@ -22,6 +23,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 class GlobalSearchController extends Controller
@@ -67,7 +69,8 @@ class GlobalSearchController extends Controller
         }
 
         if ($user->can('pages.viewAny')) {
-            $pageItems = $this->searchPages($needle, $query, $currentLanguageId);
+            $canUseCodeMode = Gate::forUser($user)->allows('use-page-code-mode');
+            $pageItems = $this->searchPages($needle, $query, $currentLanguageId, $canUseCodeMode);
 
             if ($pageItems !== []) {
                 $groups[] = [
@@ -116,7 +119,12 @@ class GlobalSearchController extends Controller
         int $currentLanguageId,
     ): array {
         $posts = Post::query()
-            ->with(['translations', 'type.translations'])
+            ->select(['id', 'type_id', 'author_id', 'updated_at'])
+            ->with([
+                'translations:id,post_id,language_id,title,slug,status,published_at',
+                'type:id,slug',
+                'type.translations:id,content_type_id,language_id,name',
+            ])
             ->when(
                 $isAuthorScoped,
                 fn (Builder $builder) => $builder->where('author_id', $user->id),
@@ -165,10 +173,15 @@ class GlobalSearchController extends Controller
     /**
      * @return list<array{id: string, title: string, subtitle: string, badge: string, href: string}>
      */
-    private function searchPages(string $needle, string $query, int $currentLanguageId): array
-    {
+    private function searchPages(
+        string $needle,
+        string $query,
+        int $currentLanguageId,
+        bool $canUseCodeMode,
+    ): array {
         $pages = Page::query()
-            ->with('translations')
+            ->select(['id', 'mode', 'updated_at'])
+            ->with(['translations:id,page_id,language_id,title,slug,status'])
             ->whereHas(
                 'translations',
                 fn (Builder $builder) => $builder->whereRaw("LOWER(title) LIKE ? ESCAPE '\\'", [$needle]),
@@ -180,7 +193,7 @@ class GlobalSearchController extends Controller
 
         return array_values(
             $pages
-                ->map(function (Page $page) use ($query, $currentLanguageId): array {
+                ->map(function (Page $page) use ($query, $currentLanguageId, $canUseCodeMode): array {
                     $translation = $page->translations->first(
                         fn (PageTranslation $tr): bool => $tr->language_id === $currentLanguageId
                             && $this->matchesQuery($tr->title, $query),
@@ -189,14 +202,20 @@ class GlobalSearchController extends Controller
                     ) ?? $page->translations->firstWhere('language_id', $currentLanguageId)
                         ?? $page->translations->first();
 
+                    $rawTitle = ($translation !== null && trim($translation->title) !== '')
+                        ? $translation->title
+                        : '';
+
+                    $href = ($page->mode === PageMode::Code && ! $canUseCodeMode)
+                        ? route('admin.pages.index', $rawTitle !== '' ? ['search' => $rawTitle] : [], false)
+                        : route('admin.pages.edit', $page->id, false);
+
                     return [
                         'id' => "page:{$page->id}",
-                        'title' => ($translation !== null && trim($translation->title) !== '')
-                            ? $translation->title
-                            : '(Tanpa judul)',
+                        'title' => $rawTitle !== '' ? $rawTitle : '(Tanpa judul)',
                         'subtitle' => 'Halaman Statis',
                         'badge' => $this->formatPageStatus($translation),
-                        'href' => route('admin.pages.edit', $page->id, false),
+                        'href' => $href,
                     ];
                 })
                 ->all(),

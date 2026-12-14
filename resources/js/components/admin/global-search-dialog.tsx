@@ -9,7 +9,7 @@ import {
     Search,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -143,6 +143,36 @@ export function GlobalSearchDialog() {
         };
     }, [open]);
 
+    const clearPendingSearch = useCallback((): void => {
+        requestSeqRef.current += 1;
+
+        if (debounceTimerRef.current !== null) {
+            clearTimeout(debounceTimerRef.current);
+            debounceTimerRef.current = null;
+        }
+
+        cancelRef.current();
+    }, []);
+
+    const handleOpenChange = useCallback(
+        (nextOpen: boolean): void => {
+            clearPendingSearch();
+            openRef.current = nextOpen;
+
+            if (nextOpen) {
+                shouldRestoreTriggerFocusRef.current = true;
+            }
+
+            setOpen(nextOpen);
+            setQuery('');
+            setServerGroups([]);
+            setSearchError(null);
+            setIsDebouncing(false);
+            setActiveIndex(0);
+        },
+        [clearPendingSearch],
+    );
+
     useEffect(() => {
         function handleWindowKeyDown(event: KeyboardEvent): void {
             if (
@@ -152,29 +182,13 @@ export function GlobalSearchDialog() {
                 event.key.toLowerCase() === 'k'
             ) {
                 event.preventDefault();
-                requestSeqRef.current += 1;
 
-                if (debounceTimerRef.current !== null) {
-                    clearTimeout(debounceTimerRef.current);
-                    debounceTimerRef.current = null;
+                if (event.repeat) {
+                    return;
                 }
 
-                cancelRef.current();
-                setOpen((previousOpen) => {
-                    const nextOpen = !previousOpen;
-                    openRef.current = nextOpen;
-
-                    if (nextOpen) {
-                        shouldRestoreTriggerFocusRef.current = true;
-                    }
-
-                    return nextOpen;
-                });
-                setQuery('');
-                setServerGroups([]);
-                setSearchError(null);
-                setIsDebouncing(false);
-                setActiveIndex(0);
+                const nextOpen = !openRef.current;
+                handleOpenChange(nextOpen);
             }
         }
 
@@ -183,7 +197,7 @@ export function GlobalSearchDialog() {
         return () => {
             window.removeEventListener('keydown', handleWindowKeyDown);
         };
-    }, []);
+    }, [handleOpenChange]);
 
     useEffect(() => {
         return () => {
@@ -290,33 +304,6 @@ export function GlobalSearchDialog() {
     const trimmedQuery = query.trim();
     const isSearching = isDebouncing || processing;
 
-    function clearPendingSearch(): void {
-        requestSeqRef.current += 1;
-
-        if (debounceTimerRef.current !== null) {
-            clearTimeout(debounceTimerRef.current);
-            debounceTimerRef.current = null;
-        }
-
-        cancel();
-    }
-
-    function handleOpenChange(nextOpen: boolean): void {
-        clearPendingSearch();
-        openRef.current = nextOpen;
-
-        if (nextOpen) {
-            shouldRestoreTriggerFocusRef.current = true;
-        }
-
-        setOpen(nextOpen);
-        setQuery('');
-        setServerGroups([]);
-        setSearchError(null);
-        setIsDebouncing(false);
-        setActiveIndex(0);
-    }
-
     function handleQueryChange(nextQuery: string): void {
         clearPendingSearch();
         setQuery(nextQuery);
@@ -402,6 +389,10 @@ export function GlobalSearchDialog() {
     function handleInputKeyDown(
         event: ReactKeyboardEvent<HTMLInputElement>,
     ): void {
+        if (event.nativeEvent.isComposing) {
+            return;
+        }
+
         if (event.key === 'ArrowDown') {
             event.preventDefault();
 
