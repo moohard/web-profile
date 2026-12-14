@@ -437,4 +437,50 @@ describe('SiteSettingsIndex partial save per section', () => {
         switchTab('seo');
         expect(screen.getByText('Judul meta wajib diisi.')).toBeDefined();
     });
+
+    it('mendukung navigasi keyboard ArrowRight, ArrowLeft, Home, End dan roving tabIndex pada tab kategori pengaturan', () => {
+        renderSettings();
+
+        const tabIdentity = screen.getByTestId('settings-tab-identity');
+        const tabContact = screen.getByTestId('settings-tab-contact');
+        const tabSystem = screen.getByTestId('settings-tab-system');
+
+        expect(tabIdentity.tabIndex).toBe(0);
+        expect(tabContact.tabIndex).toBe(-1);
+
+        tabIdentity.focus();
+        fireEvent.keyDown(tabIdentity, { key: 'ArrowRight' });
+        expect(tabContact.getAttribute('aria-selected')).toBe('true');
+        expect(tabContact.tabIndex).toBe(0);
+        expect(document.activeElement).toBe(tabContact);
+
+        fireEvent.keyDown(tabContact, { key: 'End' });
+        expect(tabSystem.getAttribute('aria-selected')).toBe('true');
+        expect(document.activeElement).toBe(tabSystem);
+
+        fireEvent.keyDown(tabSystem, { key: 'Home' });
+        expect(tabIdentity.getAttribute('aria-selected')).toBe('true');
+        expect(document.activeElement).toBe(tabIdentity);
+
+        // Hubungan semantik tab -> tabpanel pada SELURUH kategori pengaturan (aktif maupun nonaktif).
+        const allTabKeys = [
+            'identity',
+            'contact',
+            'seo',
+            'languages',
+            'ai',
+            'system',
+        ];
+
+        for (const key of allTabKeys) {
+            const tabEl = screen.getByTestId(`settings-tab-${key}`);
+            const panelId = tabEl.getAttribute('aria-controls');
+            expect(panelId).toBe(`settings-panel-${key}`);
+            const panelEl = panelId ? document.getElementById(panelId) : null;
+            expect(panelEl).not.toBeNull();
+            expect(panelEl?.getAttribute('role')).toBe('tabpanel');
+            expect(panelEl?.getAttribute('aria-labelledby')).toBe(tabEl.id);
+            expect(panelEl?.hidden).toBe(key !== 'identity');
+        }
+    });
 });

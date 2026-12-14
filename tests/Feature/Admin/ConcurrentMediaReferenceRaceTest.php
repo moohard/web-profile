@@ -226,6 +226,95 @@ it('simpan post vs prune media sementara terserialisasi pada row lock media tanp
     }
 });
 
+it('simpan post vs prune batch multi-kandidat (>=3 item temporary pada chunk yang sama) terserialisasi dan menjaga invarian integritas berkas', function () {
+    $this->racedPost = Post::factory()->withTranslation('id', $this->language->id, [
+        'title' => 'Artikel Awal Batch Prune',
+        'body' => '<p>Isi awal batch.</p>',
+    ])->create(['type_id' => $this->contentType->id, 'author_id' => $this->manager->id]);
+
+    $createExpiredTemp = function (string $name): array {
+        $item = MediaLibraryItem::query()->create([
+            'uploaded_by' => $this->manager->id,
+            'title' => $name,
+            'is_temporary' => true,
+        ]);
+        $item->forceFill(['created_at' => now()->subDays(14)])->save();
+        $this->createdMediaItemIds[] = $item->id;
+
+        $media = $item->addMedia(UploadedFile::fake()->image($name, 400, 300))
+            ->toMediaCollection('library');
+
+        return ['item' => $item, 'media' => $media];
+    };
+
+    // Tiga kandidat kedaluwarsa dalam chunk 25 yang sama memastikan `pruneBatchIfStillOrphan()` tereksekusi.
+    $cand1 = $createExpiredTemp('batch-race-1.jpg');
+    $cand2 = $createExpiredTemp('batch-race-target-2.jpg');
+    $cand3 = $createExpiredTemp('batch-race-3.jpg');
+
+    $targetMedia = $cand2['media'];
+    $targetItem = $cand2['item'];
+    $targetMediaId = $targetMedia->id;
+    $targetUrl = $targetMedia->getUrl();
+    $targetPath = $targetMedia->getPathRelativeToRoot();
+    $orphan1Path = $cand1['media']->getPathRelativeToRoot();
+    $orphan3Path = $cand3['media']->getPathRelativeToRoot();
+
+    $payload = [
+        'lock_version' => 0,
+        'type_id' => $this->contentType->id,
+        'translations' => [[
+            'language_id' => $this->language->id,
+            'title' => 'Artikel Pakai Kandidat Tengah Batch',
+            'body' => '<p><img src="'.$targetUrl.'" alt="BatchTarget" /></p>',
+            'status' => 'Draft',
+        ]],
+    ];
+
+    $keyBase = (int) (crc32("media-race:batch-prune:{$targetMediaId}") % 200000000) * 10;
+    $waiterName = "media-race-waiter-{$keyBase}";
+
+    $race = Concurrency::run([
+        'gate' => holdMediaLockUntilTwoWait($targetMediaId, $keyBase, MEDIA_RACE_ADVISORY_NS, $waiterName),
+        'writer' => sendHttpAfterMediaGateCloses(
+            "/admin/posts/{$this->racedPost->id}",
+            'PUT',
+            $payload,
+            $this->manager->id,
+            $keyBase,
+            MEDIA_RACE_ADVISORY_NS,
+            0,
+            $waiterName,
+            'translations',
+        ),
+        'pruner' => runPruneAfterMediaGateCloses($keyBase, MEDIA_RACE_ADVISORY_NS, 1, $waiterName),
+    ], timeout: 60);
+
+    expect($race['gate']['maxWaiting'])->toBe(2, 'writer dan batch pruner harus berblok pada row lock media yang sama');
+
+    // Dua kandidat yatim lainnya di chunk yang sama wajib bersih terhapus (metadata + berkas fisik).
+    expect(Media::query()->whereKey($cand1['media']->id)->exists())->toBeFalse()
+        ->and(Media::query()->whereKey($cand3['media']->id)->exists())->toBeFalse()
+        ->and(Storage::disk('public')->exists($orphan1Path))->toBeFalse()
+        ->and(Storage::disk('public')->exists($orphan3Path))->toBeFalse();
+
+    $targetStillExists = Media::query()->whereKey($targetMediaId)->exists();
+    $postBody = (string) $this->racedPost->fresh()?->translations()->firstOrFail()->body;
+
+    if ($race['writer']['fieldError'] === null) {
+        // Simpan menang: berkas kandidat #2 utuh & dipromosikan permanen meskipun #1 dan #3 di batch yang sama dihapus.
+        expect($targetStillExists)->toBeTrue()
+            ->and(Storage::disk('public')->exists($targetPath))->toBeTrue()
+            ->and(MediaLibraryItem::query()->find($targetItem->id)?->is_temporary)->toBeFalse()
+            ->and($postBody)->toContain($targetUrl);
+    } else {
+        // Prune menang: kandidat #2 ikut terhapus dan simpan post menolak referensi rusak.
+        expect($targetStillExists)->toBeFalse()
+            ->and(Storage::disk('public')->exists($targetPath))->toBeFalse()
+            ->and($postBody)->not->toContain($targetUrl);
+    }
+});
+
 it('prune yang sedang memegang lock media lalu menghapus berkas membuat simpan post yang menunggu menolak referensi rusak', function () {
     $this->racedPost = Post::factory()->withTranslation('id', $this->language->id, [
         'title' => 'Artikel Awal Deterministik',

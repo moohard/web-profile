@@ -29,7 +29,10 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import { erroredLanguageId } from '@/lib/translation-errors';
+import {
+    buildLanguageTabErrors,
+    erroredLanguageId,
+} from '@/lib/translation-errors';
 import { dashboard } from '@/routes/admin';
 import menusRoutes, { index as menusIndex } from '@/routes/admin/menus';
 
@@ -220,34 +223,45 @@ function ItemDialog({
     );
     const [targetSearch, setTargetSearch] = useState('');
 
+    const [errorLanguageIds, setErrorLanguageIds] = useState<number[]>(() =>
+        languages.map((language) => language.id),
+    );
     const errorsAt = form.errors as Record<string, string | undefined>;
-    const translationErrors: Record<number, string | undefined> = {};
-    languages.forEach((language, index) => {
-        translationErrors[language.id] =
-            errorsAt[`translations.${index}.label`];
-    });
+    const translationErrors = buildLanguageTabErrors(
+        languages,
+        errorLanguageIds,
+        errorsAt,
+    );
 
     function submit(event: React.FormEvent) {
         event.preventDefault();
+        const submittedIds = languages
+            .filter(
+                (language) =>
+                    form.data.translations[language.id]?.trim() !== '',
+            )
+            .map((language) => language.id);
+
         form.transform((data) => ({
             ...data,
             link_ref: data.link_type === 'Url' ? null : data.link_ref || null,
             url: data.link_type === 'Url' ? data.url || null : null,
-            translations: languages
-                .filter(
-                    (language) => data.translations[language.id]?.trim() !== '',
-                )
-                .map((language) => ({
-                    language_id: language.id,
-                    label: data.translations[language.id] ?? '',
-                    caption: data.caption || null,
-                })),
+            translations: submittedIds.map((langId) => ({
+                language_id: langId,
+                label: data.translations[langId] ?? '',
+                caption: data.caption || null,
+            })),
         }));
         form.post(menusRoutes.items.store.url(menu.id), {
             preserveScroll: true,
             onSuccess: onClose,
             onError: (errors: Record<string, unknown>) => {
-                const target = erroredLanguageId(languages, errors);
+                setErrorLanguageIds(submittedIds);
+                const target = erroredLanguageId(
+                    languages,
+                    errors,
+                    submittedIds,
+                );
 
                 if (target !== undefined) {
                     setActiveLanguageId(target);

@@ -1,5 +1,5 @@
 import { Head, useForm, usePage } from '@inertiajs/react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { AdvancedPanel } from '@/components/admin/advanced-panel';
 import { AiSuggestButton } from '@/components/admin/ai-suggest-button';
@@ -32,7 +32,12 @@ import {
     reconcileSnapshotTranslations,
     resolveSnapshotLockVersion,
 } from '@/lib/autosave-restore';
-import { erroredLanguageId } from '@/lib/translation-errors';
+import { resolveRovingIndex } from '@/lib/keyboard-nav';
+import {
+    buildLanguageTabErrors,
+    erroredLanguageId,
+    translationFieldError,
+} from '@/lib/translation-errors';
 import { dashboard } from '@/routes/admin';
 import * as aiRoutes from '@/routes/admin/ai';
 import pagesRoutes, { index as pagesIndex } from '@/routes/admin/pages';
@@ -220,9 +225,13 @@ export default function PageForm({
         translations: buildInitialTranslations(languages, page),
     });
 
-    // Error dari backend memakai key index-array `translations.{index}.field` —
-    // dipetakan berdasarkan posisi di `languages` (submit selalu menyertakan
-    // seluruh bahasa yang judulnya terisi, sesuai urutan `languages`).
+    // Error dari backend memakai key index-array `translations.{index}.field`
+    // sesuai urutan padat `language_id` yang benar-benar disubmit. Potret
+    // urutan `errorLanguageIds` dijaga per respons request agar tidak bergeser
+    // walau pengguna mengedit judul selama/sesudah validasi.
+    const [errorLanguageIds, setErrorLanguageIds] = useState<number[]>(() =>
+        languages.map((lang) => lang.id),
+    );
     const errorsAt = form.errors as Record<string, string | undefined>;
     const translationsError = errorsAt.translations;
 
@@ -247,42 +256,52 @@ export default function PageForm({
         // Submit baru menggantikan hasil penolakan yang dibawa halaman.
         clearPageLockError();
 
+        const submittedIds = languages
+            .filter(
+                (lang) => form.data.translations[lang.id]?.title.trim() !== '',
+            )
+            .map((lang) => lang.id);
+
         form.transform((data) => ({
             ...data,
-            translations: languages
-                .filter(
-                    (lang) => data.translations[lang.id]?.title.trim() !== '',
-                )
-                .map((lang) => {
-                    const t = data.translations[lang.id];
+            translations: submittedIds.map((langId) => {
+                const t = data.translations[langId];
 
-                    return {
-                        language_id: lang.id,
-                        title: t.title,
-                        slug: t.slug || null,
-                        content: t.content || null,
-                        hero_heading: t.hero_heading || null,
-                        hero_subheading: t.hero_subheading || null,
-                        hero_cta_text: t.hero_cta_text || null,
-                        hero_cta_link: t.hero_cta_link || null,
-                        status: t.status,
-                        meta_title: t.meta_title || null,
-                        meta_description: t.meta_description || null,
-                    };
-                }),
+                return {
+                    language_id: langId,
+                    title: t.title,
+                    slug: t.slug || null,
+                    content: t.content || null,
+                    hero_heading: t.hero_heading || null,
+                    hero_subheading: t.hero_subheading || null,
+                    hero_cta_text: t.hero_cta_text || null,
+                    hero_cta_link: t.hero_cta_link || null,
+                    status: t.status,
+                    meta_title: t.meta_title || null,
+                    meta_description: t.meta_description || null,
+                };
+            }),
         }));
 
-        // Bila validasi gagal pada bahasa yang sedang TIDAK aktif, loncat ke
-        // tab tersebut supaya error tidak "diam-diam" tersembunyi.
+        // Bila validasi gagal pada bahasa yang sedang TIDAK aktif, simpan
+        // potret indeks payload request ini lalu loncat ke tab yang tepat.
         const options = {
             onError: (errors: Record<string, unknown>) => {
-                const target = erroredLanguageId(languages, errors);
+                setErrorLanguageIds(submittedIds);
+                const target = erroredLanguageId(
+                    languages,
+                    errors,
+                    submittedIds,
+                );
 
                 if (target !== undefined) {
                     setActiveLanguageId(target);
                 }
             },
-            onSuccess: () => autosave.clear(),
+            onSuccess: () => {
+                setErrorLanguageIds(languages.map((lang) => lang.id));
+                autosave.clear();
+            },
         };
 
         if (isEditing) {
@@ -298,11 +317,22 @@ export default function PageForm({
     const activeLanguage = languages.find(
         (lang) => lang.id === activeLanguageId,
     );
-    const activeIndex = languages.findIndex(
-        (lang) => lang.id === activeLanguageId,
-    );
     const activeFieldError = (field: string): string | undefined =>
-        errorsAt[`translations.${activeIndex}.${field}`];
+        translationFieldError(
+            errorLanguageIds,
+            errorsAt,
+            activeLanguageId,
+            field,
+        );
+
+    const languageTabErrors = buildLanguageTabErrors(
+        languages,
+        errorLanguageIds,
+        errorsAt,
+    );
+    const templateCardRefs = useRef<Record<string, HTMLButtonElement | null>>(
+        {},
+    );
 
     // Autosave lokal: snapshot seluruh form. Kunci memuat id pengguna agar
     // draft terisolasi per akun.
@@ -540,51 +570,113 @@ export default function PageForm({
                                             aria-label="Pilih tata letak halaman"
                                             className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3"
                                         >
-                                            {templateOptions.map((option) => {
-                                                const meta =
-                                                    TEMPLATE_DESCRIPTIONS[
-                                                        option.key
-                                                    ];
-                                                const selected =
-                                                    form.data.template_key ===
-                                                    option.key;
+                                            {templateOptions.map(
+                                                (option, optionIndex) => {
+                                                    const meta =
+                                                        TEMPLATE_DESCRIPTIONS[
+                                                            option.key
+                                                        ];
+                                                    const selected =
+                                                        form.data
+                                                            .template_key ===
+                                                        option.key;
+                                                    const hasAnySelected =
+                                                        templateOptions.some(
+                                                            (item) =>
+                                                                item.key ===
+                                                                form.data
+                                                                    .template_key,
+                                                        );
+                                                    const isTabStop =
+                                                        selected ||
+                                                        (!hasAnySelected &&
+                                                            optionIndex === 0);
 
-                                                return (
-                                                    <button
-                                                        key={option.key}
-                                                        type="button"
-                                                        role="radio"
-                                                        aria-checked={selected}
-                                                        data-testid={`template-card-${option.key}`}
-                                                        onClick={() =>
-                                                            form.setData(
-                                                                'template_key',
-                                                                option.key,
-                                                            )
-                                                        }
-                                                        className={`flex flex-col justify-between rounded-lg border p-3 text-left transition focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none ${
-                                                            selected
-                                                                ? 'border-primary bg-primary/5 ring-1 ring-primary'
-                                                                : 'hover:border-foreground/30'
-                                                        }`}
-                                                    >
-                                                        <div className="space-y-1.5">
-                                                            <div className="rounded bg-muted px-2 py-1.5 text-center font-mono text-[10px] text-muted-foreground">
-                                                                {meta?.layoutHint ??
-                                                                    `[ ${option.label} ]`}
+                                                    return (
+                                                        <button
+                                                            key={option.key}
+                                                            ref={(el) => {
+                                                                templateCardRefs.current[
+                                                                    option.key
+                                                                ] = el;
+                                                            }}
+                                                            type="button"
+                                                            role="radio"
+                                                            tabIndex={
+                                                                isTabStop
+                                                                    ? 0
+                                                                    : -1
+                                                            }
+                                                            aria-checked={
+                                                                selected
+                                                            }
+                                                            data-testid={`template-card-${option.key}`}
+                                                            onClick={() =>
+                                                                form.setData(
+                                                                    'template_key',
+                                                                    option.key,
+                                                                )
+                                                            }
+                                                            onKeyDown={(
+                                                                event,
+                                                            ) => {
+                                                                const nextIdx =
+                                                                    resolveRovingIndex(
+                                                                        optionIndex,
+                                                                        templateOptions.length,
+                                                                        event.key,
+                                                                        true,
+                                                                    );
+
+                                                                if (
+                                                                    nextIdx ===
+                                                                    null
+                                                                ) {
+                                                                    return;
+                                                                }
+
+                                                                event.preventDefault();
+                                                                const nextOpt =
+                                                                    templateOptions[
+                                                                        nextIdx
+                                                                    ];
+
+                                                                if (!nextOpt) {
+                                                                    return;
+                                                                }
+
+                                                                form.setData(
+                                                                    'template_key',
+                                                                    nextOpt.key,
+                                                                );
+                                                                templateCardRefs.current[
+                                                                    nextOpt.key
+                                                                ]?.focus();
+                                                            }}
+                                                            className={`flex flex-col justify-between rounded-lg border p-3 text-left transition focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none ${
+                                                                selected
+                                                                    ? 'border-primary bg-primary/5 ring-1 ring-primary'
+                                                                    : 'hover:border-foreground/30'
+                                                            }`}
+                                                        >
+                                                            <div className="space-y-1.5">
+                                                                <div className="rounded bg-muted px-2 py-1.5 text-center font-mono text-[10px] text-muted-foreground">
+                                                                    {meta?.layoutHint ??
+                                                                        `[ ${option.label} ]`}
+                                                                </div>
+                                                                <p className="text-sm font-semibold">
+                                                                    {meta?.title ??
+                                                                        option.label}
+                                                                </p>
+                                                                <p className="text-xs text-muted-foreground">
+                                                                    {meta?.description ??
+                                                                        `Tata letak ${option.label}`}
+                                                                </p>
                                                             </div>
-                                                            <p className="text-sm font-semibold">
-                                                                {meta?.title ??
-                                                                    option.label}
-                                                            </p>
-                                                            <p className="text-xs text-muted-foreground">
-                                                                {meta?.description ??
-                                                                    `Tata letak ${option.label}`}
-                                                            </p>
-                                                        </div>
-                                                    </button>
-                                                );
-                                            })}
+                                                        </button>
+                                                    );
+                                                },
+                                            )}
                                         </div>
                                         <InputError
                                             message={form.errors.template_key}
@@ -600,17 +692,18 @@ export default function PageForm({
                                 idPrefix="page"
                                 active={activeLanguageId}
                                 onActiveChange={setActiveLanguageId}
+                                errors={languageTabErrors}
                                 renderPanel={(lang) => {
                                     const t = form.data.translations[lang.id];
-                                    const idx = languages.findIndex(
-                                        (l) => l.id === lang.id,
-                                    );
                                     const fieldError = (
                                         field: string,
                                     ): string | undefined =>
-                                        errorsAt[
-                                            `translations.${idx}.${field}`
-                                        ];
+                                        translationFieldError(
+                                            errorLanguageIds,
+                                            errorsAt,
+                                            lang.id,
+                                            field,
+                                        );
 
                                     return (
                                         <div className="space-y-3">
