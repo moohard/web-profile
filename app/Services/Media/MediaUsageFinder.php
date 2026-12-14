@@ -36,6 +36,14 @@ use Throwable;
 class MediaUsageFinder
 {
     /**
+     * Ukuran sub-batch maksimum per putaran query DB agar pohon ekspresi
+     * `OR LIKE` tetap ringkas (maks. ~200 klausa pada tabel 4-kolom seperti
+     * Banner, jauh di bawah batas kedalaman ekspresi SQLite 1.000 maupun
+     * batas parameter query pada pustaka berskala ribuan berkas).
+     */
+    private const COLLECT_BATCH_SIZE = 25;
+
+    /**
      * Petakan lokasi pemakaian setiap item media secara batch.
      *
      * Cakupan referensi retained yang diaudit: keterkaitan model langsung
@@ -182,7 +190,49 @@ class MediaUsageFinder
 
         $langId = Language::query()->where('is_default', true)->value('id')
             ?? Language::query()->value('id');
+        $langId = $langId !== null ? (int) $langId : null;
+        $settingsValues = $this->settingsValues();
 
+        $permissions = [
+            'viewerAuthorScoped' => UserRole::isAuthorScoped($viewer),
+            'canViewPages' => $viewer === null || $viewer->can('pages.viewAny'),
+            'canViewTestimonials' => $viewer === null || $viewer->can('testimonials.viewAny'),
+            'canViewGalleries' => $viewer === null || $viewer->can('galleries.viewAny'),
+            'canViewAppearance' => $viewer === null || $viewer->can('admin.access-appearance'),
+            'canViewSettings' => $viewer === null || $viewer->can('settings.viewAny') || $viewer->can('admin.access-system'),
+        ];
+
+        $result = [];
+
+        foreach ($mediaItems->values()->chunk(self::COLLECT_BATCH_SIZE) as $batch) {
+            foreach ($this->collectBatchUsages($batch->values(), $viewer, $langId, $settingsValues, $permissions) as $mediaId => $usages) {
+                $result[$mediaId] = $usages;
+            }
+        }
+
+        return $result;
+    }
+
+    /**
+     * @param  Collection<int, Media>  $mediaItems
+     * @param  list<array{key: string, label: string, value: string}>  $settingsValues
+     * @param  array{
+     *     viewerAuthorScoped: bool,
+     *     canViewPages: bool,
+     *     canViewTestimonials: bool,
+     *     canViewGalleries: bool,
+     *     canViewAppearance: bool,
+     *     canViewSettings: bool
+     * }  $permissions
+     * @return array<int, list<array{key: string, type: string, label: string, url: ?string, owner: bool}>>
+     */
+    private function collectBatchUsages(
+        Collection $mediaItems,
+        ?User $viewer,
+        ?int $langId,
+        array $settingsValues,
+        array $permissions,
+    ): array {
         // Kumpulkan seluruh path & URL kandidat untuk filter query database yang hemat memori.
         $needlesByMediaId = [];
         $allPrefilterNeedles = [];
@@ -410,14 +460,29 @@ class MediaUsageFinder
                 $uniquePrefilterNeedles,
             )->get(['id', 'key', 'value']);
 
-        $settingsValues = $this->settingsValues();
+        // Pra-serialisasi kolom JSON satu kali per baris kandidat (O(R)),
+        // bukan berulang di dalam loop per-item media (O(M * R)).
+        $pageTranslationTexts = [];
+        foreach ($pageTranslations as $idx => $tr) {
+            $pageTranslationTexts[$idx] = $this->jsonText($tr->content);
+        }
 
-        $viewerAuthorScoped = UserRole::isAuthorScoped($viewer);
-        $canViewPages = $viewer === null || $viewer->can('pages.viewAny');
-        $canViewTestimonials = $viewer === null || $viewer->can('testimonials.viewAny');
-        $canViewGalleries = $viewer === null || $viewer->can('galleries.viewAny');
-        $canViewAppearance = $viewer === null || $viewer->can('admin.access-appearance');
-        $canViewSettings = $viewer === null || $viewer->can('settings.viewAny') || $viewer->can('admin.access-system');
+        $revisionPayloadTexts = [];
+        foreach ($revisions as $idx => $revision) {
+            $revisionPayloadTexts[$idx] = $this->jsonText($revision->payload);
+        }
+
+        $widgetConfigTexts = [];
+        foreach ($widgets as $idx => $widget) {
+            $widgetConfigTexts[$idx] = $this->jsonText($widget->config);
+        }
+
+        $viewerAuthorScoped = $permissions['viewerAuthorScoped'];
+        $canViewPages = $permissions['canViewPages'];
+        $canViewTestimonials = $permissions['canViewTestimonials'];
+        $canViewGalleries = $permissions['canViewGalleries'];
+        $canViewAppearance = $permissions['canViewAppearance'];
+        $canViewSettings = $permissions['canViewSettings'];
 
         $result = [];
 
@@ -525,8 +590,8 @@ class MediaUsageFinder
                 }
             }
 
-            foreach ($pageTranslations as $tr) {
-                $contentText = $this->jsonText($tr->content);
+            foreach ($pageTranslations as $idx => $tr) {
+                $contentText = $pageTranslationTexts[$idx] ?? '';
 
                 if ($this->containsAny($contentText, $needles)
                     || $this->containsAny((string) $tr->hero_cta_link, $needles)) {
@@ -554,9 +619,9 @@ class MediaUsageFinder
                 }
             }
 
-            foreach ($revisions as $revision) {
+            foreach ($revisions as $idx => $revision) {
                 if (! $this->containsAny((string) $revision->body, $needles)
-                    && ! $this->containsAny($this->jsonText($revision->payload), $needles)) {
+                    && ! $this->containsAny($revisionPayloadTexts[$idx] ?? '', $needles)) {
                     continue;
                 }
 
@@ -629,8 +694,8 @@ class MediaUsageFinder
                 }
             }
 
-            foreach ($widgets as $widget) {
-                if ($this->containsAny($this->jsonText($widget->config), $needles)) {
+            foreach ($widgets as $idx => $widget) {
+                if ($this->containsAny($widgetConfigTexts[$idx] ?? '', $needles)) {
                     $addUsage(
                         "widget:{$widget->id}",
                         'Widget',
