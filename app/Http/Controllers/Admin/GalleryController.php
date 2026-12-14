@@ -12,6 +12,7 @@ use App\Models\GalleryImage;
 use App\Models\GalleryImageTranslation;
 use App\Models\GalleryTranslation;
 use App\Models\Language;
+use App\Services\Media\MediaReferenceGuard;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
@@ -33,11 +34,14 @@ class GalleryController extends Controller
         return $this->renderIndex();
     }
 
-    public function store(GalleryRequest $request, SyncGalleryImages $syncGalleryImages): RedirectResponse
-    {
+    public function store(
+        GalleryRequest $request,
+        SyncGalleryImages $syncGalleryImages,
+        MediaReferenceGuard $mediaReferenceGuard,
+    ): RedirectResponse {
         $data = $request->validated();
 
-        DB::transaction(function () use ($data, $syncGalleryImages): void {
+        DB::transaction(function () use ($data, $syncGalleryImages, $mediaReferenceGuard): void {
             $gallery = Gallery::create([
                 'slug' => $data['slug'],
                 'is_active' => $data['is_active'],
@@ -45,6 +49,7 @@ class GalleryController extends Controller
 
             $this->syncTranslations($gallery, $data['translations']);
             $syncGalleryImages($gallery, $data['images']);
+            $mediaReferenceGuard->lockValidateAndPromote(['images' => $data['images']]);
         }, attempts: 3);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Galeri berhasil dibuat.']);
@@ -63,10 +68,11 @@ class GalleryController extends Controller
         GalleryRequest $request,
         Gallery $gallery,
         SyncGalleryImages $syncGalleryImages,
+        MediaReferenceGuard $mediaReferenceGuard,
     ): RedirectResponse {
         $data = $request->validated();
 
-        DB::transaction(function () use ($gallery, $data, $syncGalleryImages): void {
+        DB::transaction(function () use ($gallery, $data, $syncGalleryImages, $mediaReferenceGuard): void {
             $lockedGallery = Gallery::query()->lockForUpdate()->findOrFail($gallery->id);
             $lockedGallery->update([
                 'slug' => $data['slug'],
@@ -75,6 +81,7 @@ class GalleryController extends Controller
 
             $this->syncTranslations($lockedGallery, $data['translations']);
             $syncGalleryImages($lockedGallery, $data['images']);
+            $mediaReferenceGuard->lockValidateAndPromote(['images' => $data['images']]);
         }, attempts: 3);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Galeri berhasil diperbarui.']);

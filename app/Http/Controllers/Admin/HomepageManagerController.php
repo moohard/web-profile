@@ -14,6 +14,7 @@ use App\Models\IntegrityZone;
 use App\Models\Language;
 use App\Models\PostTranslation;
 use App\Models\SettingTranslation;
+use App\Services\Media\MediaReferenceGuard;
 use App\Settings\SiteSettings;
 use App\Support\PublicLayoutProps;
 use App\Support\SettingTranslationKeys;
@@ -200,8 +201,11 @@ class HomepageManagerController extends Controller
     /**
      * Simpan perubahan satu bagian beranda secara parsial tanpa menyentuh bagian atau bahasa lain.
      */
-    public function updateSection(HomepageSectionRequest $request, string $section): RedirectResponse
-    {
+    public function updateSection(
+        HomepageSectionRequest $request,
+        string $section,
+        MediaReferenceGuard $mediaReferenceGuard,
+    ): RedirectResponse {
         abort_unless(in_array($section, HomepageSectionRequest::SUPPORTED_SECTIONS, true), 404);
 
         $data = $request->validated();
@@ -210,9 +214,11 @@ class HomepageManagerController extends Controller
         // per bahasa yang dipakai bersama antar-section) berjalan dalam satu
         // transaksi dengan row locking, sehingga request section paralel
         // terserialisasi dan tidak saling menimpa: request kedua membaca
-        // nilai terbaru setelah request pertama commit.
-        DB::transaction(function () use ($data, $section): void {
+        // nilai terbaru setelah request pertama commit. Referensi media
+        // pustaka juga dikunci, divalidasi, dan dipromosikan di transaksi ini.
+        DB::transaction(function () use ($data, $section, $mediaReferenceGuard): void {
             $this->applySectionUpdate($section, $data, $this->lockedSiteSettings());
+            $mediaReferenceGuard->lockValidateAndPromote($data);
         });
 
         setting_translated_flush_keys(SettingTranslationKeys::ALL);

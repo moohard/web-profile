@@ -19,6 +19,7 @@ use App\Models\PostTranslation;
 use App\Models\Widget;
 use App\Models\WidgetPlacementTarget;
 use App\Models\WidgetTranslation;
+use App\Services\Media\MediaReferenceGuard;
 use App\Support\PublicLayoutProps;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
@@ -115,13 +116,16 @@ class WidgetController extends Controller
         ]);
     }
 
-    public function store(WidgetRequest $request, SyncWidgetPlacements $syncPlacements): RedirectResponse
-    {
+    public function store(
+        WidgetRequest $request,
+        SyncWidgetPlacements $syncPlacements,
+        MediaReferenceGuard $mediaReferenceGuard,
+    ): RedirectResponse {
         $this->authorize('create', Widget::class);
 
         $data = $request->validated();
 
-        DB::transaction(function () use ($data, $syncPlacements): void {
+        DB::transaction(function () use ($data, $syncPlacements, $mediaReferenceGuard): void {
             $widget = Widget::query()->create([
                 'type' => $data['type'],
                 'config' => $data['config'] ?? null,
@@ -130,6 +134,10 @@ class WidgetController extends Controller
 
             $this->syncTranslations($widget, $data['translations']);
             $syncPlacements($widget, $data['placements']);
+            $mediaReferenceGuard->lockValidateAndPromote([
+                'config' => $data['config'] ?? null,
+                'translations' => $data['translations'],
+            ]);
         });
 
         PublicLayoutProps::flushCache();
@@ -138,13 +146,17 @@ class WidgetController extends Controller
         return to_route('admin.widgets.index');
     }
 
-    public function update(WidgetRequest $request, Widget $widget, SyncWidgetPlacements $syncPlacements): RedirectResponse
-    {
+    public function update(
+        WidgetRequest $request,
+        Widget $widget,
+        SyncWidgetPlacements $syncPlacements,
+        MediaReferenceGuard $mediaReferenceGuard,
+    ): RedirectResponse {
         $this->authorize('update', $widget);
 
         $data = $request->validated();
 
-        DB::transaction(function () use ($data, $syncPlacements, $widget): void {
+        DB::transaction(function () use ($data, $syncPlacements, $widget, $mediaReferenceGuard): void {
             $widget->update([
                 'type' => $data['type'],
                 'config' => $data['config'] ?? null,
@@ -153,6 +165,10 @@ class WidgetController extends Controller
 
             $this->syncTranslations($widget, $data['translations']);
             $syncPlacements($widget, $data['placements']);
+            $mediaReferenceGuard->lockValidateAndPromote([
+                'config' => $data['config'] ?? null,
+                'translations' => $data['translations'],
+            ]);
         });
 
         PublicLayoutProps::flushCache();

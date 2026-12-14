@@ -21,6 +21,8 @@ use App\Models\Widget;
 use App\Services\Media\MediaUsageFinder;
 use App\Settings\SiteSettings;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
@@ -692,4 +694,458 @@ it('membersihkan featured post tidak menghilangkan berkas yang URL-nya dipakai u
         ->and($preserved?->model_type)->toBe(MediaLibraryItem::class)
         ->and($preserved?->getUrl())->toBe($featuredUrl)
         ->and(file_exists($featured->getPath()))->toBeTrue();
+});
+
+it('mengosongkan atau mengganti featured post mempertahankan berkas lama yang URL-nya masih dipakai di body pemilik sendiri', function () {
+    $editor = User::factory()->create()->assignRole(UserRole::Editor->value);
+    $type = ContentType::query()->where('slug', 'berita')->firstOrFail();
+    $langId = Language::current()->id;
+
+    // 1. Kasus clear featured ketika body sendiri merujuk URL featured tersebut.
+    $postClear = Post::factory()->create(['type_id' => $type->id, 'author_id' => $editor->id]);
+    $oldFeatured = $postClear->addMedia(UploadedFile::fake()->image('featured-di-body-sendiri.jpg', 400, 300))
+        ->toMediaCollection('featured');
+    $oldFeaturedUrl = $oldFeatured->getUrl();
+    $oldFeaturedPath = $oldFeatured->getPath();
+
+    PostTranslation::query()->create([
+        'post_id' => $postClear->id,
+        'language_id' => $langId,
+        'title' => 'Artikel Body Pakai Featured Sendiri',
+        'slug' => 'artikel-body-pakai-featured-sendiri',
+        'body' => '<p>Lihat gambar: <img src="'.$oldFeaturedUrl.'" alt="Sendiri" /></p>',
+        'status' => PostStatus::Draft,
+    ]);
+
+    $this->actingAs($editor)->put("/admin/posts/{$postClear->id}", [
+        'type_id' => $type->id,
+        'featured_media_id' => null,
+        'lock_version' => $postClear->fresh()->lock_version,
+        'translations' => [[
+            'language_id' => $langId,
+            'title' => 'Artikel Body Pakai Featured Sendiri',
+            'body' => '<p>Lihat gambar: <img src="'.$oldFeaturedUrl.'" alt="Sendiri" /></p>',
+            'status' => PostStatus::Draft->value,
+        ]],
+    ])->assertRedirect();
+
+    $preservedClear = Media::query()->find($oldFeatured->id);
+    expect($postClear->fresh()->getFirstMedia('featured'))->toBeNull()
+        ->and($preservedClear)->not->toBeNull()
+        ->and($preservedClear?->model_type)->toBe(MediaLibraryItem::class)
+        ->and($preservedClear?->getUrl())->toBe($oldFeaturedUrl)
+        ->and(file_exists($oldFeaturedPath))->toBeTrue();
+
+    // 2. Kasus replace featured ke gambar baru ketika body sendiri masih merujuk featured lama.
+    $postReplace = Post::factory()->create(['type_id' => $type->id, 'author_id' => $editor->id]);
+    $replacedOld = $postReplace->addMedia(UploadedFile::fake()->image('featured-diganti-di-body.jpg', 400, 300))
+        ->toMediaCollection('featured');
+    $replacedOldUrl = $replacedOld->getUrl();
+    $replacedOldPath = $replacedOld->getPath();
+
+    PostTranslation::query()->create([
+        'post_id' => $postReplace->id,
+        'language_id' => $langId,
+        'title' => 'Artikel Ganti Featured',
+        'slug' => 'artikel-ganti-featured',
+        'body' => '<p><img src="'.$replacedOldUrl.'" alt="Masih Dipakai" /></p>',
+        'status' => PostStatus::Draft,
+    ]);
+
+    $replacementItem = MediaLibraryItem::query()->create(['uploaded_by' => $editor->id, 'is_temporary' => false]);
+    $replacementMedia = $replacementItem->addMedia(UploadedFile::fake()->image('featured-pengganti.jpg', 500, 350))
+        ->toMediaCollection('library');
+
+    $this->actingAs($editor)->put("/admin/posts/{$postReplace->id}", [
+        'type_id' => $type->id,
+        'featured_media_id' => $replacementMedia->id,
+        'lock_version' => $postReplace->fresh()->lock_version,
+        'translations' => [[
+            'language_id' => $langId,
+            'title' => 'Artikel Ganti Featured',
+            'body' => '<p><img src="'.$replacedOldUrl.'" alt="Masih Dipakai" /></p>',
+            'status' => PostStatus::Draft->value,
+        ]],
+    ])->assertRedirect();
+
+    $preservedReplace = Media::query()->find($replacedOld->id);
+    expect($postReplace->fresh()->getFirstMedia('featured')?->id)->not->toBe($replacedOld->id)
+        ->and($preservedReplace)->not->toBeNull()
+        ->and($preservedReplace?->model_type)->toBe(MediaLibraryItem::class)
+        ->and($preservedReplace?->getUrl())->toBe($replacedOldUrl)
+        ->and(file_exists($replacedOldPath))->toBeTrue();
+});
+
+it('mengganti featured post mempertahankan berkas lama yang hanya tersisa di ContentRevision milik post sendiri', function () {
+    $editor = User::factory()->create()->assignRole(UserRole::Editor->value);
+    $type = ContentType::query()->where('slug', 'berita')->firstOrFail();
+    $langId = Language::current()->id;
+
+    $post = Post::factory()->create(['type_id' => $type->id, 'author_id' => $editor->id]);
+    $oldFeatured = $post->addMedia(UploadedFile::fake()->image('featured-di-revisi-sendiri.jpg', 400, 300))
+        ->toMediaCollection('featured');
+    $oldFeaturedUrl = $oldFeatured->getUrl();
+    $oldFeaturedPath = $oldFeatured->getPath();
+
+    PostTranslation::query()->create([
+        'post_id' => $post->id,
+        'language_id' => $langId,
+        'title' => 'Versi Aktif Tanpa Gambar',
+        'slug' => 'versi-aktif-tanpa-gambar',
+        'body' => '<p>Body aktif sudah tidak memuat gambar lama.</p>',
+        'status' => PostStatus::Draft,
+    ]);
+
+    $revision = ContentRevision::query()->create([
+        'revisionable_type' => Post::class,
+        'revisionable_id' => $post->id,
+        'language_id' => $langId,
+        'title' => 'Versi Lama Bergambar',
+        'body' => '<p><img src="'.$oldFeaturedUrl.'" alt="Revisi Sendiri" /></p>',
+        'payload' => null,
+    ]);
+
+    $replacementItem = MediaLibraryItem::query()->create(['uploaded_by' => $editor->id, 'is_temporary' => false]);
+    $replacementMedia = $replacementItem->addMedia(UploadedFile::fake()->image('featured-baru.jpg', 500, 350))
+        ->toMediaCollection('library');
+
+    $this->actingAs($editor)->put("/admin/posts/{$post->id}", [
+        'type_id' => $type->id,
+        'featured_media_id' => $replacementMedia->id,
+        'lock_version' => $post->fresh()->lock_version,
+        'translations' => [[
+            'language_id' => $langId,
+            'title' => 'Versi Aktif Tanpa Gambar',
+            'body' => '<p>Body aktif sudah tidak memuat gambar lama.</p>',
+            'status' => PostStatus::Draft->value,
+        ]],
+    ])->assertRedirect();
+
+    $preserved = Media::query()->find($oldFeatured->id);
+    $revisionsJson = $this->actingAs($editor)
+        ->getJson("/admin/posts/{$post->id}/revisions?language_id={$langId}")
+        ->assertSuccessful()
+        ->json('revisions');
+
+    $restorableRevision = collect($revisionsJson)->firstWhere('id', $revision->id);
+
+    expect($preserved)->not->toBeNull()
+        ->and($preserved?->model_type)->toBe(MediaLibraryItem::class)
+        ->and($preserved?->getUrl())->toBe($oldFeaturedUrl)
+        ->and(file_exists($oldFeaturedPath))->toBeTrue()
+        ->and((string) ($restorableRevision['body'] ?? ''))->toContain($oldFeaturedUrl);
+});
+
+it('submit yang mengubah body dan mengganti featured sekaligus mempertahankan berkas lama untuk revisi lama maupun body baru', function () {
+    $editor = User::factory()->create()->assignRole(UserRole::Editor->value);
+    $type = ContentType::query()->where('slug', 'berita')->firstOrFail();
+    $langId = Language::current()->id;
+
+    // Skenario A: body lama memuat URL featured F; dalam satu submit admin menghapus F dari body sekaligus mengosongkan featured.
+    // Revisi yang baru dibuat untuk body lama tetap harus memiliki berkas F.
+    $postToRevision = Post::factory()->create(['type_id' => $type->id, 'author_id' => $editor->id]);
+    $featuredA = $postToRevision->addMedia(UploadedFile::fake()->image('featured-pindah-ke-revisi.jpg', 400, 300))
+        ->toMediaCollection('featured');
+    $featuredAUrl = $featuredA->getUrl();
+    $featuredAPath = $featuredA->getPath();
+
+    PostTranslation::query()->create([
+        'post_id' => $postToRevision->id,
+        'language_id' => $langId,
+        'title' => 'Artikel Sebelum Edit Sekaligus',
+        'slug' => 'artikel-sebelum-edit-sekaligus',
+        'body' => '<p><img src="'.$featuredAUrl.'" alt="Akan Masuk Revisi" /></p>',
+        'status' => PostStatus::Draft,
+    ]);
+
+    $this->actingAs($editor)->put("/admin/posts/{$postToRevision->id}", [
+        'type_id' => $type->id,
+        'featured_media_id' => null,
+        'lock_version' => $postToRevision->fresh()->lock_version,
+        'translations' => [[
+            'language_id' => $langId,
+            'title' => 'Artikel Sesudah Edit Sekaligus',
+            'body' => '<p>Body baru tanpa gambar lama.</p>',
+            'status' => PostStatus::Draft->value,
+        ]],
+    ])->assertRedirect();
+
+    $preservedA = Media::query()->find($featuredA->id);
+    $createdRevision = ContentRevision::query()
+        ->where('revisionable_type', Post::class)
+        ->where('revisionable_id', $postToRevision->id)
+        ->latest('id')
+        ->first();
+
+    expect($preservedA)->not->toBeNull()
+        ->and($preservedA?->model_type)->toBe(MediaLibraryItem::class)
+        ->and($preservedA?->getUrl())->toBe($featuredAUrl)
+        ->and(file_exists($featuredAPath))->toBeTrue()
+        ->and((string) $createdRevision?->body)->toContain($featuredAUrl);
+
+    // Skenario B: body lama BELUM memuat URL featured B; dalam satu submit admin menyalin URL B ke body baru sekaligus mengosongkan featured.
+    $postToNewBody = Post::factory()->create(['type_id' => $type->id, 'author_id' => $editor->id]);
+    $featuredB = $postToNewBody->addMedia(UploadedFile::fake()->image('featured-pindah-ke-body-baru.jpg', 400, 300))
+        ->toMediaCollection('featured');
+    $featuredBUrl = $featuredB->getUrl();
+    $featuredBPath = $featuredB->getPath();
+
+    PostTranslation::query()->create([
+        'post_id' => $postToNewBody->id,
+        'language_id' => $langId,
+        'title' => 'Artikel Pindah Featured Ke Body',
+        'slug' => 'artikel-pindah-featured-ke-body',
+        'body' => '<p>Body awal polos.</p>',
+        'status' => PostStatus::Draft,
+    ]);
+
+    $this->actingAs($editor)->put("/admin/posts/{$postToNewBody->id}", [
+        'type_id' => $type->id,
+        'featured_media_id' => null,
+        'lock_version' => $postToNewBody->fresh()->lock_version,
+        'translations' => [[
+            'language_id' => $langId,
+            'title' => 'Artikel Pindah Featured Ke Body',
+            'body' => '<p>Kini disisipkan ke body: <img src="'.$featuredBUrl.'" alt="Baru di Body" /></p>',
+            'status' => PostStatus::Draft->value,
+        ]],
+    ])->assertRedirect();
+
+    $preservedB = Media::query()->find($featuredB->id);
+    expect($preservedB)->not->toBeNull()
+        ->and($preservedB?->model_type)->toBe(MediaLibraryItem::class)
+        ->and($preservedB?->getUrl())->toBe($featuredBUrl)
+        ->and(file_exists($featuredBPath))->toBeTrue();
+});
+
+it('mengganti hero_image halaman atau foto testimoni lewat unggahan terikat mempertahankan berkas lama yang masih dipakai pemilik sendiri', function () {
+    $editor = User::factory()->create()->assignRole(UserRole::Editor->value);
+    $langId = Language::current()->id;
+
+    // 1. Page bound upload replacement ketika hero lama masih dirujuk content halaman sendiri.
+    $page = Page::factory()->create();
+    $oldHero = $page->addMedia(UploadedFile::fake()->image('hero-terikat-lama.jpg', 800, 400))
+        ->toMediaCollection('hero_image');
+    $oldHeroUrl = $oldHero->getUrl();
+    $oldHeroPath = $oldHero->getPath();
+
+    PageTranslation::factory()->for($page)->create([
+        'language_id' => $langId,
+        'title' => 'Halaman Dengan Hero Di Isi',
+        'slug' => 'halaman-dengan-hero-di-isi',
+        'content' => ['html' => '<p><img src="'.$oldHeroUrl.'" alt="Hero Lama" /></p>'],
+        'status' => 'Published',
+    ]);
+
+    $this->actingAs($editor)->post('/admin/media', [
+        'file' => UploadedFile::fake()->image('hero-terikat-baru.jpg', 800, 400),
+        'model_type' => 'Page',
+        'model_id' => $page->id,
+        'collection' => 'hero_image',
+        'alt' => 'Hero Baru',
+    ])->assertRedirect();
+
+    $preservedHero = Media::query()->find($oldHero->id);
+    expect($page->fresh()->getFirstMedia('hero_image')?->id)->not->toBe($oldHero->id)
+        ->and($preservedHero)->not->toBeNull()
+        ->and($preservedHero?->model_type)->toBe(MediaLibraryItem::class)
+        ->and($preservedHero?->getUrl())->toBe($oldHeroUrl)
+        ->and(file_exists($oldHeroPath))->toBeTrue();
+
+    // 2. Testimonial bound upload replacement ketika foto lama dirujuk di content testimoni sendiri.
+    $testimonial = Testimonial::factory()->create(['content' => 'Awal']);
+    $oldPhoto = $testimonial->addMedia(UploadedFile::fake()->image('foto-lama.jpg', 300, 300))
+        ->toMediaCollection('photo');
+    $oldPhotoUrl = $oldPhoto->getUrl();
+    $oldPhotoPath = $oldPhoto->getPath();
+    $testimonial->update([
+        'photo_media_id' => $oldPhoto->id,
+        'content' => 'Testimoni dengan lampiran '.$oldPhotoUrl,
+    ]);
+
+    $this->actingAs($editor)->post('/admin/media', [
+        'file' => UploadedFile::fake()->image('foto-baru.jpg', 300, 300),
+        'model_type' => 'Testimonial',
+        'model_id' => $testimonial->id,
+        'collection' => 'photo',
+        'alt' => 'Foto Baru',
+    ])->assertRedirect();
+
+    $preservedPhoto = Media::query()->find($oldPhoto->id);
+    $freshTestimonial = $testimonial->fresh();
+    expect($freshTestimonial?->getFirstMedia('photo')?->id)->not->toBe($oldPhoto->id)
+        ->and($freshTestimonial?->photo_media_id)->toBe($freshTestimonial?->getFirstMedia('photo')?->id)
+        ->and($preservedPhoto)->not->toBeNull()
+        ->and($preservedPhoto?->model_type)->toBe(MediaLibraryItem::class)
+        ->and($preservedPhoto?->getUrl())->toBe($oldPhotoUrl)
+        ->and(file_exists($oldPhotoPath))->toBeTrue();
+});
+
+it('menolak penyimpanan referensi media internal yang sudah dihapus pada post, halaman, beranda, dan pengaturan, namun mengizinkan URL eksternal dan aset statis', function () {
+    $admin = User::query()->where('email', config('admin.email'))->firstOrFail();
+    $type = ContentType::query()->where('slug', 'berita')->firstOrFail();
+    $langId = Language::current()->id;
+
+    $uploadResp = $this->actingAs($admin)->postJson('/admin/media/quick-upload', [
+        'file' => UploadedFile::fake()->image('sudah-dihapus-sebelum-simpan.jpg', 400, 300),
+    ])->assertSuccessful();
+    $deletedMedia = Media::query()->findOrFail((int) $uploadResp->json('data.id'));
+    $deletedUrl = $deletedMedia->getUrl();
+    $deletedPath = (string) parse_url($deletedUrl, PHP_URL_PATH);
+
+    // Simulasikan prune/delete menang tepat sebelum penulis menyimpan referensi.
+    $parentItem = MediaLibraryItem::query()->find($deletedMedia->model_id);
+    $deletedMedia->delete();
+    $parentItem?->delete();
+
+    // 1. Post baru dengan URL media internal yang sudah terhapus ditolak dan rollback.
+    $postCountBefore = Post::query()->count();
+    $this->actingAs($admin)->post('/admin/posts', [
+        'type_id' => $type->id,
+        'translations' => [[
+            'language_id' => $langId,
+            'title' => 'Artikel Referensi Rusak',
+            'body' => '<p><img src="'.$deletedUrl.'" alt="Rusak" /></p>',
+            'status' => PostStatus::Draft->value,
+        ]],
+    ])->assertSessionHasErrors('translations');
+    expect(Post::query()->count())->toBe($postCountBefore);
+
+    // 2. Page baru dengan hero_image menunjuk path media internal yang sudah terhapus ditolak.
+    $pageCountBefore = Page::query()->count();
+    $this->actingAs($admin)->post('/admin/pages', [
+        'mode' => 'Template',
+        'template_key' => 'default',
+        'hero_enabled' => true,
+        'hero_image' => $deletedPath,
+        'sidebar_enabled' => false,
+        'translations' => [[
+            'language_id' => $langId,
+            'title' => 'Halaman Hero Rusak',
+            'content' => '<p>Isi aman.</p>',
+            'status' => 'Draft',
+        ]],
+    ])->assertSessionHasErrors('hero_image');
+    expect(Page::query()->count())->toBe($pageCountBefore);
+
+    // 3. Beranda hero dengan hero_media_path menunjuk media internal yang sudah terhapus ditolak.
+    $originalHeroPath = app(SiteSettings::class)->hero_media_path;
+    $this->actingAs($admin)->patch('/admin/homepage/hero', [
+        'hero_enabled' => true,
+        'hero_media_type' => 'image',
+        'hero_media_path' => $deletedPath,
+    ])->assertSessionHasErrors('hero_media_path');
+    app()->forgetInstance(SiteSettings::class);
+    expect(app(SiteSettings::class)->hero_media_path)->toBe($originalHeroPath);
+
+    // 4. Pengaturan identitas dengan logo_path menunjuk media internal yang sudah terhapus ditolak.
+    $originalLogoPath = app(SiteSettings::class)->logo_path;
+    $this->actingAs($admin)->patch('/admin/settings/section/identity', [
+        'site_name' => 'PA Penajam',
+        'logo_path' => $deletedPath,
+    ])->assertSessionHasErrors('logo_path');
+    app()->forgetInstance(SiteSettings::class);
+    expect(app(SiteSettings::class)->logo_path)->toBe($originalLogoPath);
+
+    // 5. URL eksternal yang kebetulan berpola /storage/{angka}/... dan path statis non-Spatie tetap diterima.
+    $this->actingAs($admin)->post('/admin/posts', [
+        'type_id' => $type->id,
+        'translations' => [[
+            'language_id' => $langId,
+            'title' => 'Artikel Eksternal & Statis Sah',
+            'body' => '<p><img src="https://cdn.example.test/storage/987654/eksternal.jpg" alt="Eksternal" /></p>'
+                .'<p><a href="/storage/homepage-documents/formulir.pdf">Formulir</a></p>',
+            'status' => PostStatus::Draft->value,
+        ]],
+    ])->assertSessionHasNoErrors()->assertRedirect();
+
+    $this->actingAs($admin)->patch('/admin/homepage/hero', [
+        'hero_enabled' => true,
+        'hero_media_type' => 'video',
+        'hero_media_path' => '/storage/hero.mp4',
+    ])->assertSessionHasNoErrors()->assertRedirect();
+});
+
+it('mempromosikan media sementara secara terarah di dalam transaksi tanpa melakukan scan seluruh pustaka maupun tabel lain', function () {
+    $manager = User::factory()->create()->assignRole(UserRole::WebsiteManager->value);
+    $type = ContentType::query()->where('slug', 'berita')->firstOrFail();
+    $langId = Language::current()->id;
+
+    // Pustaka besar: 120 item temporary lain yang tidak disentuh simpanan ini.
+    $untouchedIds = [];
+    for ($i = 1; $i <= 120; $i++) {
+        $item = MediaLibraryItem::query()->create([
+            'uploaded_by' => $manager->id,
+            'title' => "Temp #{$i}",
+            'is_temporary' => true,
+        ]);
+        $untouchedIds[] = $item->id;
+        Media::query()->create([
+            'model_type' => MediaLibraryItem::class,
+            'model_id' => $item->id,
+            'uuid' => (string) Str::uuid(),
+            'collection_name' => 'library',
+            'name' => "temp-{$i}",
+            'file_name' => "temp-{$i}.jpg",
+            'mime_type' => 'image/jpeg',
+            'disk' => 'public',
+            'conversions_disk' => 'public',
+            'size' => 1024,
+            'manipulations' => [],
+            'custom_properties' => [],
+            'generated_conversions' => [],
+            'responsive_images' => [],
+        ]);
+    }
+
+    $targetPostUpload = $this->actingAs($manager)->postJson('/admin/media/quick-upload', [
+        'file' => UploadedFile::fake()->image('target-post-terarah.jpg', 400, 300),
+    ])->assertSuccessful();
+    $targetPostMedia = Media::query()->findOrFail((int) $targetPostUpload->json('data.id'));
+
+    $targetHeroUpload = $this->actingAs($manager)->postJson('/admin/media/quick-upload', [
+        'file' => UploadedFile::fake()->image('target-hero-beranda.jpg', 800, 400),
+    ])->assertSuccessful();
+    $targetHeroMedia = Media::query()->findOrFail((int) $targetHeroUpload->json('data.id'));
+
+    DB::enableQueryLog();
+    DB::flushQueryLog();
+
+    $this->actingAs($manager)->post('/admin/posts', [
+        'type_id' => $type->id,
+        'translations' => [[
+            'language_id' => $langId,
+            'title' => 'Artikel Promosi Terarah',
+            'body' => '<p><img src="'.$targetPostMedia->getUrl().'" alt="Target" /></p>',
+            'status' => PostStatus::Draft->value,
+        ]],
+    ])->assertSessionHasNoErrors()->assertRedirect();
+
+    $queries = array_map(
+        static fn (array $entry): string => strtolower((string) ($entry['query'] ?? '')),
+        DB::getQueryLog(),
+    );
+    DB::disableQueryLog();
+
+    // Pastikan tidak lagi melakukan full-scan ke tabel modul tampilan saat menyimpan post.
+    $scannedUnrelatedTables = array_filter(
+        $queries,
+        static fn (string $sql): bool => str_contains($sql, 'banners')
+            || str_contains($sql, 'integrity_zones')
+            || str_contains($sql, 'innovations')
+            || str_contains($sql, 'awards'),
+    );
+
+    expect(MediaLibraryItem::query()->find($targetPostMedia->model_id)?->is_temporary)->toBeFalse()
+        ->and(MediaLibraryItem::query()->whereIn('id', $untouchedIds)->where('is_temporary', true)->count())->toBe(120)
+        ->and($scannedUnrelatedTables)->toBe([]);
+
+    // Jalur Kelola Beranda juga mempromosikan upload sementara yang dipilih.
+    $this->actingAs($manager)->patch('/admin/homepage/hero', [
+        'hero_enabled' => true,
+        'hero_media_type' => 'image',
+        'hero_media_path' => (string) parse_url($targetHeroMedia->getUrl(), PHP_URL_PATH),
+    ])->assertSessionHasNoErrors()->assertRedirect();
+
+    expect(MediaLibraryItem::query()->find($targetHeroMedia->model_id)?->is_temporary)->toBeFalse();
 });

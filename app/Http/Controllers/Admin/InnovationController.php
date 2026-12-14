@@ -9,6 +9,7 @@ use App\Http\Requests\Admin\InnovationRequest;
 use App\Models\Innovation;
 use App\Models\InnovationTranslation;
 use App\Models\Language;
+use App\Services\Media\MediaReferenceGuard;
 use App\Support\PublicLayoutProps;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
@@ -31,11 +32,11 @@ class InnovationController extends Controller
         ]);
     }
 
-    public function store(InnovationRequest $request): RedirectResponse
+    public function store(InnovationRequest $request, MediaReferenceGuard $mediaReferenceGuard): RedirectResponse
     {
         $data = $request->validated();
 
-        DB::transaction(function () use ($data): void {
+        DB::transaction(function () use ($data, $mediaReferenceGuard): void {
             $default = $this->defaultTranslation($data['translations']);
             $innovation = Innovation::create([
                 'title' => $default['title'],
@@ -45,6 +46,7 @@ class InnovationController extends Controller
             ]);
 
             $this->syncTranslations($innovation, $data['translations']);
+            $mediaReferenceGuard->lockValidateAndPromote($data);
         });
 
         PublicLayoutProps::flushCache();
@@ -62,11 +64,14 @@ class InnovationController extends Controller
         ]);
     }
 
-    public function update(InnovationRequest $request, Innovation $innovation): RedirectResponse
-    {
+    public function update(
+        InnovationRequest $request,
+        Innovation $innovation,
+        MediaReferenceGuard $mediaReferenceGuard,
+    ): RedirectResponse {
         $data = $request->validated();
 
-        DB::transaction(function () use ($data, $innovation): void {
+        DB::transaction(function () use ($data, $innovation, $mediaReferenceGuard): void {
             $default = $this->defaultTranslation($data['translations']);
             $innovation->update([
                 'title' => $default['title'],
@@ -76,6 +81,7 @@ class InnovationController extends Controller
             ]);
 
             $this->syncTranslations($innovation, $data['translations']);
+            $mediaReferenceGuard->lockValidateAndPromote($data);
         });
 
         PublicLayoutProps::flushCache();

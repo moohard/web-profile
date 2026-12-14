@@ -135,18 +135,27 @@ class MediaController extends Controller
             abort_unless($file instanceof UploadedFile, 422, 'Berkas unggahan tidak valid.');
 
             // Koleksi tujuan bersifat singleFile: berkas lama yang URL-nya
-            // dipakai ulang di tempat lain dipindahkan ke pustaka lebih dulu
-            // agar tidak ikut terhapus saat diganti.
-            $this->sharedMediaPreserver->preserveCollectionMedia(
-                $model,
-                $validated['collection'],
-                $request->user()?->id,
-            );
+            // masih dipakai (termasuk di body/revisi pemilik sendiri atau
+            // konten lain) dipindahkan ke pustaka lebih dulu dalam satu
+            // transaksi agar tidak ikut terhapus saat diganti.
+            $media = DB::transaction(function () use ($model, $validated, $request, $file): Media {
+                $this->sharedMediaPreserver->preserveCollectionMedia(
+                    $model,
+                    $validated['collection'],
+                    $request->user()?->id,
+                );
 
-            $media = $model
-                ->addMedia($file)
-                ->withCustomProperties(['alt' => $validated['alt'] ?? ''])
-                ->toMediaCollection($validated['collection']);
+                $uploaded = $model
+                    ->addMedia($file)
+                    ->withCustomProperties(['alt' => $validated['alt'] ?? ''])
+                    ->toMediaCollection($validated['collection']);
+
+                if ($model instanceof Testimonial && $validated['collection'] === 'photo') {
+                    $model->update(['photo_media_id' => $uploaded->id]);
+                }
+
+                return $uploaded;
+            });
 
             return back()->with('success', 'Berkas berhasil diunggah: '.$media->file_name);
         }
@@ -285,6 +294,7 @@ class MediaController extends Controller
         $this->authorizeMediaMutation($request, $media);
 
         DB::transaction(function () use ($request, $media): void {
+            // Urutan kunci konsisten: media lebih dulu, baru media_library_items.
             $lockedMedia = Media::query()
                 ->whereKey($media->id)
                 ->lockForUpdate()
@@ -293,6 +303,13 @@ class MediaController extends Controller
             if (! $lockedMedia instanceof Media) {
                 return;
             }
+
+            $lockedLibraryParent = $lockedMedia->model_type === MediaLibraryItem::class
+                ? MediaLibraryItem::query()
+                    ->whereKey($lockedMedia->model_id)
+                    ->lockForUpdate()
+                    ->first()
+                : null;
 
             $blockingUsages = $this->usageFinder->blockingUsagesFor($lockedMedia, $request->user());
 
@@ -304,12 +321,10 @@ class MediaController extends Controller
                 ]);
             }
 
-            $parent = $this->resolveMediaParentWithTrashed($lockedMedia);
-
             $lockedMedia->delete();
 
-            if ($parent instanceof MediaLibraryItem && $parent->media()->count() === 0) {
-                $parent->delete();
+            if ($lockedLibraryParent instanceof MediaLibraryItem && $lockedLibraryParent->media()->count() === 0) {
+                $lockedLibraryParent->delete();
             }
         });
 

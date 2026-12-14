@@ -6,12 +6,15 @@ namespace App\Actions\Menus;
 
 use App\Models\Menu;
 use App\Models\MenuItem;
+use App\Services\Media\MediaReferenceGuard;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class SyncMenuItems
 {
+    public function __construct(private readonly MediaReferenceGuard $mediaReferenceGuard) {}
+
     /**
      * @param  list<array<string, mixed>>  $items
      */
@@ -77,6 +80,8 @@ class SyncMenuItems
                 ->reject(fn (MenuItem $item): bool => in_array($item->id, $submittedIds, true))
                 ->each
                 ->delete();
+
+            $this->mediaReferenceGuard->lockValidateAndPromote(['items' => $items]);
         }, attempts: 3);
     }
 

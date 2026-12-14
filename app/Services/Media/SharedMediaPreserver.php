@@ -26,43 +26,66 @@ class SharedMediaPreserver
 
     /**
      * Seluruh media milik model yang akan dihapus permanen.
+     *
+     * Pemakaian yang hanya berasal dari model pemilik itu sendiri (beserta
+     * riwayat revisinya yang ikut dihapus) diabaikan agar tidak menghalangi
+     * pembersihan berkas yang memang hanya dipakai oleh model tersebut.
      */
     public function preserveForDeletingParent(Model&HasMedia $parent, ?int $uploadedBy = null): void
     {
-        foreach ($parent->media()->get() as $media) {
+        $ownUsageKeys = $this->ownUsageKeys($parent);
+        $existingMedia = $parent->media()
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get();
+
+        foreach ($existingMedia as $media) {
             if ($media instanceof Media) {
-                $this->preserveIfExternallyReferenced($media, $parent, $uploadedBy);
+                $this->preserveIfReferenced($media, $parent, $uploadedBy, $ownUsageKeys);
             }
         }
     }
 
     /**
-     * Media pada satu koleksi yang akan diganti (koleksi singleFile menghapus
-     * berkas lama saat berkas baru ditambahkan).
+     * Media pada satu koleksi yang akan diganti atau dikosongkan (koleksi
+     * singleFile menghapus berkas lama saat berkas baru ditambahkan).
+     *
+     * Berbeda dari penghapusan induk, penggantian koleksi TIDAK menghapus
+     * body, konten JSON, maupun riwayat ContentRevision pemiliknya sendiri,
+     * sehingga seluruh blocking usage — termasuk dari body dan revisi pemilik
+     * sendiri — wajib dipertahankan (slot kepemilikan langsung sudah disaring
+     * oleh blockingUsagesFor()).
      */
     public function preserveCollectionMedia(Model&HasMedia $parent, string $collection, ?int $uploadedBy = null): void
     {
         $existingMedia = $parent->media()
             ->where('collection_name', $collection)
+            ->orderBy('id')
+            ->lockForUpdate()
             ->get();
 
         foreach ($existingMedia as $media) {
             if ($media instanceof Media) {
-                $this->preserveIfExternallyReferenced($media, $parent, $uploadedBy);
+                $this->preserveIfReferenced($media, $parent, $uploadedBy, []);
             }
         }
     }
 
-    private function preserveIfExternallyReferenced(Media $media, Model&HasMedia $parent, ?int $uploadedBy): void
-    {
-        $ownUsageKeys = $this->ownUsageKeys($parent);
-
-        $externalUsages = array_filter(
+    /**
+     * @param  list<string>  $ignoredUsageKeys
+     */
+    private function preserveIfReferenced(
+        Media $media,
+        Model&HasMedia $parent,
+        ?int $uploadedBy,
+        array $ignoredUsageKeys,
+    ): void {
+        $remainingUsages = array_filter(
             $this->usageFinder->blockingUsagesFor($media),
-            static fn (array $usage): bool => ! in_array($usage['key'], $ownUsageKeys, true),
+            static fn (array $usage): bool => ! in_array($usage['key'], $ignoredUsageKeys, true),
         );
 
-        if ($externalUsages === []) {
+        if ($remainingUsages === []) {
             return;
         }
 

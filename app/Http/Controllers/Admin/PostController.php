@@ -20,7 +20,7 @@ use App\Models\Tag;
 use App\Models\User;
 use App\Services\Html\Sanitizer;
 use App\Services\Media\InlineMediaDuplicator;
-use App\Services\Media\MediaUsageFinder;
+use App\Services\Media\MediaReferenceGuard;
 use App\Support\Categories\CategoryTree;
 use App\Support\ContentSlug;
 use App\Support\LocaleUrl;
@@ -185,12 +185,12 @@ class PostController extends Controller
     public function store(
         PostRequest $request,
         SyncPostFeaturedMedia $syncFeaturedMedia,
-        MediaUsageFinder $mediaUsageFinder,
+        MediaReferenceGuard $mediaReferenceGuard,
     ): RedirectResponse {
         $data = $request->validated();
         $userId = $request->user()?->id;
 
-        DB::transaction(function () use ($data, $userId, $syncFeaturedMedia): void {
+        DB::transaction(function () use ($data, $userId, $syncFeaturedMedia, $mediaReferenceGuard): void {
             $post = Post::create([
                 'type_id' => $data['type_id'],
                 'category_id' => $data['category_id'] ?? null,
@@ -198,13 +198,16 @@ class PostController extends Controller
             ]);
 
             $post->tags()->sync($this->resolveTagIds($data['tags'] ?? [], $data['new_tags'] ?? []));
-            $syncFeaturedMedia($post, isset($data['featured_media_id'])
-                ? (int) $data['featured_media_id']
-                : null);
             $this->syncTranslations($post, $data['translations']);
+
+            $featuredMediaId = isset($data['featured_media_id']) ? (int) $data['featured_media_id'] : null;
+            $mediaReferenceGuard->lockValidateAndPromote(
+                ['translations' => $post->translations()->pluck('body')->all()],
+                ['featured_media_id' => $featuredMediaId],
+            );
+
+            $syncFeaturedMedia($post, $featuredMediaId);
         });
-        // Upload sementara yang kini direferensikan isi post menjadi permanen.
-        $mediaUsageFinder->promoteReferencedTemporaryMedia();
         PublicLayoutProps::flushCache();
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Post berhasil dibuat.']);
@@ -237,12 +240,12 @@ class PostController extends Controller
         PostRequest $request,
         Post $post,
         SyncPostFeaturedMedia $syncFeaturedMedia,
-        MediaUsageFinder $mediaUsageFinder,
+        MediaReferenceGuard $mediaReferenceGuard,
     ): RedirectResponse {
         $data = $request->validated();
 
         try {
-            DB::transaction(function () use ($data, $post, $syncFeaturedMedia): void {
+            DB::transaction(function () use ($data, $post, $syncFeaturedMedia, $mediaReferenceGuard): void {
                 $fresh = Post::query()->whereKey($post)->lockForUpdate()->firstOrFail();
                 OptimisticLock::assertFresh($fresh, $data['lock_version'] ?? null);
 
@@ -252,17 +255,32 @@ class PostController extends Controller
                 ]);
 
                 $post->tags()->sync($this->resolveTagIds($data['tags'] ?? [], $data['new_tags'] ?? []));
-                $syncFeaturedMedia($post, isset($data['featured_media_id'])
-                    ? (int) $data['featured_media_id']
-                    : null);
+                // Sinkronkan translation (beserta snapshot ContentRevision body lama)
+                // SEBELUM mengganti featured singleFile, agar berkas featured lama yang
+                // masih dirujuk revisi lama maupun body baru tetap terdeteksi dan dilindungi.
                 $this->syncTranslations($post, $data['translations']);
+
+                $featuredMediaId = isset($data['featured_media_id']) ? (int) $data['featured_media_id'] : null;
+                $existingFeaturedIds = array_values(
+                    $post->media()
+                        ->where('collection_name', 'featured')
+                        ->pluck('id')
+                        ->map(static fn ($id): int => (int) $id)
+                        ->all(),
+                );
+
+                $mediaReferenceGuard->lockValidateAndPromote(
+                    ['translations' => $post->translations()->pluck('body')->all()],
+                    ['featured_media_id' => $featuredMediaId],
+                    $existingFeaturedIds,
+                );
+
+                $syncFeaturedMedia($post, $featuredMediaId);
                 $fresh->increment('lock_version');
             });
         } catch (StaleRecordException $e) {
             return OptimisticLock::rejectedUpdateRedirect($e, $data);
         }
-        // Upload sementara yang kini direferensikan isi post menjadi permanen.
-        $mediaUsageFinder->promoteReferencedTemporaryMedia();
         PublicLayoutProps::flushCache();
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Post berhasil diperbarui.']);

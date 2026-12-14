@@ -9,6 +9,7 @@ use App\Http\Requests\Admin\HomepageLinkRequest;
 use App\Models\HomepageLink;
 use App\Models\HomepageLinkTranslation;
 use App\Models\Language;
+use App\Services\Media\MediaReferenceGuard;
 use App\Support\PublicLayoutProps;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -54,11 +55,11 @@ class HomepageLinkController extends Controller
         return response()->json(['url' => Storage::disk('public')->url($path)]);
     }
 
-    public function store(HomepageLinkRequest $request): RedirectResponse
+    public function store(HomepageLinkRequest $request, MediaReferenceGuard $mediaReferenceGuard): RedirectResponse
     {
         $data = $request->validated();
 
-        DB::transaction(function () use ($data): void {
+        DB::transaction(function () use ($data, $mediaReferenceGuard): void {
             $default = $this->defaultTranslation($data['translations']);
             $link = HomepageLink::create([
                 'group' => $data['group'],
@@ -76,6 +77,7 @@ class HomepageLinkController extends Controller
             ]);
 
             $this->syncTranslations($link, $data['translations']);
+            $mediaReferenceGuard->lockValidateAndPromote(['url' => $data['url']]);
         });
 
         PublicLayoutProps::flushCache();
@@ -93,11 +95,14 @@ class HomepageLinkController extends Controller
         ]);
     }
 
-    public function update(HomepageLinkRequest $request, HomepageLink $homepageLink): RedirectResponse
-    {
+    public function update(
+        HomepageLinkRequest $request,
+        HomepageLink $homepageLink,
+        MediaReferenceGuard $mediaReferenceGuard,
+    ): RedirectResponse {
         $data = $request->validated();
 
-        DB::transaction(function () use ($data, $homepageLink): void {
+        DB::transaction(function () use ($data, $homepageLink, $mediaReferenceGuard): void {
             $default = $this->defaultTranslation($data['translations']);
             $homepageLink->update([
                 'group' => $data['group'],
@@ -115,6 +120,7 @@ class HomepageLinkController extends Controller
             ]);
 
             $this->syncTranslations($homepageLink, $data['translations']);
+            $mediaReferenceGuard->lockValidateAndPromote(['url' => $data['url']]);
         });
 
         PublicLayoutProps::flushCache();

@@ -123,41 +123,49 @@ class MediaUsageFinder
     }
 
     /**
-     * Promosikan semua upload sementara yang kini nyata direferensikan.
-     * Dipanggil setelah jalur simpan konten utama (Post/Page) berhasil,
-     * agar media yang baru dipakai tidak lagi berstatus sementara dan
-     * tidak bergantung pada promosi saat prune. Mengembalikan jumlah item
-     * yang dipromosikan.
+     * Promosikan upload sementara yang kini nyata direferensikan secara
+     * terbatas per batch (chunkById) untuk utilitas pemeliharaan/audit.
+     * Jalur simpan konten utama (Post/Page/Beranda/Pengaturan/dll) sudah
+     * melakukan promosi terarah berbasis ID di dalam transaksi melalui
+     * `MediaReferenceGuard::lockValidateAndPromote()`.
      */
-    public function promoteReferencedTemporaryMedia(): int
+    public function promoteReferencedTemporaryMedia(int $batchSize = 50): int
     {
-        $temporaryItems = MediaLibraryItem::query()
-            ->with('media')
-            ->where('is_temporary', true)
-            ->get();
-
-        $allMedia = $temporaryItems
-            ->flatMap(fn (MediaLibraryItem $item) => $item->media)
-            ->values();
-
-        if ($allMedia->isEmpty()) {
-            return 0;
-        }
-
-        $usagesByMediaId = $this->collectUsages($allMedia);
         $promotedCount = 0;
 
-        foreach ($temporaryItems as $item) {
-            $isReferenced = $item->media->contains(
-                fn (Media $media): bool => collect($usagesByMediaId[$media->id] ?? [])
-                    ->contains(fn (array $usage): bool => ! $usage['owner']),
-            );
+        MediaLibraryItem::query()
+            ->with('media')
+            ->where('is_temporary', true)
+            ->chunkById(max(1, $batchSize), function (Collection $temporaryItems) use (&$promotedCount): void {
+                $allMedia = $temporaryItems
+                    ->flatMap(fn (MediaLibraryItem $item) => $item->media)
+                    ->values();
 
-            if ($isReferenced) {
-                $item->update(['is_temporary' => false]);
-                $promotedCount++;
-            }
-        }
+                if ($allMedia->isEmpty()) {
+                    return;
+                }
+
+                $usagesByMediaId = $this->collectUsages($allMedia);
+                $promotedIds = [];
+
+                foreach ($temporaryItems as $item) {
+                    $isReferenced = $item->media->contains(
+                        fn (Media $media): bool => collect($usagesByMediaId[$media->id] ?? [])
+                            ->contains(fn (array $usage): bool => ! $usage['owner']),
+                    );
+
+                    if ($isReferenced) {
+                        $promotedIds[] = $item->id;
+                    }
+                }
+
+                if ($promotedIds !== []) {
+                    MediaLibraryItem::query()
+                        ->whereIn('id', $promotedIds)
+                        ->update(['is_temporary' => false]);
+                    $promotedCount += count($promotedIds);
+                }
+            });
 
         return $promotedCount;
     }

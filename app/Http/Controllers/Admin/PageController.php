@@ -15,7 +15,7 @@ use App\Models\PageTranslation;
 use App\Models\User;
 use App\Services\Html\Sanitizer;
 use App\Services\Media\InlineMediaDuplicator;
-use App\Services\Media\MediaUsageFinder;
+use App\Services\Media\MediaReferenceGuard;
 use App\Support\ContentSlug;
 use App\Support\LocaleUrl;
 use App\Support\OptimisticLock;
@@ -134,11 +134,11 @@ class PageController extends Controller
     /**
      * Simpan halaman baru + translation per bahasa yang diisi.
      */
-    public function store(PageRequest $request, MediaUsageFinder $mediaUsageFinder): RedirectResponse
+    public function store(PageRequest $request, MediaReferenceGuard $mediaReferenceGuard): RedirectResponse
     {
         $data = $request->validated();
 
-        DB::transaction(function () use ($data): void {
+        DB::transaction(function () use ($data, $mediaReferenceGuard): void {
             $page = Page::create([
                 'mode' => $data['mode'],
                 'template_key' => $data['template_key'],
@@ -148,9 +148,16 @@ class PageController extends Controller
             ]);
 
             $this->syncTranslations($page, $data['translations']);
+            $mediaReferenceGuard->lockValidateAndPromote([
+                'hero_image' => $data['hero_image'] ?? null,
+                'translations' => $page->translations()->get(['content', 'hero_cta_link'])->map(
+                    static fn (PageTranslation $tr): array => [
+                        'content' => $tr->content,
+                        'hero_cta_link' => $tr->hero_cta_link,
+                    ],
+                )->all(),
+            ]);
         });
-        // Upload sementara yang kini direferensikan isi halaman menjadi permanen.
-        $mediaUsageFinder->promoteReferencedTemporaryMedia();
         PublicLayoutProps::flushCache();
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Halaman berhasil dibuat.']);
@@ -187,12 +194,12 @@ class PageController extends Controller
     /**
      * Perbarui halaman: upsert translations, ganti hero image/mode/template.
      */
-    public function update(PageRequest $request, Page $page, MediaUsageFinder $mediaUsageFinder): RedirectResponse
+    public function update(PageRequest $request, Page $page, MediaReferenceGuard $mediaReferenceGuard): RedirectResponse
     {
         $data = $request->validated();
 
         try {
-            DB::transaction(function () use ($data, $page): void {
+            DB::transaction(function () use ($data, $page, $mediaReferenceGuard): void {
                 $fresh = Page::query()->whereKey($page)->lockForUpdate()->firstOrFail();
                 OptimisticLock::assertFresh($fresh, $data['lock_version'] ?? null);
 
@@ -205,13 +212,20 @@ class PageController extends Controller
                 ]);
 
                 $this->syncTranslations($page, $data['translations']);
+                $mediaReferenceGuard->lockValidateAndPromote([
+                    'hero_image' => $data['hero_image'] ?? null,
+                    'translations' => $page->translations()->get(['content', 'hero_cta_link'])->map(
+                        static fn (PageTranslation $tr): array => [
+                            'content' => $tr->content,
+                            'hero_cta_link' => $tr->hero_cta_link,
+                        ],
+                    )->all(),
+                ]);
                 $fresh->increment('lock_version');
             });
         } catch (StaleRecordException $e) {
             return OptimisticLock::rejectedUpdateRedirect($e, $data);
         }
-        // Upload sementara yang kini direferensikan isi halaman menjadi permanen.
-        $mediaUsageFinder->promoteReferencedTemporaryMedia();
         PublicLayoutProps::flushCache();
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Halaman berhasil diperbarui.']);

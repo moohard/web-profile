@@ -9,6 +9,7 @@ use App\Services\Media\MediaUsageFinder;
 use Illuminate\Console\Command;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 class PruneOrphanMediaCommand extends Command
 {
@@ -70,6 +71,16 @@ class PruneOrphanMediaCommand extends Command
     private function pruneItemIfStillOrphan(MediaLibraryItem $item, MediaUsageFinder $usageFinder): int
     {
         return DB::transaction(function () use ($item, $usageFinder): int {
+            // Kunci baris media lebih dulu (id ASC), baru media_library_items —
+            // urutan kunci yang sama persis dengan MediaReferenceGuard dan
+            // MediaController::destroy() agar tidak pernah deadlock.
+            $mediaItems = Media::query()
+                ->where('model_type', MediaLibraryItem::class)
+                ->where('model_id', $item->id)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
+
             $lockedItem = MediaLibraryItem::query()
                 ->whereKey($item->id)
                 ->lockForUpdate()
@@ -78,8 +89,6 @@ class PruneOrphanMediaCommand extends Command
             if (! $lockedItem instanceof MediaLibraryItem || ! $lockedItem->is_temporary) {
                 return 0;
             }
-
-            $mediaItems = $lockedItem->media()->lockForUpdate()->get();
 
             foreach ($mediaItems as $media) {
                 if ($usageFinder->blockingUsagesFor($media) !== []) {

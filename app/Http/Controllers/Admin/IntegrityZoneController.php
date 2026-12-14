@@ -9,6 +9,7 @@ use App\Http\Requests\Admin\IntegrityZoneRequest;
 use App\Models\IntegrityZone;
 use App\Models\IntegrityZoneTranslation;
 use App\Models\Language;
+use App\Services\Media\MediaReferenceGuard;
 use App\Support\PublicLayoutProps;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
@@ -31,11 +32,11 @@ class IntegrityZoneController extends Controller
         ]);
     }
 
-    public function store(IntegrityZoneRequest $request): RedirectResponse
+    public function store(IntegrityZoneRequest $request, MediaReferenceGuard $mediaReferenceGuard): RedirectResponse
     {
         $data = $request->validated();
 
-        DB::transaction(function () use ($data): void {
+        DB::transaction(function () use ($data, $mediaReferenceGuard): void {
             $default = $this->defaultTranslation($data['translations']);
             $zone = IntegrityZone::create([
                 'title' => $default['title'],
@@ -45,6 +46,7 @@ class IntegrityZoneController extends Controller
             ]);
 
             $this->syncTranslations($zone, $data['translations']);
+            $mediaReferenceGuard->lockValidateAndPromote($data);
         });
 
         PublicLayoutProps::flushCache();
@@ -62,11 +64,14 @@ class IntegrityZoneController extends Controller
         ]);
     }
 
-    public function update(IntegrityZoneRequest $request, IntegrityZone $integrityZone): RedirectResponse
-    {
+    public function update(
+        IntegrityZoneRequest $request,
+        IntegrityZone $integrityZone,
+        MediaReferenceGuard $mediaReferenceGuard,
+    ): RedirectResponse {
         $data = $request->validated();
 
-        DB::transaction(function () use ($data, $integrityZone): void {
+        DB::transaction(function () use ($data, $integrityZone, $mediaReferenceGuard): void {
             $default = $this->defaultTranslation($data['translations']);
             $integrityZone->update([
                 'title' => $default['title'],
@@ -76,6 +81,7 @@ class IntegrityZoneController extends Controller
             ]);
 
             $this->syncTranslations($integrityZone, $data['translations']);
+            $mediaReferenceGuard->lockValidateAndPromote($data);
         });
 
         PublicLayoutProps::flushCache();
