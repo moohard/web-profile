@@ -30,6 +30,7 @@ use App\Settings\WhatsappSettings;
 use App\Support\SqlLike;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Throwable;
 
@@ -315,17 +316,43 @@ class MediaUsageFinder
         // JSON content dicari lewat token nama berkas (slash ter-escape di JSON
         // mentah), lalu diverifikasi di PHP terhadap seluruh struktur content —
         // bukan hanya key `html` — plus hero_cta_link sebagai URL mentah.
+        $isPgsql = DB::connection()->getDriverName() === 'pgsql';
+        $fileTokenPattern = $isPgsql ? $this->buildPostgresRegex($uniqueFileNameTokens) : '';
+        $needlePattern = $isPgsql ? $this->buildPostgresRegex($uniquePrefilterNeedles) : '';
+
         $pageTranslations = ($uniqueFileNameTokens === [] && $uniquePrefilterNeedles === [])
             ? collect()
             : PageTranslation::query()
                 ->with(['page' => fn ($q) => $q->withTrashed()])
-                ->where(function ($query) use ($uniqueFileNameTokens, $uniquePrefilterNeedles): void {
-                    foreach ($uniqueFileNameTokens as $token) {
-                        $query->orWhereRaw("LOWER(CAST(content AS TEXT)) LIKE ? ESCAPE '\\'", [SqlLike::contains($token)]);
+                ->where(function ($query) use ($isPgsql, $fileTokenPattern, $needlePattern, $uniqueFileNameTokens, $uniquePrefilterNeedles): void {
+                    if ($uniqueFileNameTokens !== []) {
+                        $query->orWhere(function ($sub) use ($isPgsql, $fileTokenPattern, $uniqueFileNameTokens): void {
+                            $sub->whereNotNull('content');
+                            if ($isPgsql) {
+                                $sub->whereRaw('CAST(content AS TEXT) ~* ?', [$fileTokenPattern]);
+                            } else {
+                                $sub->where(function ($inner) use ($uniqueFileNameTokens): void {
+                                    foreach ($uniqueFileNameTokens as $token) {
+                                        $inner->orWhereRaw("LOWER(CAST(content AS TEXT)) LIKE ? ESCAPE '\\'", [SqlLike::contains($token)]);
+                                    }
+                                });
+                            }
+                        });
                     }
 
-                    foreach ($uniquePrefilterNeedles as $needle) {
-                        $query->orWhereRaw("LOWER(hero_cta_link) LIKE ? ESCAPE '\\'", [SqlLike::contains($needle)]);
+                    if ($uniquePrefilterNeedles !== []) {
+                        $query->orWhere(function ($sub) use ($isPgsql, $needlePattern, $uniquePrefilterNeedles): void {
+                            $sub->whereNotNull('hero_cta_link');
+                            if ($isPgsql) {
+                                $sub->whereRaw('hero_cta_link ~* ?', [$needlePattern]);
+                            } else {
+                                $sub->where(function ($inner) use ($uniquePrefilterNeedles): void {
+                                    foreach ($uniquePrefilterNeedles as $needle) {
+                                        $inner->orWhereRaw("LOWER(hero_cta_link) LIKE ? ESCAPE '\\'", [SqlLike::contains($needle)]);
+                                    }
+                                });
+                            }
+                        });
                     }
                 })
                 ->get(['page_id', 'language_id', 'title', 'content', 'hero_cta_link']);
@@ -344,13 +371,35 @@ class MediaUsageFinder
         $revisions = ($uniqueFileNameTokens === [] && $uniquePrefilterNeedles === [])
             ? collect()
             : ContentRevision::query()
-                ->where(function ($query) use ($uniqueFileNameTokens, $uniquePrefilterNeedles): void {
-                    foreach ($uniquePrefilterNeedles as $needle) {
-                        $query->orWhereRaw("LOWER(body) LIKE ? ESCAPE '\\'", [SqlLike::contains($needle)]);
+                ->where(function ($query) use ($isPgsql, $fileTokenPattern, $needlePattern, $uniqueFileNameTokens, $uniquePrefilterNeedles): void {
+                    if ($uniquePrefilterNeedles !== []) {
+                        $query->orWhere(function ($sub) use ($isPgsql, $needlePattern, $uniquePrefilterNeedles): void {
+                            $sub->whereNotNull('body');
+                            if ($isPgsql) {
+                                $sub->whereRaw('body ~* ?', [$needlePattern]);
+                            } else {
+                                $sub->where(function ($inner) use ($uniquePrefilterNeedles): void {
+                                    foreach ($uniquePrefilterNeedles as $needle) {
+                                        $inner->orWhereRaw("LOWER(body) LIKE ? ESCAPE '\\'", [SqlLike::contains($needle)]);
+                                    }
+                                });
+                            }
+                        });
                     }
 
-                    foreach ($uniqueFileNameTokens as $token) {
-                        $query->orWhereRaw("LOWER(CAST(payload AS TEXT)) LIKE ? ESCAPE '\\'", [SqlLike::contains($token)]);
+                    if ($uniqueFileNameTokens !== []) {
+                        $query->orWhere(function ($sub) use ($isPgsql, $fileTokenPattern, $uniqueFileNameTokens): void {
+                            $sub->whereNotNull('payload');
+                            if ($isPgsql) {
+                                $sub->whereRaw('CAST(payload AS TEXT) ~* ?', [$fileTokenPattern]);
+                            } else {
+                                $sub->where(function ($inner) use ($uniqueFileNameTokens): void {
+                                    foreach ($uniqueFileNameTokens as $token) {
+                                        $inner->orWhereRaw("LOWER(CAST(payload AS TEXT)) LIKE ? ESCAPE '\\'", [SqlLike::contains($token)]);
+                                    }
+                                });
+                            }
+                        });
                     }
                 })
                 ->get(['id', 'revisionable_type', 'revisionable_id', 'title', 'body', 'payload']);
@@ -848,30 +897,41 @@ class MediaUsageFinder
 
         // Path generator bawaan: {media_id}/{file_name} (+ conversions/ di
         // bawahnya). Direktori hanya dipakai bila segmen terakhirnya memang
-        // ID media ini, agar tidak menyapu berkas media lain. Bila direktori
-        // tersedia, ia mencakup seluruh varian path di atas sehingga cukup
-        // menjadi needle prefilter query.
+        // ID media ini, agar tidak menyapu berkas media lain. `storage/{id}/`
+        // sudah merupakan substring dari `/storage/{id}/`, URL penuh, maupun
+        // path konversi, sehingga satu needle direktori relatif sudah mencakup
+        // seluruh varian tanpa menduplikasi klausa pencarian SQL/PHP.
         $directory = dirname($pathUrl);
-        $directoryNeedles = basename($directory) === (string) $media->id
-            ? [$directory.'/', ltrim($directory, '/').'/']
-            : [];
+        $relativeDirectory = ltrim($directory, '/');
+        $encodedRelativeDirectory = implode('/', array_map(
+            static fn (string $segment): string => rawurlencode($segment),
+            explode('/', $relativeDirectory),
+        ));
+        $usesIdDirectory = basename($directory) === (string) $media->id && $relativeDirectory !== '';
 
-        $prefilter = $directoryNeedles !== []
-            ? $directoryNeedles
-            : [$pathUrl, $relativePath, $encodedPath];
+        if ($usesIdDirectory) {
+            $dirTokens = array_values(array_unique([
+                $relativeDirectory.'/',
+                $encodedRelativeDirectory.'/',
+            ]));
 
-        $prefilter = array_values(array_unique(array_filter($prefilter)));
-        $verify = array_values(array_unique(array_filter([
-            $fullUrl,
+            return [
+                'verify' => $dirTokens,
+                'prefilter' => $dirTokens,
+                'file_name' => basename($pathUrl),
+            ];
+        }
+
+        $fallback = array_values(array_unique(array_filter([
             $pathUrl,
             $relativePath,
             $encodedPath,
-            ...$directoryNeedles,
+            $fullUrl,
         ])));
 
         return [
-            'verify' => $verify,
-            'prefilter' => $prefilter,
+            'verify' => $fallback,
+            'prefilter' => array_values(array_unique(array_filter([$pathUrl, $relativePath, $encodedPath]))),
             'file_name' => basename($pathUrl),
         ];
     }
@@ -969,6 +1029,16 @@ class MediaUsageFinder
      */
     private function whereMatchesNeedles(Builder $query, array $columns, array $needles): Builder
     {
+        if (DB::connection()->getDriverName() === 'pgsql') {
+            $pattern = $this->buildPostgresRegex($needles);
+
+            return $query->where(function ($sub) use ($columns, $pattern): void {
+                foreach ($columns as $column) {
+                    $sub->orWhereRaw("{$column} ~* ?", [$pattern]);
+                }
+            });
+        }
+
         return $query->where(function ($sub) use ($columns, $needles): void {
             foreach ($columns as $column) {
                 foreach ($needles as $needle) {
@@ -988,11 +1058,37 @@ class MediaUsageFinder
      */
     private function whereJsonTextMatchesTokens(Builder $query, string $column, array $tokens): Builder
     {
-        return $query->where(function ($sub) use ($column, $tokens): void {
+        if (DB::connection()->getDriverName() === 'pgsql') {
+            $pattern = $this->buildPostgresRegex($tokens);
+
+            return $query->whereNotNull($column)
+                ->whereRaw("CAST({$column} AS TEXT) ~* ?", [$pattern]);
+        }
+
+        return $query->whereNotNull($column)->where(function ($sub) use ($column, $tokens): void {
             foreach ($tokens as $token) {
                 $sub->orWhereRaw("LOWER(CAST({$column} AS TEXT)) LIKE ? ESCAPE '\\'", [SqlLike::contains($token)]);
             }
         });
+    }
+
+    /**
+     * Gabungkan beberapa literal needle menjadi satu pola POSIX ERE (`~*`)
+     * pada PostgreSQL agar satu kolom TOAST besar (mis. body HTML >1 MB)
+     * hanya dipindai satu kali oleh mesin DFA C tanpa alokasi `LOWER()`.
+     *
+     * @param  list<string>  $literals
+     */
+    private function buildPostgresRegex(array $literals): string
+    {
+        return implode('|', array_map(
+            static fn (string $literal): string => (string) preg_replace(
+                '/([.\\\\+*?\\[\\^\\]$(){}|])/',
+                '\\\\$1',
+                $literal,
+            ),
+            $literals,
+        ));
     }
 
     /**
@@ -1005,7 +1101,18 @@ class MediaUsageFinder
         }
 
         foreach ($needles as $needle) {
-            if ($needle !== '' && mb_stripos($haystack, $needle) !== false) {
+            if ($needle === '') {
+                continue;
+            }
+
+            // Needle URL/path ASCII memakai stripos() level-C (ratusan kali
+            // lebih cepat pada HTML besar dibanding mb_stripos UTF-8 penuh);
+            // mb_stripos tetap dipakai bila nama berkas mengandung karakter non-ASCII.
+            $matched = preg_match('/[^\x00-\x7F]/', $needle) === 1
+                ? mb_stripos($haystack, $needle) !== false
+                : stripos($haystack, $needle) !== false;
+
+            if ($matched) {
                 return true;
             }
         }
