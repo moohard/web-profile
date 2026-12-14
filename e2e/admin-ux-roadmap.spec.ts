@@ -500,4 +500,97 @@ test.describe('Roadmap UX CMS Admin Non-Developer (Issue #7)', () => {
         const savedRow = page.getByRole('row', { name: validSparseTitle });
         await expect(savedRow).toContainText('EN: Belum ada');
     });
+
+    test('Pencarian Admin Global (Ctrl+K): temukan konten cepat, loncat ke tab kontak, & hormati guard draf belum disimpan', async ({
+        page,
+    }) => {
+        test.setTimeout(120000);
+        await loginAs(page, 'manager@e2e.test');
+
+        // 1. Buat satu konten dengan judul unik lalu kembali ke /admin.
+        await page.goto('/admin/posts/create');
+        const uniqueTitle = `Pengumuman Sidang Keliling Penajam ${Date.now()}`;
+        await page.locator('#post-title-1').fill(uniqueTitle);
+        await page
+            .getByRole('button', { name: 'Simpan semua perubahan' })
+            .click();
+        await page.waitForURL('**/admin/posts');
+
+        await page.goto('/admin');
+        await expect(page.getByTestId('global-search-trigger')).toBeVisible();
+
+        // 2. Buka Pencarian Global lewat shortcut keyboard Ctrl+K & pastikan input fokus.
+        await page.keyboard.press('Control+k');
+        const searchDialog = page.getByTestId('global-search-dialog');
+        const searchInput = page.getByTestId('global-search-input');
+        await expect(searchDialog).toBeVisible();
+        await expect(searchInput).toBeVisible();
+        await expect(searchInput).toBeFocused();
+
+        // 3. Cari "nomor whatsapp" -> pilih aksi cepat ke tab kontak dengan ArrowDown/Enter.
+        await searchInput.fill('nomor whatsapp');
+        const contactOption = page.getByTestId(
+            'global-search-option-action:settings-contact',
+        );
+        await expect(contactOption).toBeVisible();
+        await page.keyboard.press('ArrowDown');
+        await expect(contactOption).toHaveAttribute('aria-selected', 'true');
+        await page.keyboard.press('Enter');
+
+        await page.waitForURL('**/admin/website-settings?tab=contact');
+        await expect(page).toHaveURL(/\/admin\/website-settings\?tab=contact/);
+        const contactPanel = page.locator('[id="settings-panel-contact"]');
+        await expect(contactPanel).not.toHaveAttribute('hidden');
+        await expect(contactPanel).toBeVisible();
+
+        // 4. Buka kembali Pencarian Global, ketik judul unik -> tunggu hasil server di bawah Konten -> navigasi ke edit.
+        await expect(page.getByTestId('global-search-trigger')).toBeVisible();
+        await page.keyboard.press('Control+k');
+        await expect(searchInput).toBeVisible();
+        await expect(searchInput).toBeFocused();
+
+        await searchInput.fill(uniqueTitle);
+        const kontenGroup = searchDialog
+            .getByRole('listbox')
+            .getByRole('group', { name: 'Konten' });
+        await expect(kontenGroup).toBeVisible();
+        const postOption = kontenGroup.getByRole('option', {
+            name: uniqueTitle,
+        });
+        await expect(postOption).toBeVisible();
+        await expect(postOption).toHaveAttribute('aria-selected', 'true');
+        await page.keyboard.press('Enter');
+
+        await page.waitForURL(/\/admin\/posts\/\d+\/edit$/);
+        await expect(page.locator('#post-title-1')).toHaveValue(uniqueTitle);
+
+        // 5. Ubah judul tanpa menyimpan, lalu coba pindah ke Dashboard lewat Ctrl+K -> dialog perubahan belum disimpan menjaga editor.
+        const editedUnsavedTitle = `${uniqueTitle} — Revisi Draf`;
+        await page.locator('#post-title-1').fill(editedUnsavedTitle);
+        await expect(page.getByTestId('editor-save-status')).toContainText(
+            'Perubahan belum disimpan',
+        );
+
+        await page.keyboard.press('Control+k');
+        await expect(searchInput).toBeVisible();
+        await expect(searchInput).toBeFocused();
+
+        await searchInput.fill('Dashboard');
+        const dashboardOption = searchDialog
+            .getByRole('listbox')
+            .getByRole('option', { name: 'Dashboard' });
+        await expect(dashboardOption).toBeVisible();
+        await dashboardOption.click();
+
+        const unsavedDialog = page.getByTestId('unsaved-changes-dialog');
+        await expect(unsavedDialog).toBeVisible();
+        await expect(page).toHaveURL(/\/admin\/posts\/\d+\/edit$/);
+
+        await page.getByTestId('unsaved-stay-button').click();
+        await expect(unsavedDialog).toHaveCount(0);
+        await expect(page).toHaveURL(/\/admin\/posts\/\d+\/edit$/);
+        await expect(page.locator('#post-title-1')).toHaveValue(
+            editedUnsavedTitle,
+        );
+    });
 });

@@ -610,4 +610,48 @@ describe('GlobalSearchDialog', () => {
         expect(viewWebsite).toBeDefined();
         expect(trigger.parentElement).toBe(viewWebsite.parentElement);
     });
+
+    it('menjaga fokus tetap pada input saat dialog dibuka kembali segera setelah navigasi Enter maupun toggle cepat Ctrl+K, serta memulihkan fokus ke tombol pemicu saat ditutup normal', () => {
+        render(<GlobalSearchDialog />);
+
+        const trigger = screen.getByTestId('global-search-trigger');
+
+        // 1. Buka dialog, pilih item via Enter (memicu penutupan + router.visit), lalu segera buka kembali dengan Ctrl+K
+        fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
+        const firstInput = screen.getByTestId('global-search-input');
+        expect(document.activeElement).toBe(firstInput);
+
+        fireEvent.keyDown(firstInput, { key: 'Enter' });
+        expect(mockState.visitSpy).toHaveBeenCalledTimes(1);
+
+        // Buka kembali sebelum callback setTimeout(..., 0) onUnmountAutoFocus milik FocusScope sebelumnya sempat berjalan
+        fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
+        const reopenedInput = screen.getByTestId('global-search-input');
+
+        act(() => {
+            vi.advanceTimersByTime(50);
+        });
+
+        // Fokus tidak boleh dicuri kembali ke global-search-trigger oleh cleanup sesi dialog sebelumnya
+        expect(document.activeElement).toBe(reopenedInput);
+
+        // 2. Toggle cepat Ctrl+K (tutup) -> Ctrl+K (buka lagi) juga tetap memfokuskan input
+        fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
+        fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
+        const quickToggledInput = screen.getByTestId('global-search-input');
+
+        act(() => {
+            vi.advanceTimersByTime(50);
+        });
+
+        expect(document.activeElement).toBe(quickToggledInput);
+
+        // 3. Penutupan normal via Escape tanpa membuka kembali tetap mengembalikan fokus ke tombol pemicu
+        fireEvent.keyDown(quickToggledInput, { key: 'Escape' });
+        act(() => {
+            vi.advanceTimersByTime(50);
+        });
+
+        expect(document.activeElement).toBe(trigger);
+    });
 });

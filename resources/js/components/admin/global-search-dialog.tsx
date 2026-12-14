@@ -106,6 +106,8 @@ export function GlobalSearchDialog() {
     const [activeIndex, setActiveIndex] = useState(0);
 
     const inputRef = useRef<HTMLInputElement>(null);
+    const openRef = useRef(false);
+    const shouldRestoreTriggerFocusRef = useRef(true);
     const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const requestSeqRef = useRef(0);
 
@@ -119,6 +121,27 @@ export function GlobalSearchDialog() {
     useEffect(() => {
         cancelRef.current = cancel;
     }, [cancel]);
+
+    useEffect(() => {
+        openRef.current = open;
+
+        if (!open) {
+            return;
+        }
+
+        shouldRestoreTriggerFocusRef.current = true;
+        inputRef.current?.focus();
+
+        const frameId = window.requestAnimationFrame(() => {
+            if (openRef.current) {
+                inputRef.current?.focus();
+            }
+        });
+
+        return () => {
+            window.cancelAnimationFrame(frameId);
+        };
+    }, [open]);
 
     useEffect(() => {
         function handleWindowKeyDown(event: KeyboardEvent): void {
@@ -137,7 +160,16 @@ export function GlobalSearchDialog() {
                 }
 
                 cancelRef.current();
-                setOpen((previousOpen) => !previousOpen);
+                setOpen((previousOpen) => {
+                    const nextOpen = !previousOpen;
+                    openRef.current = nextOpen;
+
+                    if (nextOpen) {
+                        shouldRestoreTriggerFocusRef.current = true;
+                    }
+
+                    return nextOpen;
+                });
                 setQuery('');
                 setServerGroups([]);
                 setSearchError(null);
@@ -271,6 +303,12 @@ export function GlobalSearchDialog() {
 
     function handleOpenChange(nextOpen: boolean): void {
         clearPendingSearch();
+        openRef.current = nextOpen;
+
+        if (nextOpen) {
+            shouldRestoreTriggerFocusRef.current = true;
+        }
+
         setOpen(nextOpen);
         setQuery('');
         setServerGroups([]);
@@ -345,6 +383,7 @@ export function GlobalSearchDialog() {
     }
 
     function handleSelectItem(item: DisplayOptionItem): void {
+        shouldRestoreTriggerFocusRef.current = false;
         handleOpenChange(false);
         router.visit(item.href);
     }
@@ -443,6 +482,14 @@ export function GlobalSearchDialog() {
                 onOpenAutoFocus={(event) => {
                     event.preventDefault();
                     inputRef.current?.focus();
+                }}
+                onCloseAutoFocus={(event) => {
+                    if (
+                        openRef.current ||
+                        !shouldRestoreTriggerFocusRef.current
+                    ) {
+                        event.preventDefault();
+                    }
                 }}
             >
                 <DialogHeader className="sr-only">
